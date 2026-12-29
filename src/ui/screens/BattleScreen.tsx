@@ -53,10 +53,24 @@ export function BattleScreen() {
   const battleEpoch = useGameStore((s) => s.battleEpoch);
 
   const arenaRef = useRef<HTMLDivElement | null>(null);
+  const handTrackRef = useRef<HTMLDivElement | null>(null);
   const monsterRefs = useRef<Record<number, HTMLButtonElement | null>>({});
   const handRefs = useRef<Record<number, HTMLDivElement | null>>({});
   const [arrow, setArrow] = useState<ArrowCoords | null>(null);
   const [hoveredHandIdx, setHoveredHandIdx] = useState<number | null>(null);
+  const [handTrackW, setHandTrackW] = useState<number>(0);
+
+  useEffect(() => {
+    const el = handTrackRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width ?? el.clientWidth;
+      setHandTrackW(w);
+    });
+    ro.observe(el);
+    setHandTrackW(el.clientWidth);
+    return () => ro.disconnect();
+  }, []);
 
   // Track which card instance keys have ALREADY played their one-shot deal-in animation
   // for the current (battleEpoch, turn). This guarantees EVERY card deals in EXACTLY ONCE:
@@ -253,8 +267,17 @@ export function BattleScreen() {
           : '';
 
   const handCount = battle.hand.length;
-  // Smooth overlap when holding 7-10 cards so all cards stay visible without horizontal scroll clipping
-  const handOverlapPx = handCount >= 9 ? -28 : handCount === 8 ? -20 : handCount === 7 ? -12 : 0;
+  // Exact dynamic overlap so 5..10 cards NEVER encroach on Draw Pile or End Turn on ANY screen width
+  const handOverlapPx = (() => {
+    if (handCount <= 1 || handTrackW <= 0) return 0;
+    const sampleW = handRefs.current[0]?.offsetWidth || 128;
+    const safeTrackW = Math.max(200, handTrackW - 20);
+    const desiredGap = 8;
+    const needed = handCount * sampleW + (handCount - 1) * desiredGap;
+    if (needed <= safeTrackW) return 0;
+    const step = (safeTrackW - sampleW) / (handCount - 1);
+    return Math.max(-Math.round(sampleW * 0.48), Math.floor(step - sampleW));
+  })();
   let dealOrdinal = 0;
 
   return (
@@ -1068,7 +1091,7 @@ export function BattleScreen() {
         </div>
 
         {/* Center Fanned Hand Rail — Stable Keys, One-Shot Deal, Zero Twitch! */}
-        <div className="relative flex flex-1 items-end justify-center min-w-0">
+        <div ref={handTrackRef} className="relative flex flex-1 items-end justify-center min-w-0">
           <div
             className="flex w-full items-end justify-center pb-[clamp(4px,0.6cqh,8px)] pt-[clamp(14px,2.2cqh,26px)] px-2 overflow-visible"
             style={{
