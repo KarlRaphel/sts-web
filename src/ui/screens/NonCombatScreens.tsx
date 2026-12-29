@@ -508,32 +508,56 @@ function RewardsView({
               }
               if (ch.kind === 'POTION' && ch.potion) {
                 const pz = getPotionZh(ch.potion.name);
+                const isBagFull = !ch.valid;
                 return (
                   <button
                     key={ch.actionId}
                     type="button"
                     disabled={!ch.valid}
                     onClick={() => onStep(ch.actionId)}
-                    className="pressable glass-panel-strong hover-lift flex items-start gap-2.5 rounded-xl p-3.5 text-left cursor-pointer disabled:opacity-45"
+                    className="pressable glass-panel-strong hover-lift flex items-start gap-2.5 rounded-xl p-3.5 text-left cursor-pointer disabled:opacity-75"
                   >
                     <PotionIcon
                       className="shrink-0 mt-0.5"
                       style={{
                         width: 'clamp(20px, 1.8cqw, 26px)',
                         height: 'clamp(20px, 1.8cqw, 26px)',
-                        color: 'var(--buff)',
+                        color: isBagFull ? 'var(--ink-muted)' : 'var(--buff)',
                       }}
                     />
-                    <div className="min-w-0">
-                      <div className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}>
-                        药水：{pz.name}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}>
+                          药水：{pz.name}
+                        </span>
+                        {isBagFull && (
+                          <span
+                            className="rounded-full px-2 py-0.5 font-semibold shrink-0"
+                            style={{
+                              fontSize: 'var(--text-micro)',
+                              background: 'var(--hp-soft)',
+                              color: 'var(--hp)',
+                              border: '1px solid var(--hp)',
+                            }}
+                          >
+                            药水栏已满
+                          </span>
+                        )}
                       </div>
                       <div
-                        className="mt-0.5 leading-snug"
+                        className="mt-1 leading-snug"
                         style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
                       >
-                        {ch.valid ? pz.desc : '药水栏已满（可先点击顶部药水丢弃）'}
+                        {pz.desc}
                       </div>
+                      {isBagFull && (
+                        <div
+                          className="mt-1.5 font-medium leading-snug"
+                          style={{ fontSize: 'var(--text-micro)', color: 'var(--accent-bright)' }}
+                        >
+                          提示：可先点顶部「行囊」查看并丢弃旧药水，再回来拾取这瓶药水
+                        </div>
+                      )}
                     </div>
                   </button>
                 );
@@ -833,20 +857,40 @@ function ShopView({ state, onStep }: { state: StsGameState; onStep: (a: number) 
               {potions.map((ch) => {
                 if (!ch.potion) return null;
                 const pz = getPotionZh(ch.potion.name);
+                const potionsFull = state.potions.every((p) => !p.empty);
+                const cantAfford = (ch.price ?? 0) > state.gold;
                 return (
                   <button
                     key={ch.actionId}
                     type="button"
                     disabled={!ch.valid}
                     onClick={() => onStep(ch.actionId)}
-                    className="pressable glass-panel-strong hover-lift flex items-start justify-between gap-2.5 rounded-xl p-2.5 text-left cursor-pointer disabled:opacity-45"
+                    className="pressable glass-panel-strong hover-lift flex items-start justify-between gap-2.5 rounded-xl p-2.5 text-left cursor-pointer disabled:opacity-65"
                   >
                     <div className="min-w-0">
-                      <div
-                        className="font-bold leading-snug"
-                        style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}
-                      >
-                        {pz.name}
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span
+                          className="font-bold leading-snug"
+                          style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}
+                        >
+                          {pz.name}
+                        </span>
+                        {!ch.valid && potionsFull && (
+                          <span
+                            className="rounded px-1.5 py-0.2 font-semibold"
+                            style={{ fontSize: 'var(--text-micro)', background: 'var(--hp-soft)', color: 'var(--hp)' }}
+                          >
+                            药水栏满
+                          </span>
+                        )}
+                        {!ch.valid && !potionsFull && cantAfford && (
+                          <span
+                            className="rounded px-1.5 py-0.2 font-semibold"
+                            style={{ fontSize: 'var(--text-micro)', background: 'var(--card-well)', color: 'var(--ink-muted)' }}
+                          >
+                            金币不足
+                          </span>
+                        )}
                       </div>
                       <div
                         className="mt-0.5 leading-snug"
@@ -1074,12 +1118,21 @@ function DeckCardSelectView({ state, onStep }: { state: StsGameState; onStep: (a
       style={{ padding: 'clamp(12px, 1.6cqw, 24px)' }}
     >
       <div className="flex items-center justify-between gap-3 shrink-0">
-        <h2
-          className="font-serif font-bold leading-snug"
-          style={{ fontSize: 'var(--text-heading)', color: 'var(--ink)' }}
-        >
-          {getCardSelectScreenTitleZh(selectType)}
-        </h2>
+        <div className="min-w-0">
+          <h2
+            className="font-serif font-bold leading-snug"
+            style={{ fontSize: 'var(--text-heading)', color: 'var(--ink)' }}
+          >
+            {getCardSelectScreenTitleZh(selectType)}
+          </h2>
+          <p className="mt-0.5" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
+            {selectType === 'UPGRADE'
+              ? '点选卡牌后将弹出升级前后完整数值与效果对比'
+              : selectType === 'TRANSFORM'
+                ? '点选卡牌后将弹出变化前后卡牌详情对比'
+                : '点选目标卡牌完成操作，随后显示结算结果'}
+          </p>
+        </div>
         <span
           className="glass-panel tabular-nums rounded-full px-3.5 py-1 font-mono font-bold shrink-0 whitespace-nowrap"
           style={{ fontSize: 'var(--text-caption)', color: 'var(--accent)' }}

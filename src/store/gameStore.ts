@@ -8,6 +8,7 @@ import {
   getRelicZh,
 } from '../data/zh/index.ts';
 import { diffStates, type FloatPopup, type RunLogEntry } from '../engine/diffLog.ts';
+import { analyzeNonCombatOutcome, type NonCombatOutcome } from '../engine/outcomeAnalyzer.ts';
 import {
   clearAutosave,
   decodeSaveCode,
@@ -106,6 +107,7 @@ interface GameStoreState {
   logs: RunLogEntry[];
   activeModal: ModalKind;
   inspectInfo: InspectInfo | null;
+  outcomeModal: NonCombatOutcome | null;
   toast: string | null;
 
   // Settings
@@ -130,6 +132,7 @@ interface GameStoreState {
   setHoveredMonsterSlot: (slot: number | null) => void;
   setActiveModal: (m: ModalKind) => void;
   setInspectInfo: (info: InspectInfo | null) => void;
+  setOutcomeModal: (info: NonCombatOutcome | null) => void;
   showToast: (msg: string) => void;
 
   updateSettings: (patch: Partial<StoredSettings>) => void;
@@ -227,6 +230,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   logs: [],
   activeModal: null,
   inspectInfo: null,
+  outcomeModal: null,
   toast: null,
 
   settings: initialSettings,
@@ -284,6 +288,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       logs: [{ id: 1, floor: 0, text: `新征程开始 · 种子 ${next.seedString} · 进阶 A${ascension}`, tone: 'info' }],
       activeModal: null,
       inspectInfo: null,
+      outcomeModal: null,
     }));
   },
 
@@ -315,6 +320,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       logs: [{ id: Date.now(), floor: res.state.floor, text: `已恢复存档（第 ${res.state.floor} 层 · 种子 ${res.state.seedString}）`, tone: 'info' }],
       activeModal: null,
       inspectInfo: null,
+      outcomeModal: null,
     }));
     return true;
   },
@@ -338,6 +344,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       logs: [],
       activeModal: null,
       inspectInfo: null,
+      outcomeModal: null,
     });
   },
 
@@ -353,6 +360,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       monsterHitSlots: [],
       activeModal: null,
       inspectInfo: null,
+      outcomeModal: null,
     });
   },
 
@@ -568,6 +576,12 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         .map((m) => m.slot);
     }
 
+    // Analyze non-combat outcome for clear visual reveal modal (Transform/Upgrade/Event rolls/Campfire/etc.)
+    const outcome = analyzeNonCombatOutcome(prev, next, actionId);
+    const outcomeLogs: RunLogEntry[] = outcome?.logSummary
+      ? [{ id: Date.now() + vfxSeq++, floor: next.floor, text: outcome.logSummary, tone: outcome.tone === 'danger' ? 'danger' : 'reward' }]
+      : [];
+
     const popupIds = new Set(diff.popups.map((p) => p.id));
     set((cur) => ({
       state: next,
@@ -581,8 +595,9 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       monsterHitSlots: hitSlots,
       battleEpoch: enteredNewBattle ? cur.battleEpoch + 1 : cur.battleEpoch,
       popups: [...cur.popups.slice(-8), ...diff.popups],
-      logs: [...cur.logs, ...diff.logs].slice(-80),
+      logs: [...cur.logs, ...diff.logs, ...outcomeLogs].slice(-80),
       inspectInfo: null,
+      outcomeModal: outcome ?? cur.outcomeModal,
     }));
 
     if (typeof window !== 'undefined') {
@@ -636,6 +651,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       cardPlayVfx: null,
       monsterHitSlots: [],
       popups: [],
+      outcomeModal: null,
       logs: [...cur.logs, { id: Date.now(), floor: res.state.floor, text: '已撤销上一步操作', tone: 'info' as const }].slice(-80),
     }));
     return true;
@@ -736,6 +752,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   setActiveModal: (m) => set({ activeModal: m, inspectInfo: null }),
   setInspectInfo: (info) => set({ inspectInfo: info }),
+  setOutcomeModal: (info) => set({ outcomeModal: info }),
 
   showToast: (msg) => {
     if (toastTimer !== null && typeof window !== 'undefined') {

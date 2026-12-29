@@ -4,15 +4,17 @@ import {
   getCharacterMeta,
   getOrbZh,
   getPlayerStatusZh,
+  getPotionZh,
   getRelicZh,
   getStanceZh,
   ZH_KEYWORDS,
 } from '../../data/zh/index.ts';
+import type { NonCombatOutcome } from '../../engine/outcomeAnalyzer.ts';
 import type { CardView, StsGameState } from '../../engine/types.ts';
 import { useGameStore } from '../../store/gameStore.ts';
 import { CardTile } from './CardTile.tsx';
 import { HeroArt } from './EntityArt.tsx';
-import { BoltIcon, CoinIcon, HeartIcon, OrbGlyph, ShieldIcon } from './Icons.tsx';
+import { BoltIcon, CoinIcon, HeartIcon, OrbGlyph, PotionIcon, ShieldIcon, SparkleIcon } from './Icons.tsx';
 import { StatusBadge } from './StatusBadge.tsx';
 import { MapView } from '../screens/MapScreen.tsx';
 
@@ -24,6 +26,8 @@ export function Overlays() {
   const setActiveModal = useGameStore((s) => s.setActiveModal);
   const inspectInfo = useGameStore((s) => s.inspectInfo);
   const setInspectInfo = useGameStore((s) => s.setInspectInfo);
+  const outcomeModal = useGameStore((s) => s.outcomeModal);
+  const setOutcomeModal = useGameStore((s) => s.setOutcomeModal);
   const toast = useGameStore((s) => s.toast);
   const state = useGameStore((s) => s.state);
   const logs = useGameStore((s) => s.logs);
@@ -410,6 +414,17 @@ export function Overlays() {
               )}
             </div>
           </ModalFrame>
+        )}
+      </AnimatePresence>
+
+      {/* Layer 4 (z-55): Non-Combat Outcome Reveal Modal (Transform / Upgrade / Event Rolls / Campfire) */}
+      <AnimatePresence>
+        {outcomeModal && (
+          <OutcomeRevealModal
+            key={outcomeModal.id}
+            outcome={outcomeModal}
+            onClose={() => setOutcomeModal(null)}
+          />
         )}
       </AnimatePresence>
 
@@ -845,5 +860,324 @@ function HeroInfoModal({
         </div>
       </div>
     </ModalFrame>
+  );
+}
+
+function OutcomeRevealModal({
+  outcome,
+  onClose,
+}: {
+  outcome: NonCombatOutcome;
+  onClose: () => void;
+}) {
+  const accentColor =
+    outcome.tone === 'danger'
+      ? 'var(--hp)'
+      : outcome.tone === 'upgrade'
+        ? 'var(--buff)'
+        : outcome.tone === 'transform'
+          ? '#a855f7'
+          : outcome.tone === 'reward'
+            ? 'var(--accent-bright)'
+            : 'var(--block)';
+
+  const hasCards =
+    outcome.upgradedPairs.length > 0 ||
+    outcome.transformedPairs.length > 0 ||
+    outcome.addedCards.length > 0 ||
+    outcome.removedCards.length > 0;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.16, ease: MODAL_EASE }}
+      onClick={onClose}
+      className="absolute inset-0 z-[55] flex items-center justify-center bg-black/58 p-3"
+    >
+      <motion.div
+        initial={{ scale: 0.94, y: 10, opacity: 0 }}
+        animate={{ scale: 1, y: 0, opacity: 1 }}
+        exit={{ scale: 0.96, y: 6, opacity: 0 }}
+        transition={MODAL_TRANSITION}
+        onClick={(e) => e.stopPropagation()}
+        className="glass-panel-strong flex max-h-[88cqh] w-full flex-col rounded-2xl overflow-hidden shadow-2xl"
+        style={{
+          maxWidth: hasCards ? 'min(92cqw, 780px)' : 'min(88cqw, 520px)',
+          border: `1.5px solid ${accentColor}`,
+        }}
+      >
+        <div className="h-[3px] w-full shrink-0" style={{ background: accentColor }} />
+
+        <div className="flex flex-1 min-h-0 flex-col p-[clamp(14px,1.8cqw,24px)] gap-3">
+          <div className="flex items-start justify-between gap-3 shrink-0">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <SparkleIcon style={{ width: '16px', height: '16px', color: accentColor, flexShrink: 0 }} />
+                <h3
+                  className="font-serif font-extrabold leading-snug"
+                  style={{ fontSize: 'var(--text-heading)', color: accentColor }}
+                >
+                  {outcome.title}
+                </h3>
+              </div>
+              {outcome.subtitle && (
+                <div className="mt-0.5" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
+                  {outcome.subtitle}
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="pressable rounded-lg px-3 font-bold cursor-pointer shrink-0"
+              style={{
+                height: 'var(--ctrl-h)',
+                fontSize: 'var(--text-caption)',
+                background: 'var(--card-well)',
+                color: 'var(--ink-soft)',
+                border: '1px solid var(--glass-border)',
+              }}
+            >
+              ✕
+            </button>
+          </div>
+
+          <div className="scroll-y flex-1 min-h-0 space-y-3 pr-1">
+            {outcome.note && (
+              <p className="leading-relaxed" style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}>
+                {outcome.note}
+              </p>
+            )}
+
+            {outcome.stats.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {outcome.stats.map((st, idx) => {
+                  const color =
+                    st.tone === 'danger'
+                      ? 'var(--hp)'
+                      : st.tone === 'heal'
+                        ? 'var(--heal)'
+                        : st.tone === 'gold'
+                          ? 'var(--gold)'
+                          : st.tone === 'buff'
+                            ? 'var(--buff)'
+                            : 'var(--ink)';
+                  const bg =
+                    st.tone === 'danger'
+                      ? 'var(--hp-soft)'
+                      : st.tone === 'heal'
+                        ? 'rgba(46, 194, 126, 0.16)'
+                        : st.tone === 'gold'
+                          ? 'rgba(234, 179, 8, 0.15)'
+                          : 'var(--card-well)';
+                  return (
+                    <span
+                      key={idx}
+                      className="tabular-nums rounded-xl px-3 py-1.5 font-bold"
+                      style={{
+                        fontSize: 'var(--text-body)',
+                        color,
+                        background: bg,
+                        border: `1px solid ${color}`,
+                      }}
+                    >
+                      {st.label}
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+
+            {outcome.upgradedPairs.length > 0 && (
+              <div className="space-y-2.5">
+                {outcome.upgradedPairs.map((pair, idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-2xl p-3 flex flex-wrap items-center justify-center gap-3"
+                    style={{ background: 'var(--card-well)', border: '1px solid var(--glass-border)' }}
+                  >
+                    <div className="w-[clamp(132px,20cqw,168px)] opacity-80">
+                      <div className="mb-1 text-center font-semibold" style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}>
+                        升级前
+                      </div>
+                      <CardTile card={pair.before} size="grid" />
+                    </div>
+                    <div className="flex flex-col items-center gap-0.5 px-1">
+                      <span className="font-mono font-extrabold" style={{ fontSize: '22px', color: 'var(--buff)' }}>
+                        →
+                      </span>
+                      <span className="font-bold" style={{ fontSize: 'var(--text-micro)', color: 'var(--buff)' }}>
+                        强化升级
+                      </span>
+                    </div>
+                    <div className="w-[clamp(132px,20cqw,168px)]">
+                      <div className="mb-1 text-center font-bold" style={{ fontSize: 'var(--text-micro)', color: 'var(--buff)' }}>
+                        升级后
+                      </div>
+                      <CardTile card={pair.after} picked size="grid" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {outcome.transformedPairs.length > 0 && (
+              <div className="space-y-2.5">
+                {outcome.transformedPairs.map((pair, idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-2xl p-3 flex flex-wrap items-center justify-center gap-3"
+                    style={{ background: 'var(--card-well)', border: '1px solid var(--glass-border)' }}
+                  >
+                    <div className="w-[clamp(132px,20cqw,168px)] opacity-75">
+                      <div className="mb-1 text-center font-semibold" style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}>
+                        原卡牌
+                      </div>
+                      <CardTile card={pair.before} size="grid" />
+                    </div>
+                    <div className="flex flex-col items-center gap-0.5 px-1">
+                      <span className="font-mono font-extrabold" style={{ fontSize: '22px', color: '#a855f7' }}>
+                        →
+                      </span>
+                      <span className="font-bold" style={{ fontSize: 'var(--text-micro)', color: '#a855f7' }}>
+                        变化为
+                      </span>
+                    </div>
+                    <div className="w-[clamp(132px,20cqw,168px)]">
+                      <div className="mb-1 text-center font-bold" style={{ fontSize: 'var(--text-micro)', color: '#c084fc' }}>
+                        新卡牌
+                      </div>
+                      <CardTile card={pair.after} selected size="grid" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {outcome.addedCards.length > 0 && (
+              <div className="space-y-1.5">
+                <div className="font-semibold" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
+                  加入牌组的新卡牌：
+                </div>
+                <div
+                  className="grid gap-2.5 p-1"
+                  style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(clamp(128px, 18cqw, 164px), 1fr))' }}
+                >
+                  {outcome.addedCards.map((c, idx) => (
+                    <CardTile key={idx} card={c} size="grid" />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {outcome.removedCards.length > 0 && (
+              <div className="space-y-1.5">
+                <div className="font-semibold" style={{ fontSize: 'var(--text-caption)', color: 'var(--debuff)' }}>
+                  已从牌组永久移除：
+                </div>
+                <div
+                  className="grid gap-2.5 p-1 opacity-75"
+                  style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(clamp(128px, 18cqw, 164px), 1fr))' }}
+                >
+                  {outcome.removedCards.map((c, idx) => (
+                    <CardTile key={idx} card={c} size="grid" />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {outcome.addedRelics.length > 0 && (
+              <div className="space-y-2">
+                {outcome.addedRelics.map((rel, idx) => {
+                  const zh = getRelicZh(rel.enumName, rel.name);
+                  return (
+                    <div
+                      key={idx}
+                      className="rounded-xl p-3 flex flex-col gap-1"
+                      style={{
+                        background: 'var(--card-well)',
+                        border: '1.5px solid var(--accent)',
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--accent-bright)' }}>
+                          获得遗物：{zh.name}
+                        </span>
+                        <span style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}>{rel.tier}</span>
+                      </div>
+                      <p className="leading-relaxed" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
+                        {zh.desc || '无额外说明。'}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {outcome.removedRelics.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {outcome.removedRelics.map((rel, idx) => (
+                  <span
+                    key={idx}
+                    className="rounded-lg px-2.5 py-1 font-semibold"
+                    style={{
+                      fontSize: 'var(--text-caption)',
+                      background: 'var(--card-well)',
+                      color: 'var(--ink-muted)',
+                      border: '1px solid var(--glass-border)',
+                    }}
+                  >
+                    失去遗物：{getRelicZh(rel.enumName, rel.name).name}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {outcome.addedPotions.length > 0 && (
+              <div className="space-y-1.5">
+                {outcome.addedPotions.map((pot, idx) => {
+                  const pz = getPotionZh(pot.name);
+                  return (
+                    <div
+                      key={idx}
+                      className="rounded-xl p-3 flex items-start gap-2.5"
+                      style={{ background: 'var(--card-well)', border: '1px solid var(--buff)' }}
+                    >
+                      <PotionIcon style={{ width: '18px', height: '18px', color: 'var(--buff)', flexShrink: 0, marginTop: '2px' }} />
+                      <div className="min-w-0">
+                        <div className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}>
+                          获得药水：{pz.name}
+                        </div>
+                        <p className="mt-0.5 leading-snug" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
+                          {pz.desc}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="flex justify-end pt-1 shrink-0">
+            <button
+              type="button"
+              onClick={onClose}
+              className="pressable rounded-xl px-6 font-bold cursor-pointer shadow-md"
+              style={{
+                height: 'var(--ctrl-h)',
+                fontSize: 'var(--text-body)',
+                background: outcome.tone === 'danger' ? 'var(--hp)' : 'var(--accent)',
+                color: outcome.tone === 'danger' ? '#ffffff' : 'var(--accent-ink)',
+              }}
+            >
+              知道了，继续
+            </button>
+          </div>
+        </div>
+      </motion.div>
+    </motion.div>
   );
 }

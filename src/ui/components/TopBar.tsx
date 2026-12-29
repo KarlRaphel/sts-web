@@ -17,9 +17,8 @@ export function TopBar() {
   const toggleTheme = useGameStore((s) => s.toggleTheme);
   const resolvedTheme = useGameStore((s) => s.resolvedTheme);
 
-  const [openPopover, setOpenPopover] = useState<'none' | 'menu' | 'relics'>('none');
+  const [openPopover, setOpenPopover] = useState<'none' | 'bag' | 'menu'>('none');
 
-  // Close floating popovers on Esc or when selecting a potion
   useEffect(() => {
     if (selectedPotionSlot !== null) setOpenPopover('none');
   }, [selectedPotionSlot]);
@@ -36,10 +35,10 @@ export function TopBar() {
   if (!state) return null;
   const charMeta = getCharacterMeta(state.character);
   const filledPotions = state.potions.filter((p) => !p.empty);
-  const counterRelics = state.relics.filter((r) => r.counter >= 0).slice(0, 2);
-  const firstRelicZh = state.relics[0] ? getRelicZh(state.relics[0].enumName, state.relics[0].name) : null;
+  const potionCap = state.potions.length;
+  const activeCounterRelics = state.relics.filter((r) => r.counter >= 0).slice(0, 1);
 
-  const togglePopover = (target: 'menu' | 'relics') => {
+  const togglePopover = (target: 'bag' | 'menu') => {
     setSelectedPotionSlot(null);
     setOpenPopover((cur) => (cur === target ? 'none' : target));
   };
@@ -50,16 +49,16 @@ export function TopBar() {
       style={{
         minHeight: 'calc(var(--topbar-h) + var(--safe-top, 0px))',
         paddingTop: 'var(--safe-top, 0px)',
-        paddingLeft: 'calc(clamp(10px, 1.3cqw, 18px) + var(--safe-left, 0px))',
-        paddingRight: 'calc(clamp(10px, 1.3cqw, 18px) + var(--safe-right, 0px))',
-        gap: 'clamp(8px, 1cqw, 16px)',
+        paddingLeft: 'calc(clamp(10px, 1.4cqw, 20px) + var(--safe-left, 0px))',
+        paddingRight: 'calc(clamp(10px, 1.4cqw, 20px) + var(--safe-right, 0px))',
+        gap: 'clamp(10px, 1.2cqw, 18px)',
         borderRadius: 0,
         borderTop: 'none',
         borderLeft: 'none',
         borderRight: 'none',
       }}
     >
-      {/* Click-outside backdrop when any TopBar popover is open */}
+      {/* Click-outside backdrop when any floating submenu is open */}
       {openPopover !== 'none' && (
         <div
           className="fixed inset-0 z-30"
@@ -68,9 +67,9 @@ export function TopBar() {
         />
       )}
 
-      {/* LEFT: Clickable Hero Identity + Core Vitals + Act 4 Keys */}
+      {/* LEFT: Spacious Core Vitals Only (Hero Pill, HP, Gold, Floor, Keys) */}
       <div
-        className="flex items-center shrink-0"
+        className="flex items-center min-w-0"
         style={{ gap: 'clamp(8px, 1.1cqw, 16px)' }}
       >
         <button
@@ -79,8 +78,8 @@ export function TopBar() {
             setOpenPopover('none');
             setActiveModal('hero');
           }}
-          title="点击查看英雄详情、状态与遗物"
-          className="pressable inline-flex items-center gap-1.5 rounded-lg px-2 cursor-pointer"
+          title="点击查看英雄档案、状态与牌组构成"
+          className="pressable inline-flex items-center gap-1.5 rounded-lg px-2.5 cursor-pointer shrink-0"
           style={{
             height: 'var(--ctrl-h)',
             background: 'var(--card-well)',
@@ -117,7 +116,7 @@ export function TopBar() {
         </button>
 
         <div
-          className="tabular-nums inline-flex items-center gap-1 font-mono font-bold leading-none whitespace-nowrap"
+          className="tabular-nums inline-flex items-center gap-1 font-mono font-bold leading-none whitespace-nowrap shrink-0"
           style={{ fontSize: 'var(--text-body)', color: 'var(--hp)' }}
         >
           <HeartIcon style={{ width: '15px', height: '15px' }} />
@@ -127,7 +126,7 @@ export function TopBar() {
         </div>
 
         <div
-          className="tabular-nums inline-flex items-center gap-1 font-mono font-bold leading-none whitespace-nowrap"
+          className="tabular-nums inline-flex items-center gap-1 font-mono font-bold leading-none whitespace-nowrap shrink-0"
           style={{ fontSize: 'var(--text-body)', color: 'var(--gold)' }}
         >
           <CoinIcon style={{ width: '15px', height: '15px' }} />
@@ -135,14 +134,14 @@ export function TopBar() {
         </div>
 
         <div
-          className="tabular-nums font-mono font-semibold leading-none whitespace-nowrap"
+          className="tabular-nums font-mono font-semibold leading-none whitespace-nowrap shrink-0"
           style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
         >
           第{state.act}幕 F{state.floor}
         </div>
 
         {state.finalAct && (
-          <div className="flex items-center gap-1.5" title="第四幕三把钥匙（红/绿/蓝）">
+          <div className="hidden sm:flex items-center gap-1.5 shrink-0" title="第四幕三把钥匙（红/绿/蓝）">
             {([
               [state.keys.red, '#e5484d'],
               [state.keys.green, '#2ec27e'],
@@ -165,96 +164,57 @@ export function TopBar() {
         )}
       </div>
 
-      {/* CENTER: Spacious Potions + Compact Relic Bag Trigger */}
-      <div
-        className="flex items-center justify-center min-w-0 flex-1 overflow-x-auto px-1"
-        style={{
-          gap: 'clamp(6px, 0.8cqw, 12px)',
-          touchAction: 'pan-x',
-          scrollbarWidth: 'none',
-        }}
-      >
-        {/* Potions (quick-drink directly in combat) */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          {state.potions.map((pot) => {
-            const selected = selectedPotionSlot === pot.slot;
-            const zh = pot.empty ? null : getPotionZh(pot.name);
-            return (
-              <button
-                key={pot.slot}
-                type="button"
-                onClick={() => {
-                  if (pot.empty) return;
-                  setOpenPopover('none');
-                  setSelectedPotionSlot(selected ? null : pot.slot);
-                }}
-                title={zh ? `${zh.name}：${zh.desc}` : '空药水槽'}
-                className="pressable inline-flex items-center justify-center gap-1.5 rounded-full cursor-pointer shrink-0"
-                style={{
-                  height: 'var(--ctrl-h)',
-                  minWidth: pot.empty ? 'var(--ctrl-h)' : undefined,
-                  paddingLeft: pot.empty ? '0px' : '11px',
-                  paddingRight: pot.empty ? '0px' : '11px',
-                  fontSize: 'var(--text-caption)',
-                  background: selected ? 'var(--accent)' : 'var(--card-well)',
-                  color: selected ? 'var(--accent-ink)' : pot.empty ? 'var(--ink-muted)' : 'var(--ink)',
-                  border: `1px solid ${selected ? 'var(--accent-bright)' : 'var(--glass-border)'}`,
-                  opacity: pot.empty ? 0.45 : 1,
-                }}
-              >
-                <PotionIcon style={{ width: '15px', height: '15px', flexShrink: 0 }} />
-                {!pot.empty && (
-                  <span
-                    className="truncate font-semibold leading-none"
-                    style={{ maxWidth: filledPotions.length > 2 ? '68px' : '92px' }}
-                  >
-                    {zh?.name}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Compact Relic Bag Pill (expands floating popover with full relic details) */}
+      {/* RIGHT: 4 Clean, Generously Spaced Controls (Bag Popover, Map, Deck, Menu Popover) */}
+      <div className="relative z-40 flex items-center shrink-0 gap-1.5">
+        {/* Bag Submenu Button (Potions + Relics unified!) */}
         <button
           type="button"
-          onClick={() => togglePopover('relics')}
-          aria-expanded={openPopover === 'relics'}
-          className="pressable inline-flex items-center gap-1.5 rounded-lg px-2.5 cursor-pointer shrink-0"
+          onClick={() => togglePopover('bag')}
+          aria-expanded={openPopover === 'bag'}
+          aria-label="打开行囊（药水与遗物）"
+          className="pressable tabular-nums inline-flex items-center justify-center gap-1.5 rounded-lg px-3 font-semibold leading-none whitespace-nowrap cursor-pointer"
           style={{
             height: 'var(--ctrl-h)',
-            fontSize: 'var(--text-caption)',
-            background: openPopover === 'relics' ? 'var(--accent)' : 'var(--card-well)',
-            color: openPopover === 'relics' ? 'var(--accent-ink)' : 'var(--ink)',
-            border: `1px solid ${openPopover === 'relics' ? 'var(--accent-bright)' : 'var(--glass-border)'}`,
+            fontSize: 'var(--text-body)',
+            background: openPopover === 'bag' ? 'var(--accent)' : 'var(--glass-bg-strong)',
+            border: `1px solid ${openPopover === 'bag' ? 'var(--accent-bright)' : 'var(--glass-border-strong)'}`,
+            color: openPopover === 'bag' ? 'var(--accent-ink)' : 'var(--ink)',
           }}
         >
-          <BagIcon style={{ width: '14px', height: '14px', flexShrink: 0 }} />
-          <span className="font-semibold leading-none whitespace-nowrap">
-            {state.relics.length === 1 && firstRelicZh
-              ? firstRelicZh.name
-              : `遗物 (${state.relics.length})`}
+          <BagIcon style={{ width: '15px', height: '15px', flexShrink: 0 }} />
+          <span>行囊</span>
+          <span
+            className="rounded-full px-1.5 py-0.5 font-mono font-bold leading-none"
+            style={{
+              fontSize: 'var(--text-micro)',
+              background: openPopover === 'bag' ? 'rgba(0,0,0,0.22)' : 'var(--card-well)',
+              color:
+                openPopover === 'bag'
+                  ? '#ffffff'
+                  : filledPotions.length > 0
+                    ? 'var(--buff)'
+                    : 'var(--ink-soft)',
+            }}
+          >
+            药{filledPotions.length}/{potionCap} · 遗{state.relics.length}
           </span>
-          {counterRelics.map((rel) => (
+          {activeCounterRelics.map((rel) => (
             <span
               key={rel.enumName}
-              className="tabular-nums rounded px-1.5 py-0.5 font-mono font-bold leading-none"
+              className="rounded px-1 py-0.5 font-mono font-bold leading-none"
               style={{
                 fontSize: 'var(--text-micro)',
-                background: openPopover === 'relics' ? 'rgba(0,0,0,0.22)' : 'var(--accent)',
-                color: openPopover === 'relics' ? '#ffffff' : 'var(--accent-ink)',
+                background: 'var(--accent)',
+                color: 'var(--accent-ink)',
               }}
               title={`${getRelicZh(rel.enumName, rel.name).name} 计数：${rel.counter}`}
             >
               {rel.counter}
             </span>
           ))}
+          <span style={{ fontSize: '10px', opacity: 0.8 }}>{openPopover === 'bag' ? '▴' : '▾'}</span>
         </button>
-      </div>
 
-      {/* RIGHT: Only 3 Spacious, Comfortable Primary Buttons */}
-      <div className="relative z-40 flex items-center shrink-0 gap-1.5">
         <button
           type="button"
           onClick={() => {
@@ -310,7 +270,182 @@ export function TopBar() {
         </button>
       </div>
 
-      {/* FLOATING POPOVER 1: Secondary Menu (anchored top-right, zero layout shift) */}
+      {/* FLOATING SUBMENU 1: BAG POPOVER (Potions with direct Use/Discard + Full Relics List) */}
+      <AnimatePresence>
+        {openPopover === 'bag' && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: -6 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: -4 }}
+            transition={{ duration: 0.16, ease: POPOVER_EASE }}
+            className="glass-panel-strong absolute z-40 rounded-2xl p-3.5 shadow-2xl flex flex-col gap-3"
+            style={{
+              top: 'calc(100% + 6px)',
+              right: 'calc(clamp(10px, 1.4cqw, 20px) + var(--safe-right, 0px))',
+              width: 'min(92cqw, 640px)',
+              maxHeight: 'min(74cqh, 460px)',
+              transformOrigin: 'top right',
+            }}
+          >
+            <div className="flex items-center justify-between border-b pb-2 shrink-0" style={{ borderColor: 'var(--glass-border)' }}>
+              <div className="flex items-center gap-2">
+                <BagIcon style={{ width: '16px', height: '16px', color: 'var(--accent)' }} />
+                <span className="font-serif font-bold" style={{ fontSize: 'var(--text-body)' }}>
+                  冒险行囊 · 药水 ({filledPotions.length}/{potionCap}) 与遗物 ({state.relics.length})
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOpenPopover('none')}
+                className="pressable rounded-lg px-2.5 py-1 font-semibold cursor-pointer"
+                style={{ fontSize: 'var(--text-caption)', background: 'var(--card-well)', color: 'var(--ink-soft)' }}
+              >
+                收起
+              </button>
+            </div>
+
+            <div className="scroll-y flex-1 min-h-0 space-y-3 pr-1">
+              {/* Section A: Potions with complete descriptions & direct Use / Discard */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold" style={{ fontSize: 'var(--text-caption)', color: 'var(--buff)' }}>
+                    药水腰带（{filledPotions.length}/{potionCap}）
+                  </span>
+                  <span style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}>
+                    药水满时可先在此丢弃旧药水
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {state.potions.map((pot) => {
+                    if (pot.empty) {
+                      return (
+                        <div
+                          key={pot.slot}
+                          className="rounded-xl px-3 py-2 flex items-center gap-2 opacity-50"
+                          style={{ background: 'var(--card-well)', border: '1px dashed var(--glass-border)' }}
+                        >
+                          <PotionIcon style={{ width: '15px', height: '15px', color: 'var(--ink-muted)' }} />
+                          <span style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-muted)' }}>
+                            空药水槽 #{pot.slot + 1}
+                          </span>
+                        </div>
+                      );
+                    }
+                    const zh = getPotionZh(pot.name);
+                    return (
+                      <div
+                        key={pot.slot}
+                        className="rounded-xl p-2.5 flex flex-col justify-between gap-2"
+                        style={{ background: 'var(--card-well)', border: '1px solid var(--glass-border-strong)' }}
+                      >
+                        <div className="flex items-start gap-2">
+                          <PotionIcon style={{ width: '16px', height: '16px', color: 'var(--buff)', flexShrink: 0, marginTop: '2px' }} />
+                          <div className="min-w-0">
+                            <div className="font-bold leading-snug" style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}>
+                              {zh.name}
+                            </div>
+                            <p className="mt-0.5 leading-snug" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
+                              {zh.desc}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-end gap-1.5">
+                          {pot.canDrink && !pot.needsTarget && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenPopover('none');
+                                stepAction(pot.drinkActionBase + (pot.validTargets[0] ?? 0));
+                              }}
+                              className="pressable rounded-lg px-3 py-1 font-bold cursor-pointer"
+                              style={{ fontSize: 'var(--text-caption)', background: 'var(--accent)', color: 'var(--accent-ink)' }}
+                            >
+                              饮用
+                            </button>
+                          )}
+                          {pot.canDrink && pot.needsTarget && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenPopover('none');
+                                setSelectedPotionSlot(pot.slot);
+                              }}
+                              className="pressable rounded-lg px-3 py-1 font-bold cursor-pointer"
+                              style={{ fontSize: 'var(--text-caption)', background: 'var(--buff)', color: '#ffffff' }}
+                            >
+                              选择敌人使用
+                            </button>
+                          )}
+                          {pot.canDiscard && (
+                            <button
+                              type="button"
+                              onClick={() => stepAction(pot.discardActionId)}
+                              className="pressable rounded-lg px-2.5 py-1 font-semibold cursor-pointer"
+                              style={{
+                                fontSize: 'var(--text-caption)',
+                                background: 'var(--glass-bg-strong)',
+                                color: 'var(--debuff)',
+                                border: '1px solid var(--glass-border)',
+                              }}
+                            >
+                              丢弃
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Section B: Owned Relics */}
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1.5">
+                  <SparkleIcon style={{ width: '14px', height: '14px', color: 'var(--accent)' }} />
+                  <span className="font-bold" style={{ fontSize: 'var(--text-caption)', color: 'var(--accent-bright)' }}>
+                    已持有遗物（{state.relics.length} 件）
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {state.relics.map((rel, idx) => {
+                    const zh = getRelicZh(rel.enumName, rel.name);
+                    return (
+                      <div
+                        key={`${rel.enumName}-${idx}`}
+                        className="rounded-xl px-3 py-2 flex flex-col gap-0.5"
+                        style={{ background: 'var(--card-well)', border: '1px solid var(--glass-border)' }}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--accent-bright)' }}>
+                            {zh.name}
+                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {rel.counter >= 0 && (
+                              <span
+                                className="tabular-nums rounded px-1.5 py-0.5 font-mono font-bold"
+                                style={{ fontSize: 'var(--text-micro)', background: 'var(--accent)', color: 'var(--accent-ink)' }}
+                              >
+                                计数 {rel.counter}
+                              </span>
+                            )}
+                            <span style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}>{rel.tier}</span>
+                          </div>
+                        </div>
+                        <p className="leading-snug" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
+                          {zh.desc || '无额外说明。'}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* FLOATING SUBMENU 2: SYSTEM & RUN MENU POPOVER */}
       <AnimatePresence>
         {openPopover === 'menu' && (
           <motion.div
@@ -321,13 +456,13 @@ export function TopBar() {
             className="glass-panel-strong absolute z-40 rounded-2xl p-2 shadow-2xl flex flex-col gap-1"
             style={{
               top: 'calc(100% + 6px)',
-              right: 'calc(clamp(10px, 1.3cqw, 18px) + var(--safe-right, 0px))',
-              width: 'clamp(192px, 24cqw, 232px)',
+              right: 'calc(clamp(10px, 1.4cqw, 20px) + var(--safe-right, 0px))',
+              width: 'clamp(200px, 24cqw, 240px)',
               transformOrigin: 'top right',
             }}
           >
             <MenuActionRow
-              label="英雄详情与遗物"
+              label="英雄档案"
               badge={`${state.relics.length}遗物`}
               onClick={() => {
                 setOpenPopover('none');
@@ -384,162 +519,6 @@ export function TopBar() {
           </motion.div>
         )}
       </AnimatePresence>
-
-      {/* FLOATING POPOVER 2: Relic Bag Drawer (anchored top-center, zero layout shift) */}
-      <AnimatePresence>
-        {openPopover === 'relics' && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: -6 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: -4 }}
-            transition={{ duration: 0.16, ease: POPOVER_EASE }}
-            className="glass-panel-strong absolute left-1/2 -translate-x-1/2 z-40 rounded-2xl p-3 shadow-2xl flex flex-col gap-2"
-            style={{
-              top: 'calc(100% + 6px)',
-              width: 'min(90cqw, 520px)',
-              maxHeight: 'min(64cqh, 380px)',
-              transformOrigin: 'top center',
-            }}
-          >
-            <div className="flex items-center justify-between border-b pb-2" style={{ borderColor: 'var(--glass-border)' }}>
-              <div className="flex items-center gap-1.5">
-                <SparkleIcon style={{ width: '15px', height: '15px', color: 'var(--accent)' }} />
-                <span className="font-serif font-bold" style={{ fontSize: 'var(--text-body)' }}>
-                  已持有遗物（{state.relics.length} 件）
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setOpenPopover('none')}
-                className="pressable rounded-lg px-2.5 py-1 font-semibold cursor-pointer"
-                style={{ fontSize: 'var(--text-caption)', background: 'var(--card-well)', color: 'var(--ink-soft)' }}
-              >
-                收起
-              </button>
-            </div>
-            <div className="scroll-y flex flex-col gap-1.5 pr-1">
-              {state.relics.map((rel, idx) => {
-                const zh = getRelicZh(rel.enumName, rel.name);
-                return (
-                  <div
-                    key={`${rel.enumName}-${idx}`}
-                    className="rounded-xl px-3 py-2 flex flex-col gap-0.5"
-                    style={{ background: 'var(--card-well)', border: '1px solid var(--glass-border)' }}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--accent-bright)' }}>
-                        {zh.name}
-                      </span>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {rel.counter >= 0 && (
-                          <span
-                            className="tabular-nums rounded px-1.5 py-0.5 font-mono font-bold"
-                            style={{ fontSize: 'var(--text-micro)', background: 'var(--accent)', color: 'var(--accent-ink)' }}
-                          >
-                            计数 {rel.counter}
-                          </span>
-                        )}
-                        <span style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}>
-                          {rel.tier}
-                        </span>
-                      </div>
-                    </div>
-                    <p className="leading-relaxed" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
-                      {zh.desc || '无额外说明。'}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* FLOATING POPOVER 3: Selected Potion Action Popover */}
-      {selectedPotionSlot !== null && (() => {
-        const pot = state.potions[selectedPotionSlot];
-        if (!pot || pot.empty) return null;
-        const zh = getPotionZh(pot.name);
-        return (
-          <div
-            className="glass-panel-strong absolute left-1/2 -translate-x-1/2 z-40 flex items-center justify-between rounded-xl shadow-2xl"
-            style={{
-              position: 'absolute',
-              top: 'calc(100% + 6px)',
-              maxWidth: 'min(92cqw, 620px)',
-              gap: 'clamp(10px, 1.2cqw, 18px)',
-              padding: 'clamp(9px, 1cqw, 14px) clamp(12px, 1.3cqw, 18px)',
-            }}
-          >
-            <div className="min-w-0">
-              <div className="font-bold leading-snug" style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}>
-                {zh.name}
-              </div>
-              <div
-                className="leading-snug"
-                style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)', maxWidth: 'min(48cqw, 340px)' }}
-              >
-                {zh.desc}
-              </div>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              {pot.canDrink && !pot.needsTarget && (
-                <button
-                  type="button"
-                  onClick={() => stepAction(pot.drinkActionBase + (pot.validTargets[0] ?? 0))}
-                  className="pressable inline-flex items-center justify-center rounded-lg px-3.5 font-bold cursor-pointer"
-                  style={{
-                    height: 'var(--ctrl-h)',
-                    fontSize: 'var(--text-body)',
-                    background: 'var(--accent)',
-                    color: 'var(--accent-ink)',
-                  }}
-                >
-                  饮用
-                </button>
-              )}
-              {pot.canDrink && pot.needsTarget && (
-                <span
-                  className="font-semibold whitespace-nowrap"
-                  style={{ fontSize: 'var(--text-caption)', color: 'var(--accent-bright)' }}
-                >
-                  请点击目标敌人
-                </span>
-              )}
-              {pot.canDiscard && (
-                <button
-                  type="button"
-                  onClick={() => stepAction(pot.discardActionId)}
-                  className="pressable inline-flex items-center justify-center rounded-lg px-3 font-semibold cursor-pointer"
-                  style={{
-                    height: 'var(--ctrl-h)',
-                    fontSize: 'var(--text-caption)',
-                    background: 'var(--card-well)',
-                    color: 'var(--debuff)',
-                    border: '1px solid var(--glass-border)',
-                  }}
-                >
-                  丢弃
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setSelectedPotionSlot(null)}
-                className="pressable inline-flex items-center justify-center rounded-lg px-3 font-semibold cursor-pointer"
-                style={{
-                  height: 'var(--ctrl-h)',
-                  fontSize: 'var(--text-caption)',
-                  background: 'var(--card-well)',
-                  color: 'var(--ink)',
-                  border: '1px solid var(--glass-border)',
-                }}
-              >
-                取消
-              </button>
-            </div>
-          </div>
-        );
-      })()}
     </header>
   );
 }

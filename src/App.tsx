@@ -59,6 +59,8 @@ export function App() {
       if (e.key === 'Escape') {
         if (store.inspectInfo) {
           store.setInspectInfo(null);
+        } else if (store.outcomeModal) {
+          store.setOutcomeModal(null);
         } else if (store.activeModal) {
           store.setActiveModal(null);
         } else if (store.selectedHandIndex !== null || store.selectedPotionSlot !== null) {
@@ -68,7 +70,13 @@ export function App() {
         return;
       }
 
-      if (store.view !== 'run' || !store.state || store.activeModal || store.inspectInfo) return;
+      if ((e.key === 'Enter' || e.key === ' ') && store.outcomeModal && !store.inspectInfo) {
+        e.preventDefault();
+        store.setOutcomeModal(null);
+        return;
+      }
+
+      if (store.view !== 'run' || !store.state || store.activeModal || store.inspectInfo || store.outcomeModal) return;
       const k = e.key.toLowerCase();
       if (k === 'e' && store.state.inBattle && store.state.battle?.canEndTurn) {
         e.preventDefault();
