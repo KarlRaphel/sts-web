@@ -1,0 +1,30 @@
+# Dependencies (matches both directory and symlink)
+node_modules
+
+# Build output
+dist/
+dist-ssr/
+wasm/build/
+
+# Local env & caches
+*.local
+.vite/
+.eslintcache
+*.tsbuildinfo
+
+# Test & Playwright artifacts
+coverage/
+playwright-report/
+test-results/
+.playwright/
+tmp-screenshots/
+
+# OS & editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+opensource-ref/*
+!opensource-ref/README.md
+!opensource-ref/.gitignore
