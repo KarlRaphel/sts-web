@@ -11,12 +11,27 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Fallback clamped typography & control tokens */
+  --u: 1vw;
+  --text-micro: clamp(10.5px, calc(1.02 * var(--u)), 12.5px);
+  --text-caption: clamp(11.5px, calc(1.16 * var(--u)), 13.5px);
+  --text-body: clamp(13px, calc(1.32 * var(--u)), 15.5px);
+  --text-card-title: clamp(12px, calc(1.3 * var(--u)), 15.5px);
+  --text-heading: clamp(15px, calc(1.68 * var(--u)), 22px);
+  --text-display: clamp(19px, calc(2.3 * var(--u)), 30px);
+  --topbar-h: clamp(42px, 5.6vh, 52px);
+  --ctrl-h: clamp(28px, 3.8vh, 36px);
+  --hand-card-w: clamp(108px, calc(13.4 * var(--u)), 172px);
+  --hand-card-h: clamp(150px, calc(19.6 * var(--u)), 244px);
+  --hand-art-h: clamp(36px, calc(4.5 * var(--u)), 56px);
 }
 
 /* Dark Theme: Obsidian-Bronze Spire Sanctuary */
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
+  --bg-solid: #0c0e14;
   --bg-canvas: radial-gradient(110% 90% at 50% 10%, #1c1d28 0%, #11131a 52%, #090a0f 100%);
   --bg-stage: radial-gradient(85% 65% at 50% 34%, rgba(212, 168, 86, 0.065) 0%, transparent 72%),
     linear-gradient(180deg, #14161f 0%, #0d0f16 62%, #090a0f 100%);
@@ -45,6 +60,7 @@
   --debuff: #f45b69;
   --poison: #4ade80;
   --energy: #f59e0b;
+  --grain-opacity: 0.34;
   --shadow-card: 0 8px 22px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 248, 232, 0.1);
   --shadow-card-lifted: 0 16px 34px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(244, 198, 108, 0.55), 0 0 24px rgba(223, 163, 67, 0.25);
   --shadow-glass: 0 10px 30px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 248, 232, 0.08);
@@ -53,6 +69,7 @@
 /* Light Theme: Warm Museum Vellum & Burnished Brass */
 [data-theme="light"] {
   color-scheme: light;
+  --bg-solid: #e8dfd0;
   --bg-canvas: radial-gradient(110% 90% at 50% 10%, #faf6ec 0%, #eee6d5 58%, #e2d7c2 100%);
   --bg-stage: radial-gradient(85% 65% at 50% 34%, rgba(180, 130, 48, 0.08) 0%, transparent 72%),
     linear-gradient(180deg, #f8f3e8 0%, #eee6d6 65%, #e6dcc8 100%);
@@ -81,48 +98,133 @@
   --debuff: #d62f45;
   --poison: #16a34a;
   --energy: #c26a0c;
+  --grain-opacity: 0.46;
   --shadow-card: 0 5px 16px rgba(68, 52, 22, 0.13), 0 1px 3px rgba(68, 52, 22, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.95);
   --shadow-card-lifted: 0 14px 28px rgba(68, 52, 22, 0.22), 0 0 0 1.5px rgba(184, 107, 17, 0.6), 0 0 20px rgba(184, 107, 17, 0.18);
   --shadow-glass: 0 8px 24px rgba(68, 52, 22, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
-html,
-body,
-#root {
+/* iOS Standalone PWA fix:
+   With apple-mobile-web-app-status-bar-style="black-translucent" + viewport-fit=cover,
+   iOS WebKit shrinks 100%/100dvh in Home Screen PWA mode, leaving an empty ~77px bottom band
+   in both portrait and landscape.
+   1) Never clip html/body at height:100% + overflow:hidden.
+   2) In standalone/fullscreen PWA mode, expand html/body/#root/.app-viewport to 100vh / 100lvh
+      so WebKit paints the true full physical screen height with zero bottom gap. */
+html {
   width: 100%;
-  height: 100%;
+  min-height: 100%;
   margin: 0;
   padding: 0;
-  overflow: hidden;
+  background-color: var(--bg-solid);
   overscroll-behavior: none;
+}
+
+body {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  overscroll-behavior: none;
+  background-color: var(--bg-solid);
   background: var(--bg-canvas);
   color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  font-variant-numeric: tabular-nums;
 }
 
+#root {
+  width: 100%;
+  min-height: 100%;
+}
+
+.app-viewport,
 .stage-shell {
-  width: 100dvw;
+  position: relative;
+  width: 100%;
   height: 100dvh;
-  background: var(--bg-canvas);
   overflow: hidden;
+  background: var(--bg-stage);
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
 }
 
+/* Subtle procedural paper / obsidian grain layered above the stage backdrop */
+.app-viewport::before,
+.stage-shell::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: var(--grain-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.45 0 0 0 0 0.35 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: soft-light;
+}
+
+/* Home Screen PWA: bypass iOS WebKit's shrunken 100%/100dvh standalone layout viewport */
+html[data-standalone='1'],
+html[data-standalone='1'] body,
+html[data-standalone='1'] #root,
+html[data-standalone='1'] .app-viewport,
+html[data-standalone='1'] .stage-shell {
+  height: 100vh;
+  height: 100lvh;
+}
+
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html,
+  body,
+  #root,
+  .app-viewport,
+  .stage-shell {
+    height: 100vh;
+    height: 100lvh;
+  }
+}
+
 .stage-frame {
   position: relative;
+  z-index: 1;
   width: 100%;
   height: 100%;
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   container-type: size;
   --u: min(1cqw, 1.7778cqh);
+
+  /* Dual-Track Clamped Typography & Control Scale */
+  --text-micro: clamp(10.5px, calc(1.02 * var(--u)), 12.5px);
+  --text-caption: clamp(11.5px, calc(1.16 * var(--u)), 13.5px);
+  --text-body: clamp(13px, calc(1.32 * var(--u)), 15.5px);
+  --text-card-title: clamp(12px, calc(1.3 * var(--u)), 15.5px);
+  --text-heading: clamp(15px, calc(1.68 * var(--u)), 22px);
+  --text-display: clamp(19px, calc(2.3 * var(--u)), 30px);
+  --topbar-h: clamp(42px, 5.6cqh, 52px);
+  --ctrl-h: clamp(28px, 3.8cqh, 36px);
+  --hand-card-w: clamp(114px, calc(13.6 * var(--u)), 174px);
+  --hand-card-h: clamp(152px, calc(19.6 * var(--u)), 244px);
+  --hand-art-h: clamp(40px, calc(4.8 * var(--u)), 58px);
+
   background: var(--bg-stage);
   overflow: hidden;
   display: flex;
   flex-direction: column;
+}
+
+/* Compact-vertical landscape profile (phones like 812x373): trim chrome while preserving readable text floors */
+@media (max-height: 460px) {
+  .stage-frame {
+    --topbar-h: 38px;
+    --ctrl-h: 26px;
+    --hand-card-w: clamp(112px, 14.4vw, 134px);
+    --hand-card-h: clamp(142px, 39cqh, 162px);
+    --hand-art-h: 34px;
+  }
 }
 
 .glass-panel {
@@ -179,14 +281,177 @@ body,
   }
 }
 
+/* Pure-CSS GPU Card Transitions & Tactile Surface */
+.sts-card {
+  transform: translate3d(0, var(--card-y, 0px), 0) rotate(var(--card-rot, 0deg)) scale(var(--card-scale, 1));
+  transition:
+    transform 170ms var(--ease-out),
+    box-shadow 170ms ease,
+    border-color 150ms ease,
+    opacity 150ms ease;
+  will-change: transform;
+}
+
+.sts-card:not(:disabled):not(.card-discarding):active {
+  transform: translate3d(0, var(--card-y, 0px), 0) rotate(var(--card-rot, 0deg)) scale(calc(var(--card-scale, 1) * 0.97));
+}
+
+@keyframes card-deal-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-44px, 24px, 0) scale(0.92) rotate(-5deg);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, var(--card-y, 0px), 0) rotate(var(--card-rot, 0deg)) scale(var(--card-scale, 1));
+  }
+}
+
+.card-deal-in {
+  animation: card-deal-in 220ms var(--ease-out) var(--deal-delay, 0ms) backwards;
+}
+
+.card-discarding {
+  animation: none !important;
+  transform: translate3d(120px, 28px, 0) scale(0.84) rotate(10deg) !important;
+  opacity: 0 !important;
+  pointer-events: none;
+  transition:
+    transform 210ms var(--ease-out),
+    opacity 190ms ease;
+}
+
+.card-surface-grain {
+  background-image:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.055) 0%, transparent 42%, rgba(255, 255, 255, 0.025) 100%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.014) 0px,
+      rgba(255, 255, 255, 0.014) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+}
+
 @media (hover: hover) and (pointer: fine) {
   .hover-lift:not(:disabled):hover {
     transform: translateY(-2px);
     border-color: var(--glass-border-strong);
   }
+
+  .sts-card:not(:disabled):not([data-selected='true']):not(.card-discarding):hover {
+    transform: translate3d(0, calc(var(--card-y, 0px) - 8px), 0) rotate(0deg) scale(1.035);
+    z-index: 16 !important;
+    box-shadow: var(--shadow-card-lifted);
+  }
 }
 
-/* Combat VFX Keyframes (GPU transform & opacity only) */
+/* Status Micro-FX & Numeric Pop (GPU-composited) */
+@keyframes num-pop {
+  0% {
+    transform: scale(1.26);
+    opacity: 0.72;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.num-pop {
+  display: inline-block;
+  animation: num-pop 180ms var(--ease-out) both;
+}
+
+@keyframes fx-pill-breathe {
+  0%, 100% { opacity: 0.42; transform: scale(1); }
+  50% { opacity: 0.95; transform: scale(1.02); }
+}
+
+@keyframes fx-pill-shimmer {
+  0% { transform: translateX(-120%) skewX(-18deg); opacity: 0; }
+  20% { opacity: 0.55; }
+  55%, 100% { transform: translateX(160%) skewX(-18deg); opacity: 0; }
+}
+
+@keyframes fx-vuln-jitter {
+  0%, 84%, 100% { transform: translate3d(0, 0, 0); }
+  88% { transform: translate3d(-0.6px, 0, 0); }
+  92% { transform: translate3d(0.6px, 0, 0); }
+  96% { transform: translate3d(-0.4px, 0, 0); }
+}
+
+.fx-poison-pill,
+.fx-vuln-pill,
+.fx-weak-pill,
+.fx-buff-pill,
+.fx-armor-pill {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.fx-poison-pill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 8px rgba(74, 222, 128, 0.42);
+  animation: fx-pill-breathe 2.2s ease-in-out infinite;
+}
+
+.fx-vuln-pill {
+  animation: fx-vuln-jitter 3.2s ease-in-out infinite;
+}
+.fx-vuln-pill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 28%, rgba(251, 146, 60, 0.34) 50%, transparent 72%);
+  animation: fx-pill-shimmer 2.8s ease-in-out infinite;
+}
+
+.fx-weak-pill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 8px rgba(244, 114, 182, 0.38);
+  animation: fx-pill-breathe 2.6s ease-in-out infinite;
+}
+
+.fx-buff-pill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, rgba(250, 204, 21, 0.32) 50%, transparent 70%);
+  animation: fx-pill-shimmer 3.4s ease-in-out infinite;
+}
+
+.fx-armor-pill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, rgba(125, 211, 252, 0.35) 50%, transparent 70%);
+  animation: fx-pill-shimmer 3.6s ease-in-out infinite;
+}
+
+/* HP Incoming Threat Preview Pulse */
+@keyframes hp-threat-pulse {
+  0%, 100% { opacity: 0.62; }
+  50% { opacity: 1; }
+}
+
+.hp-threat-pulse {
+  animation: hp-threat-pulse 1.15s ease-in-out infinite;
+}
+
+/* Combat VFX Keyframes */
 @keyframes threat-pulse {
   0%, 100% {
     box-shadow: 0 0 0 0 rgba(229, 72, 77, 0.36);
@@ -257,7 +522,36 @@ body,
   animation: arrow-dash 0.7s linear infinite;
 }
 
+/* Mobile GPU relief: skip full-screen feTurbulence filter & lighten blur radius on touch/small screens */
+@media (hover: none), (max-width: 768px) {
+  .app-viewport::before,
+  .stage-shell::before {
+    display: none;
+  }
+  .glass-panel {
+    backdrop-filter: blur(10px) saturate(1.15);
+    -webkit-backdrop-filter: blur(10px) saturate(1.15);
+  }
+  .glass-panel-strong {
+    backdrop-filter: blur(12px) saturate(1.18);
+    -webkit-backdrop-filter: blur(12px) saturate(1.18);
+  }
+  .glass-pill {
+    backdrop-filter: blur(8px) saturate(1.12);
+    -webkit-backdrop-filter: blur(8px) saturate(1.12);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .card-deal-in,
+  .num-pop,
+  .fx-poison-pill::after,
+  .fx-vuln-pill,
+  .fx-vuln-pill::after,
+  .fx-weak-pill::after,
+  .fx-buff-pill::after,
+  .fx-armor-pill::after,
+  .hp-threat-pulse,
   .threat-pulse,
   .danger-shimmer,
   .target-reticle,
@@ -267,6 +561,9 @@ body,
   .stance-divinity,
   .targeting-dash {
     animation: none !important;
+  }
+  .sts-card {
+    transition-duration: 0.01ms !important;
   }
 }
 

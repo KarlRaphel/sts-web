@@ -13,6 +13,7 @@ export function App() {
   const initEngine = useGameStore((s) => s.initEngine);
   const view = useGameStore((s) => s.view);
   const state = useGameStore((s) => s.state);
+  const resolvedTheme = useGameStore((s) => s.resolvedTheme);
 
   // Initialize WASM engine once + optional ?debug=1 eruda mobile console
   useEffect(() => {
@@ -22,14 +23,29 @@ export function App() {
     }
   }, [initEngine]);
 
-  // Unlock Web Audio on first user interaction
+  // Sync [data-theme], theme-color meta, and solid root background for seamless iOS PWA chrome
+  useEffect(() => {
+    const bg = resolvedTheme === 'dark' ? '#0c0e14' : '#e8dfd0';
+    document.documentElement.setAttribute('data-theme', resolvedTheme);
+    document.documentElement.style.backgroundColor = bg;
+    document.body.style.backgroundColor = bg;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', bg);
+  }, [resolvedTheme]);
+
+  // Unlock Web Audio on first user interaction + recover iOS Safari interrupted AudioContext
   useEffect(() => {
     const unlock = () => sfx.resume();
-    window.addEventListener('pointerdown', unlock, { once: true });
-    window.addEventListener('keydown', unlock, { once: true });
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') sfx.resume();
+    };
+    window.addEventListener('pointerdown', unlock, { passive: true });
+    window.addEventListener('keydown', unlock, { passive: true });
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, []);
 
@@ -70,7 +86,7 @@ export function App() {
   }, []);
 
   return (
-    <div className="stage-shell">
+    <div className="app-viewport">
       <PwaBanner />
 
       <div className="stage-frame">

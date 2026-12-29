@@ -61,19 +61,43 @@ export function MapView({ interactive = true, onAfterSelect }: MapViewProps) {
   for (const n of state.map.nodes) nodeLookup.set(`${n.x},${n.y}`, n);
 
   const legendRooms = ['MONSTER', 'ELITE', 'EVENT', 'REST', 'SHOP', 'TREASURE', 'BOSS'];
+  const reachableChoices = state.choices.filter((c) => c.kind === 'MAP_NODE' && c.valid);
 
   return (
-    <div className="flex h-full w-full gap-[1.2cqw] overflow-hidden p-[1.4cqw]">
+    <div
+      className="flex h-full w-full overflow-hidden"
+      style={{
+        gap: 'clamp(10px, 1.2cqw, 18px)',
+        padding: 'clamp(8px, 1.2cqw, 18px)',
+      }}
+    >
       {/* Left: Scrollable Visual Spire Map */}
       <div
         ref={scrollRef}
-        className="glass-panel scroll-y relative flex-1 rounded-[1.1cqw] p-[1cqw]"
+        className="glass-panel scroll-y relative flex-1 rounded-2xl"
+        style={{ padding: 'clamp(8px, 1cqw, 16px)' }}
       >
-        <div className="mx-auto relative" style={{ width: '100%', maxWidth: '58cqw' }}>
+        <div className="mx-auto relative w-full" style={{ maxWidth: 'min(100%, 720px)' }}>
           <svg
             viewBox={`0 0 ${SVG_W} ${SVG_H}`}
             className="w-full h-auto block"
           >
+            <style>{`
+              @keyframes map-node-breathe {
+                0%, 100% { opacity: 0.16; }
+                50% { opacity: 0.44; }
+              }
+              .map-node-breathe {
+                animation: map-node-breathe 1.9s ease-in-out infinite;
+              }
+              @media (prefers-reduced-motion: reduce) {
+                .map-node-breathe {
+                  animation: none;
+                  opacity: 0.28;
+                }
+              }
+            `}</style>
+
             {/* Boss edges from row 14 */}
             {state.map.nodes
               .filter((n) => n.y === 14)
@@ -122,6 +146,15 @@ export function MapView({ interactive = true, onAfterSelect }: MapViewProps) {
               }}
               style={{ cursor: bossActionId !== null ? 'pointer' : 'default' }}
             >
+              {bossActionId !== null && (
+                <circle
+                  cx={SVG_W / 2}
+                  cy={28}
+                  r={31}
+                  fill="var(--accent)"
+                  className="map-node-breathe"
+                />
+              )}
               <circle
                 cx={SVG_W / 2}
                 cy={28}
@@ -130,7 +163,10 @@ export function MapView({ interactive = true, onAfterSelect }: MapViewProps) {
                 stroke={bossActionId !== null ? '#ffffff' : 'var(--hp)'}
                 strokeWidth="3"
               />
-              <g transform={`translate(${SVG_W / 2 - 11}, 17)`} style={{ color: bossActionId !== null ? '#0f1419' : 'var(--hp)' }}>
+              <g
+                transform={`translate(${SVG_W / 2 - 11}, 17)`}
+                style={{ color: bossActionId !== null ? '#0f1419' : 'var(--hp)' }}
+              >
                 <CrownIcon width="22" height="22" />
               </g>
               <text
@@ -180,9 +216,9 @@ export function MapView({ interactive = true, onAfterSelect }: MapViewProps) {
                     <circle
                       cx={cx}
                       cy={cy}
-                      r={20}
+                      r={22}
                       fill="var(--accent)"
-                      opacity="0.22"
+                      className="map-node-breathe"
                     />
                   )}
                   <circle
@@ -228,81 +264,127 @@ export function MapView({ interactive = true, onAfterSelect }: MapViewProps) {
       </div>
 
       {/* Right: Act Info, Quick Next-Step Buttons & Legend */}
-      <aside className="glass-panel flex w-[24cqw] shrink-0 flex-col justify-between rounded-[1.1cqw] p-[1.2cqw]">
-        <div className="space-y-[1.2cqh]">
-          <div>
-            <div className="font-bold" style={{ fontSize: '1.35cqw' }}>
+      <aside
+        className="glass-panel flex shrink-0 flex-col justify-between gap-3 rounded-2xl overflow-hidden"
+        style={{
+          width: 'clamp(220px, 28cqw, 310px)',
+          padding: 'clamp(10px, 1.2cqw, 18px)',
+        }}
+      >
+        <div className="flex flex-col min-h-0 flex-1 gap-2.5">
+          <div className="shrink-0">
+            <div
+              className="font-serif font-bold leading-snug"
+              style={{ fontSize: 'var(--text-heading)', color: 'var(--ink)' }}
+            >
               第 {state.act} 幕尖塔地图
             </div>
-            <div className="mt-[0.3cqh]" style={{ fontSize: '0.96cqw', color: 'var(--ink-soft)' }}>
+            <div
+              className="mt-0.5 leading-snug"
+              style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
+            >
               本幕首领：<strong style={{ color: 'var(--hp)' }}>{getEncounterZh(state.boss)}</strong>
             </div>
           </div>
 
           {/* Direct Tappable Next Nodes (super handy on touch screens!) */}
-          {interactive && state.screen === 'MAP_SCREEN' && (
-            <div className="space-y-[0.7cqh]">
-              <div className="font-semibold" style={{ fontSize: '0.96cqw', color: 'var(--accent)' }}>
+          {interactive && state.screen === 'MAP_SCREEN' && reachableChoices.length > 0 && (
+            <div className="flex flex-col min-h-0 flex-1 gap-1.5">
+              <div
+                className="font-semibold shrink-0"
+                style={{ fontSize: 'var(--text-caption)', color: 'var(--accent)' }}
+              >
                 选择下一层路线：
               </div>
-              <div className="flex flex-col gap-[0.6cqh]">
-                {state.choices
-                  .filter((c) => c.kind === 'MAP_NODE' && c.valid)
-                  .map((c) => {
-                    const rzh = getRoomZh(c.room ?? 'MONSTER');
-                    const isBurning =
-                      c.x === state.map.burningEliteX && c.y === state.map.burningEliteY;
-                    return (
-                      <button
-                        key={c.actionId}
-                        type="button"
-                        onClick={() => {
-                          stepAction(c.actionId);
-                          onAfterSelect?.();
-                        }}
-                        className="glass-panel-strong hover-lift flex items-center justify-between rounded-[0.75cqw] px-[0.9cqw] py-[0.8cqh] text-left cursor-pointer"
-                        style={{ borderColor: 'var(--accent)' }}
-                      >
-                        <div className="flex items-center gap-[0.55cqw]">
-                          <span style={{ color: ROOM_COLOR[c.room ?? 'MONSTER'] ?? 'var(--ink)' }}>
-                            <RoomGlyph room={c.room ?? 'MONSTER'} className="w-[1.35cqw] h-[1.35cqw]" />
-                          </span>
-                          <div>
-                            <div className="font-bold" style={{ fontSize: '1.02cqw' }}>
-                              {rzh.label}
-                              {isBurning ? '（绿焰精英）' : ''}
-                            </div>
-                            <div className="font-mono" style={{ fontSize: '0.82cqw', color: 'var(--ink-muted)' }}>
-                              {c.room === 'BOSS' ? '前往首领战' : `第 ${(c.y ?? 0) + 1} 层 · 列 ${(c.x ?? 0) + 1}`}
-                            </div>
+              <div className="scroll-y flex flex-1 flex-col gap-1.5 pr-0.5">
+                {reachableChoices.map((c) => {
+                  const rzh = getRoomZh(c.room ?? 'MONSTER');
+                  const isBurning =
+                    c.x === state.map.burningEliteX && c.y === state.map.burningEliteY;
+                  return (
+                    <button
+                      key={c.actionId}
+                      type="button"
+                      onClick={() => {
+                        stepAction(c.actionId);
+                        onAfterSelect?.();
+                      }}
+                      className="pressable glass-panel-strong hover-lift flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-left cursor-pointer shrink-0"
+                      style={{ borderColor: 'var(--accent)' }}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="shrink-0"
+                          style={{ color: ROOM_COLOR[c.room ?? 'MONSTER'] ?? 'var(--ink)' }}
+                        >
+                          <RoomGlyph
+                            room={c.room ?? 'MONSTER'}
+                            className="w-[clamp(16px,1.4cqw,20px)] h-[clamp(16px,1.4cqw,20px)]"
+                          />
+                        </span>
+                        <div className="min-w-0">
+                          <div
+                            className="font-bold leading-snug truncate"
+                            style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}
+                          >
+                            {rzh.label}
+                            {isBurning ? '（绿焰精英）' : ''}
+                          </div>
+                          <div
+                            className="tabular-nums font-mono leading-tight"
+                            style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}
+                          >
+                            {c.room === 'BOSS' ? '前往首领战' : `第 ${(c.y ?? 0) + 1} 层 · 列 ${(c.x ?? 0) + 1}`}
                           </div>
                         </div>
-                        <span style={{ fontSize: '0.95cqw', color: 'var(--accent)' }}>→</span>
-                      </button>
-                    );
-                  })}
+                      </div>
+                      <span
+                        className="shrink-0 font-bold"
+                        style={{ fontSize: 'var(--text-body)', color: 'var(--accent)' }}
+                      >
+                        →
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
         </div>
 
         {/* Map Legend */}
-        <div className="border-t pt-[1cqh] space-y-[0.5cqh]" style={{ borderColor: 'var(--glass-border)' }}>
-          <div className="font-semibold" style={{ fontSize: '0.9cqw', color: 'var(--ink-soft)' }}>
+        <div
+          className="border-t pt-2.5 space-y-1.5 shrink-0"
+          style={{ borderColor: 'var(--glass-border)' }}
+        >
+          <div
+            className="font-semibold"
+            style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
+          >
             图例说明
           </div>
-          <div className="grid grid-cols-2 gap-x-[0.5cqw] gap-y-[0.45cqh]">
+          <div className="grid grid-cols-2 gap-x-2 gap-y-1">
             {legendRooms.map((r) => (
-              <div key={r} className="flex items-center gap-[0.35cqw]" style={{ fontSize: '0.86cqw', color: 'var(--ink-soft)' }}>
-                <span style={{ color: ROOM_COLOR[r] }}>
-                  <RoomGlyph room={r} className="w-[1.1cqw] h-[1.1cqw]" />
+              <div
+                key={r}
+                className="flex items-center gap-1.5"
+                style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-soft)' }}
+              >
+                <span className="shrink-0" style={{ color: ROOM_COLOR[r] }}>
+                  <RoomGlyph
+                    room={r}
+                    className="w-[clamp(13px,1.1cqw,16px)] h-[clamp(13px,1.1cqw,16px)]"
+                  />
                 </span>
-                <span>{getRoomZh(r).label}</span>
+                <span className="truncate">{getRoomZh(r).label}</span>
               </div>
             ))}
           </div>
           {state.finalAct && (
-            <div style={{ fontSize: '0.8cqw', color: 'var(--buff)' }}>
+            <div
+              className="leading-snug"
+              style={{ fontSize: 'var(--text-micro)', color: 'var(--buff)' }}
+            >
               绿色虚线光环 = 火焰精英（击败得绿宝石钥匙）
             </div>
           )}

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   getCardZh,
@@ -15,14 +15,22 @@ import {
 import type { HandCardView, MonsterView } from '../../engine/types.ts';
 import { useGameStore } from '../../store/gameStore.ts';
 import { CardTile } from '../components/CardTile.tsx';
-import { BoltIcon, HeartIcon, IntentGlyph, OrbGlyph, ShieldIcon } from '../components/Icons.tsx';
+import { HeroArt, MonsterArt } from '../components/EntityArt.tsx';
+import { HpBlockBar } from '../components/HpBlockBar.tsx';
+import { BoltIcon, IntentGlyph, OrbGlyph } from '../components/Icons.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
+import { ActBackdrop } from '../components/TextureDefs.tsx';
+import { VfxLayer, type ArrowCoords } from '../components/VfxLayer.tsx';
+import { getCardVisualTheme } from '../theme/cardTheme.ts';
+import { getMonsterVisualTheme } from '../theme/entityTheme.ts';
 
-interface ArrowCoords {
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
+function computeStableHandKeys(hand: HandCardView[], epoch: number): string[] {
+  const counts = new Map<number, number>();
+  return hand.map((card) => {
+    const seen = counts.get(card.uniqueId) ?? 0;
+    counts.set(card.uniqueId, seen + 1);
+    return `e${epoch}-u${card.uniqueId}-${seen}`;
+  });
 }
 
 export function BattleScreen() {
@@ -42,18 +50,62 @@ export function BattleScreen() {
   const popups = useGameStore((s) => s.popups);
   const cardPlayVfx = useGameStore((s) => s.cardPlayVfx);
   const monsterHitSlots = useGameStore((s) => s.monsterHitSlots);
-  const handDealGen = useGameStore((s) => s.handDealGen);
+  const battleEpoch = useGameStore((s) => s.battleEpoch);
 
   const arenaRef = useRef<HTMLDivElement | null>(null);
   const monsterRefs = useRef<Record<number, HTMLButtonElement | null>>({});
   const handRefs = useRef<Record<number, HTMLDivElement | null>>({});
   const [arrow, setArrow] = useState<ArrowCoords | null>(null);
+  const [hoveredHandIdx, setHoveredHandIdx] = useState<number | null>(null);
+
+  // Track which card instance keys have ALREADY played their one-shot deal-in animation
+  // for the current (battleEpoch, turn). This guarantees EVERY card deals in EXACTLY ONCE:
+  // - playing a card NEVER re-animates surviving neighbor cards
+  // - drawing mid-turn animates ONLY the newly drawn card(s)
+  // - skipping choreography NEVER causes a double deal!
+  const seenDealRef = useRef<{ epoch: number; turn: number; keys: Set<string> }>({
+    epoch: -1,
+    turn: -1,
+    keys: new Set(),
+  });
 
   const isChoreoFrozen =
     (choreo.phase === 'discarding' || choreo.phase === 'enemy_turn') && choreo.frozenState !== null;
   const state = isChoreoFrozen ? choreo.frozenState! : realState;
-
   const battle = state?.battle;
+
+  const handKeys = useMemo(
+    () => (battle ? computeStableHandKeys(battle.hand, battleEpoch) : []),
+    [battle, battleEpoch],
+  );
+
+  // Compute which keys are brand new on this render (when NOT frozen in enemy turn)
+  const newKeySet = new Set<string>();
+  if (battle && !isChoreoFrozen) {
+    const prev = seenDealRef.current;
+    const isFreshTurn = prev.epoch !== battleEpoch || prev.turn !== battle.turn;
+    for (const k of handKeys) {
+      if (isFreshTurn || !prev.keys.has(k)) {
+        newKeySet.add(k);
+      }
+    }
+  }
+
+  // Mark currently visible real hand keys as seen right after paint
+  useLayoutEffect(() => {
+    if (!battle || isChoreoFrozen) return;
+    const prev = seenDealRef.current;
+    if (prev.epoch !== battleEpoch || prev.turn !== battle.turn) {
+      seenDealRef.current = {
+        epoch: battleEpoch,
+        turn: battle.turn,
+        keys: new Set(handKeys),
+      };
+    } else {
+      for (const k of handKeys) prev.keys.add(k);
+    }
+  }, [battle, battleEpoch, handKeys, isChoreoFrozen]);
+
   const selectedCard: HandCardView | null =
     !isChoreoFrozen && battle && selectedHandIndex !== null ? (battle.hand[selectedHandIndex] ?? null) : null;
   const selectedPotion =
@@ -65,7 +117,6 @@ export function BattleScreen() {
   );
   const isTargeting = isTargetingCard || isTargetingPotion;
 
-  // Compute live SVG Bezier targeting arrow coordinates
   const activeTargetSlot = (() => {
     if (!isTargeting) return null;
     const validTargets = isTargetingCard
@@ -76,6 +127,8 @@ export function BattleScreen() {
     }
     return validTargets[0] ?? null;
   })();
+
+  const selectedCardAccent = selectedCard ? getCardVisualTheme(selectedCard).accent : '#f4c66c';
 
   const recomputeArrow = () => {
     const arenaEl = arenaRef.current;
@@ -97,20 +150,26 @@ export function BattleScreen() {
       if (hEl) {
         const hRect = hEl.getBoundingClientRect();
         x1 = hRect.left - aRect.left + hRect.width * 0.5;
-        y1 = hRect.top - aRect.top + 8;
+        y1 = hRect.top - aRect.top + 6;
       }
     } else if (isTargetingPotion) {
       x1 = aRect.width * 0.35;
-      y1 = 12;
+      y1 = 10;
     }
     const x2 = tRect.left - aRect.left + tRect.width * 0.5;
-    const y2 = tRect.top - aRect.top + tRect.height * 0.45;
-    setArrow({ x1, y1, x2, y2 });
+    const y2 = tRect.top - aRect.top + tRect.height * 0.44;
+    setArrow({
+      x1,
+      y1,
+      x2,
+      y2,
+      accent: isTargetingCard ? selectedCardAccent : '#34d399',
+    });
   };
 
   useLayoutEffect(() => {
     recomputeArrow();
-  }, [isTargeting, activeTargetSlot, selectedHandIndex, selectedPotionSlot]);
+  }, [isTargeting, activeTargetSlot, selectedHandIndex, selectedPotionSlot, selectedCardAccent]);
 
   useEffect(() => {
     if (!isTargeting) return undefined;
@@ -125,7 +184,6 @@ export function BattleScreen() {
   const shownBlock = isChoreoFrozen && choreo.simPlayerBlock !== null ? choreo.simPlayerBlock : player.block;
   const charMeta = getCharacterMeta(state.character);
 
-  // Calculate total incoming attack damage this turn
   const totalIncomingDamage = battle.monsters.reduce((sum, m) => {
     if (m.gone || !m.intent.startsWith('ATTACK') || m.intentDamage <= 0) return sum;
     return sum + m.intentDamage * Math.max(1, m.intentHits);
@@ -195,6 +253,9 @@ export function BattleScreen() {
           : '';
 
   const handCount = battle.hand.length;
+  // Smooth overlap when holding 7-10 cards so all cards stay visible without horizontal scroll clipping
+  const handOverlapPx = handCount >= 9 ? -28 : handCount === 8 ? -20 : handCount === 7 ? -12 : 0;
+  let dealOrdinal = 0;
 
   return (
     <div
@@ -202,58 +263,33 @@ export function BattleScreen() {
       onClick={() => {
         if (isChoreoFrozen) skipChoreography();
       }}
-      className="relative flex flex-1 flex-col justify-between overflow-hidden px-[1.5cqw] py-[0.8cqh]"
+      className="relative flex flex-1 flex-col justify-between overflow-hidden px-[clamp(8px,1.4cqw,20px)] py-[clamp(4px,0.7cqh,10px)]"
     >
-      {/* Animated SVG Bezier Targeting Arrow Overlay */}
-      {arrow && (
-        <svg className="pointer-events-none absolute inset-0 z-30 h-full w-full overflow-visible">
-          <defs>
-            <marker id="sts-arrowhead" markerWidth="10" markerHeight="10" refX="7" refY="5" orient="auto">
-              <path d="M0,1 L9,5 L0,9 L2.2,5 Z" fill="var(--accent-bright)" />
-            </marker>
-          </defs>
-          {(() => {
-            const mx = (arrow.x1 + arrow.x2) * 0.5;
-            const my = Math.min(arrow.y1, arrow.y2) - Math.max(48, Math.abs(arrow.x2 - arrow.x1) * 0.22);
-            const d = `M ${arrow.x1} ${arrow.y1} Q ${mx} ${my} ${arrow.x2} ${arrow.y2}`;
-            return (
-              <>
-                <path d={d} fill="none" stroke="rgba(0,0,0,0.45)" strokeWidth="6" strokeLinecap="round" />
-                <path
-                  d={d}
-                  fill="none"
-                  stroke="var(--accent-bright)"
-                  strokeWidth="3.2"
-                  strokeDasharray="10 6"
-                  strokeLinecap="round"
-                  markerEnd="url(#sts-arrowhead)"
-                  className="targeting-dash"
-                />
-              </>
-            );
-          })()}
-        </svg>
-      )}
+      {/* LAYER 0: Act-Specific Architectural Atmosphere */}
+      <ActBackdrop act={state.act} />
 
-      {/* Turn & Enemy Action Choreography Banner */}
+      {/* LAYER 3: Targeting Bezier Arrow & Card Cast VFX */}
+      <VfxLayer arrow={arrow} cardPlayVfx={cardPlayVfx} />
+
+      {/* LAYER 3: Turn & Enemy Action Choreography Banner (zero layout shift) */}
       <AnimatePresence>
         {choreo.bannerText && (
           <motion.div
             key={`${choreo.phase}-${choreo.bannerText}`}
-            initial={{ opacity: 0, y: -14, scale: 0.94 }}
+            initial={{ opacity: 0, y: -12, scale: 0.94 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -10, scale: 0.96 }}
-            transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-            className="pointer-events-none absolute top-[1.2cqh] left-1/2 -translate-x-1/2 z-40 flex flex-col items-center gap-[0.5cqh]"
+            exit={{ opacity: 0, y: -8, scale: 0.96 }}
+            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+            className="pointer-events-none absolute top-[clamp(6px,1.2cqh,14px)] left-1/2 -translate-x-1/2 z-40 flex flex-col items-center gap-1.5"
           >
             <div
-              className="rounded-full px-[1.8cqw] py-[0.5cqh] font-serif font-extrabold tracking-widest shadow-xl"
+              className="rounded-full px-5 py-1 font-serif font-extrabold tracking-widest shadow-xl"
               style={{
-                fontSize: 'calc(1.25 * var(--u))',
+                fontSize: 'var(--text-body)',
                 background:
                   choreo.bannerTone === 'enemy'
-                    ? 'linear-gradient(90deg, rgba(165, 32, 42, 0.95), rgba(215, 62, 68, 0.95))'
-                    : 'linear-gradient(90deg, rgba(168, 114, 24, 0.95), rgba(223, 163, 67, 0.95))',
+                    ? 'linear-gradient(90deg, rgba(165, 32, 42, 0.96), rgba(215, 62, 68, 0.96))'
+                    : 'linear-gradient(90deg, rgba(168, 114, 24, 0.96), rgba(223, 163, 67, 0.96))',
                 color: choreo.bannerTone === 'enemy' ? '#fff5f5' : '#141008',
                 border: '1px solid rgba(255,248,232,0.38)',
               }}
@@ -262,30 +298,70 @@ export function BattleScreen() {
             </div>
 
             {choreo.activeEnemyActionText && (
-              <motion.div
-                key={choreo.activeEnemyActionText}
-                initial={{ opacity: 0, y: 6, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                className="glass-panel-strong rounded-full px-[1.3cqw] py-[0.42cqh] font-semibold shadow-lg flex items-center gap-[0.6cqw]"
-                style={{ fontSize: 'calc(0.98 * var(--u))', color: 'var(--ink)' }}
+              <div
+                className="glass-panel-strong rounded-full px-3.5 py-1 font-semibold shadow-lg flex items-center gap-2"
+                style={{ fontSize: 'var(--text-caption)', color: 'var(--ink)' }}
               >
                 <span>{choreo.activeEnemyActionText}</span>
-                <span style={{ fontSize: 'calc(0.78 * var(--u))', color: 'var(--ink-muted)' }}>
+                <span style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}>
                   (轻点跳过)
                 </span>
-              </motion.div>
+              </div>
             )}
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Battle Meta Header Row */}
-      <div className="relative z-10 flex items-center justify-between gap-[1cqw] shrink-0" style={{ minHeight: 'calc(2.5 * var(--u))' }}>
-        <div className="flex items-center gap-[0.7cqw]">
-          <span
-            className="tabular-nums rounded-full px-[calc(0.85*var(--u))] py-[calc(0.28*var(--u))] font-mono font-bold"
+      {/* LAYER 3: Targeting Hint Pill at Top-Center (keeps center Bezier arrow 100% unobstructed, 0px layout shift!) */}
+      <AnimatePresence>
+        {isTargeting && (
+          <motion.div
+            key="targeting-hint"
+            initial={{ opacity: 0, y: -6, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -4, scale: 0.96 }}
+            transition={{ duration: 0.14, ease: [0.23, 1, 0.32, 1] }}
+            className="pointer-events-auto absolute top-[clamp(4px,0.7cqh,10px)] left-1/2 -translate-x-1/2 z-35 flex items-center gap-2 rounded-full px-3 py-1 shadow-xl"
             style={{
-              fontSize: 'calc(0.92 * var(--u))',
+              background: 'var(--glass-bg-strong)',
+              border: `1.5px solid ${isTargetingCard ? selectedCardAccent : '#34d399'}`,
+            }}
+          >
+            <span className="font-bold whitespace-nowrap" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink)' }}>
+              {isTargetingCard && selectedCard
+                ? `点击目标敌人打出「${getCardZh(selectedCard.enumName, selectedCard.upgraded).name}」`
+                : '点击目标敌人使用药水'}
+            </span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setSelectedHandIndex(null);
+                setSelectedPotionSlot(null);
+              }}
+              className="pressable rounded-full px-2 py-0.5 font-semibold cursor-pointer"
+              style={{
+                fontSize: 'var(--text-micro)',
+                background: 'var(--card-well)',
+                color: 'var(--ink-soft)',
+              }}
+            >
+              取消
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* LAYER 1A: Fixed-Height Battle Meta Row */}
+      <div
+        className="relative z-10 flex items-center justify-between gap-2 shrink-0"
+        style={{ height: 'clamp(28px, 3.6cqh, 36px)' }}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <span
+            className="tabular-nums rounded-full px-2.5 py-0.5 font-mono font-bold shrink-0"
+            style={{
+              fontSize: 'var(--text-caption)',
               background: 'var(--glass-bg-strong)',
               border: '1px solid var(--glass-border-strong)',
               color: 'var(--accent-bright)',
@@ -293,59 +369,41 @@ export function BattleScreen() {
           >
             第 {battle.turn + 1} 回合
           </span>
-          <span className="font-semibold" style={{ fontSize: 'calc(1.0 * var(--u))', color: 'var(--ink-soft)' }}>
+          <span className="font-semibold truncate" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
             {getEncounterZh(battle.encounter)}
           </span>
 
-          {/* Incoming Attack Threat Indicator */}
+          {/* Incoming Threat Pill */}
           {!isChoreoFrozen && (
             totalIncomingDamage > 0 ? (
               <span
-                className={`tabular-nums inline-flex items-center gap-[0.35cqw] rounded-full px-[calc(0.8*var(--u))] py-[calc(0.26*var(--u))] font-bold ${
+                className={`tabular-nums inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-bold shrink-0 ${
                   projectedHpLoss > 0 ? 'threat-pulse' : ''
                 }`}
                 style={{
-                  fontSize: 'calc(0.9 * var(--u))',
+                  fontSize: 'var(--text-caption)',
                   background: projectedHpLoss > 0 ? 'var(--hp-soft)' : 'rgba(46, 194, 126, 0.16)',
                   border: `1px solid ${projectedHpLoss > 0 ? 'var(--hp)' : 'var(--heal)'}`,
                   color: projectedHpLoss > 0 ? 'var(--hp)' : 'var(--heal)',
                 }}
               >
                 {projectedHpLoss > 0
-                  ? `⚠ 来袭 ${totalIncomingDamage} 伤 · 预计掉血 ${projectedHpLoss}`
-                  : `✓ 来袭 ${totalIncomingDamage} 伤 · 已完全格挡`}
+                  ? `⚠ 来袭 ${totalIncomingDamage} · 预计掉血 ${projectedHpLoss}`
+                  : `✓ 来袭 ${totalIncomingDamage} · 已完全格挡`}
               </span>
             ) : (
               <span
-                className="rounded-full px-[calc(0.75*var(--u))] py-[calc(0.24*var(--u))] font-medium"
+                className="rounded-full px-2.5 py-0.5 font-medium shrink-0"
                 style={{
-                  fontSize: 'calc(0.86 * var(--u))',
+                  fontSize: 'var(--text-micro)',
                   background: 'var(--glass-bg)',
                   border: '1px solid var(--glass-border)',
                   color: 'var(--ink-muted)',
                 }}
               >
-                本回合无敌方攻击
+                本回合无攻击
               </span>
             )
-          )}
-        </div>
-
-        {/* Center Contextual Hint (Targeting or Card Play Callout) */}
-        <div className="flex items-center justify-center">
-          {isTargeting && (
-            <div
-              className="rounded-full px-[1.1cqw] py-[0.32cqh] font-bold shadow"
-              style={{
-                fontSize: 'calc(0.94 * var(--u))',
-                background: 'var(--accent)',
-                color: 'var(--accent-ink)',
-              }}
-            >
-              {isTargetingCard && selectedCard
-                ? `点击目标敌人打出「${getCardZh(selectedCard.enumName, selectedCard.upgraded).name}」`
-                : '点击目标敌人使用药水'}
-            </div>
           )}
         </div>
 
@@ -355,9 +413,10 @@ export function BattleScreen() {
             e.stopPropagation();
             restartBattle();
           }}
-          className="pressable rounded-[calc(0.55*var(--u))] px-[calc(0.8*var(--u))] py-[calc(0.32*var(--u))] font-semibold cursor-pointer"
+          className="pressable rounded-lg px-2.5 font-semibold cursor-pointer shrink-0"
           style={{
-            fontSize: 'calc(0.88 * var(--u))',
+            height: 'var(--ctrl-h)',
+            fontSize: 'var(--text-caption)',
             background: 'var(--glass-bg)',
             border: '1px solid var(--glass-border)',
             color: 'var(--ink-soft)',
@@ -368,24 +427,24 @@ export function BattleScreen() {
         </button>
       </div>
 
-      {/* Main Battlefield Stage — Unified Horizon Baseline */}
-      <div className="relative flex flex-1 flex-col justify-end min-h-0 py-[1cqh]">
-        <div className="relative grid grid-cols-12 items-end gap-[1.8cqw] px-[0.6cqw] pb-[1.4cqh]">
-          {/* LEFT: Player Pedestal (4 cols) */}
+      {/* LAYER 1B: Main Battlefield Stage — Unified Groundline (NEVER jumps vertically!) */}
+      <div className="relative z-10 flex flex-1 flex-col justify-end min-h-0 py-[clamp(4px,0.8cqh,12px)]">
+        <div className="relative grid grid-cols-12 items-end gap-[clamp(10px,1.6cqw,22px)] px-[clamp(2px,0.5cqw,8px)] pb-[clamp(6px,1.1cqh,14px)]">
+          {/* LEFT: Hero Pedestal (4 cols) */}
           <div className="col-span-4 relative flex flex-col">
             {/* Floating Popups over Player */}
-            <div className="pointer-events-none absolute -top-[3.2cqh] left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-[0.3cqh]">
+            <div className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1">
               <AnimatePresence>
                 {playerPopups.map((p) => (
                   <motion.span
                     key={p.id}
-                    initial={{ opacity: 0, y: 10, scale: 0.85 }}
-                    animate={{ opacity: 1, y: -14, scale: 1.05 }}
-                    exit={{ opacity: 0, y: -30 }}
-                    transition={{ duration: 0.36, ease: [0.23, 1, 0.32, 1] }}
-                    className="tabular-nums rounded-full px-[0.85cqw] py-[0.22cqh] font-mono font-extrabold shadow-lg"
+                    initial={{ opacity: 0, y: 10, scale: 0.9 }}
+                    animate={{ opacity: 1, y: -12, scale: 1.04 }}
+                    exit={{ opacity: 0, y: -26 }}
+                    transition={{ duration: 0.32, ease: [0.23, 1, 0.32, 1] }}
+                    className="tabular-nums rounded-full px-2.5 py-0.5 font-mono font-extrabold shadow-lg"
                     style={{
-                      fontSize: 'calc(1.22 * var(--u))',
+                      fontSize: 'var(--text-body)',
                       background: 'var(--glass-bg-strong)',
                       border: '1px solid var(--glass-border-strong)',
                       color:
@@ -409,23 +468,23 @@ export function BattleScreen() {
                 choreo.playerReact === 'hit'
                   ? { x: [0, -10, 9, -6, 4, 0] }
                   : choreo.playerReact === 'blocked'
-                    ? { scale: [1, 1.03, 1] }
+                    ? { scale: [1, 1.025, 1] }
                     : { x: 0, scale: 1 }
               }
-              transition={{ duration: 0.32 }}
-              className={`glass-panel relative rounded-[calc(1.1*var(--u))] p-[calc(1.15*var(--u))] flex flex-col gap-[calc(0.75*var(--u))] overflow-hidden ${playerAuraClass}`}
+              transition={{ duration: 0.3 }}
+              className={`glass-panel card-surface-grain relative rounded-2xl p-[clamp(8px,1.1cqw,16px)] flex flex-col gap-[clamp(5px,0.7cqh,10px)] overflow-hidden ${playerAuraClass}`}
               style={{
                 borderLeft: `4px solid ${charMeta.accent}`,
               }}
             >
-              {/* Player Card-Play / Damage VFX Flash Overlay */}
+              {/* Player Hit / Block / Power Flash */}
               <AnimatePresence>
                 {choreo.playerReact === 'hit' && (
                   <motion.div
-                    initial={{ opacity: 0.65 }}
+                    initial={{ opacity: 0.6 }}
                     animate={{ opacity: 0 }}
                     exit={{ opacity: 0 }}
-                    transition={{ duration: 0.34 }}
+                    transition={{ duration: 0.32 }}
                     className="pointer-events-none absolute inset-0 z-20"
                     style={{ background: 'radial-gradient(circle, rgba(229,72,77,0.45), transparent 72%)' }}
                   />
@@ -433,13 +492,13 @@ export function BattleScreen() {
                 {(choreo.playerReact === 'blocked' || cardPlayVfx?.kind === 'block') && (
                   <motion.div
                     key={`blk-vfx-${cardPlayVfx?.id ?? choreo.activeEnemySlot}`}
-                    initial={{ opacity: 0.7, scale: 0.88 }}
-                    animate={{ opacity: 0, scale: 1.12 }}
+                    initial={{ opacity: 0.72, scale: 0.92 }}
+                    animate={{ opacity: 0, scale: 1.08 }}
                     exit={{ opacity: 0 }}
-                    transition={{ duration: 0.35, ease: [0.23, 1, 0.32, 1] }}
-                    className="pointer-events-none absolute inset-0 z-20 rounded-[calc(1.1*var(--u))]"
+                    transition={{ duration: 0.32, ease: [0.23, 1, 0.32, 1] }}
+                    className="pointer-events-none absolute inset-0 z-20 rounded-2xl"
                     style={{
-                      border: '3px solid var(--block)',
+                      border: '2.5px solid var(--block)',
                       background: 'radial-gradient(circle, rgba(56,189,248,0.28), transparent 70%)',
                     }}
                   />
@@ -447,11 +506,11 @@ export function BattleScreen() {
                 {cardPlayVfx?.kind === 'power' && (
                   <motion.div
                     key={`pwr-vfx-${cardPlayVfx.id}`}
-                    initial={{ opacity: 0.75, scale: 0.9 }}
-                    animate={{ opacity: 0, scale: 1.1 }}
+                    initial={{ opacity: 0.72, scale: 0.94 }}
+                    animate={{ opacity: 0, scale: 1.08 }}
                     exit={{ opacity: 0 }}
-                    transition={{ duration: 0.38, ease: [0.23, 1, 0.32, 1] }}
-                    className="pointer-events-none absolute inset-0 z-20 rounded-[calc(1.1*var(--u))]"
+                    transition={{ duration: 0.36, ease: [0.23, 1, 0.32, 1] }}
+                    className="pointer-events-none absolute inset-0 z-20 rounded-2xl"
                     style={{
                       border: '2.5px solid var(--accent-bright)',
                       background: 'radial-gradient(circle, rgba(244,198,108,0.34), transparent 70%)',
@@ -460,118 +519,97 @@ export function BattleScreen() {
                 )}
               </AnimatePresence>
 
-              {/* Player Identity + Vitals + Energy Orb */}
-              <div className="flex items-center justify-between gap-[0.8cqw]">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-[0.5cqw]">
-                    <span className="font-serif font-bold truncate" style={{ fontSize: 'calc(1.4 * var(--u))' }}>
-                      {charMeta.name}
-                    </span>
-                    {showStance && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setInspectInfo({
-                            title: `姿态：${stanceInfo.name}`,
-                            subtitle: '观者姿态机制',
-                            body: stanceInfo.desc,
-                          });
-                        }}
-                        className="pressable rounded-full px-[calc(0.6*var(--u))] py-[calc(0.18*var(--u))] font-bold cursor-pointer shrink-0"
-                        style={{
-                          fontSize: 'calc(0.82 * var(--u))',
-                          background: `color-mix(in srgb, ${stanceInfo.color} 18%, var(--glass-bg-strong))`,
-                          border: `1px solid ${stanceInfo.color}`,
-                          color: stanceInfo.color,
-                        }}
-                      >
-                        {stanceInfo.name}
-                      </button>
-                    )}
+              {/* Hero Portrait Crest + Identity + Sculpted Energy Orb */}
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div
+                    className="flex items-center justify-center rounded-xl shrink-0"
+                    style={{
+                      width: 'clamp(38px, 4.8cqh, 54px)',
+                      height: 'clamp(38px, 4.8cqh, 54px)',
+                      background: `radial-gradient(circle at 50% 42%, color-mix(in srgb, ${charMeta.accent} 28%, transparent), var(--card-well) 82%)`,
+                      border: `1px solid color-mix(in srgb, ${charMeta.accent} 45%, var(--glass-border))`,
+                    }}
+                  >
+                    <HeroArt character={state.character} className="w-[82%] h-[82%]" />
                   </div>
 
-                  {/* HP & Block Metrics */}
-                  <div className="tabular-nums mt-[calc(0.35*var(--u))] flex items-center gap-[0.85cqw] font-mono font-bold" style={{ fontSize: 'calc(1.12 * var(--u))' }}>
-                    <span className="inline-flex items-center gap-[0.28cqw]" style={{ color: 'var(--hp)' }}>
-                      <HeartIcon style={{ width: 'calc(1.15 * var(--u))', height: 'calc(1.15 * var(--u))' }} />
-                      {shownHp}/{player.maxHp}
-                    </span>
-                    <motion.span
-                      key={shownBlock}
-                      initial={{ scale: shownBlock > 0 ? 1.2 : 1 }}
-                      animate={{ scale: 1 }}
-                      transition={{ duration: 0.18 }}
-                      className="inline-flex items-center gap-[0.28cqw] rounded-full px-[calc(0.5*var(--u))] py-[1px]"
-                      style={{
-                        color: shownBlock > 0 ? 'var(--block)' : 'var(--ink-muted)',
-                        background: shownBlock > 0 ? 'var(--block-soft)' : 'transparent',
-                        border: shownBlock > 0 ? '1px solid rgba(56,189,248,0.45)' : '1px solid transparent',
-                      }}
-                    >
-                      <ShieldIcon style={{ width: 'calc(1.05 * var(--u))', height: 'calc(1.05 * var(--u))' }} />
-                      {shownBlock}
-                    </motion.span>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-serif font-bold truncate" style={{ fontSize: 'var(--text-heading)' }}>
+                        {charMeta.name}
+                      </span>
+                      {showStance && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setInspectInfo({
+                              title: `姿态：${stanceInfo.name}`,
+                              subtitle: '观者姿态机制',
+                              body: stanceInfo.desc,
+                            });
+                          }}
+                          className="pressable rounded-full px-2 py-0.5 font-bold cursor-pointer shrink-0"
+                          style={{
+                            fontSize: 'var(--text-micro)',
+                            background: `color-mix(in srgb, ${stanceInfo.color} 18%, var(--glass-bg-strong))`,
+                            border: `1px solid ${stanceInfo.color}`,
+                            color: stanceInfo.color,
+                          }}
+                        >
+                          {stanceInfo.name}
+                        </button>
+                      )}
+                    </div>
+                    <div style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}>
+                      {charMeta.subtitle}
+                    </div>
                   </div>
                 </div>
 
-                {/* Tactile Energy Orb */}
-                <motion.div
-                  key={`${battle.turn}-${player.energy}`}
-                  initial={{ scale: 1.15 }}
-                  animate={{ scale: 1 }}
-                  transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+                {/* Persistent Sculpted Energy Orb (no button remount on energy change!) */}
+                <div
                   className="tabular-nums flex flex-col items-center justify-center rounded-full font-mono font-extrabold shrink-0"
                   style={{
-                    width: 'calc(5.2 * var(--u))',
-                    height: 'calc(5.2 * var(--u))',
-                    background: `radial-gradient(circle at 34% 28%, ${charMeta.accent}, #14141c 88%)`,
-                    border: '2px solid rgba(255, 246, 224, 0.45)',
+                    width: 'clamp(44px, 5.8cqh, 60px)',
+                    height: 'clamp(44px, 5.8cqh, 60px)',
+                    background: `radial-gradient(circle at 34% 26%, #f59e0b, #92400e 68%, #1c1309 100%)`,
+                    border: '2px solid rgba(254, 240, 138, 0.62)',
                     color: '#ffffff',
-                    boxShadow: `0 6px 16px rgba(0,0,0,0.45), inset 0 2px 3px rgba(255,255,255,0.32)`,
+                    boxShadow: '0 6px 16px rgba(0,0,0,0.42), inset 0 2px 3px rgba(255,255,255,0.34)',
                   }}
                   title="当前可用能量"
                 >
-                  <span className="flex items-center gap-[1px] leading-none" style={{ fontSize: 'calc(1.7 * var(--u))' }}>
-                    <BoltIcon style={{ width: 'calc(1.2 * var(--u))', height: 'calc(1.2 * var(--u))', color: '#fde047' }} />
+                  <span
+                    key={`${battle.turn}-${player.energy}`}
+                    className="num-pop flex items-center gap-0.5 leading-none"
+                    style={{ fontSize: 'clamp(15px, 2.2cqh, 22px)' }}
+                  >
+                    <BoltIcon style={{ width: 'clamp(12px, 1.5cqh, 16px)', height: 'clamp(12px, 1.5cqh, 16px)', color: '#fef08a' }} />
                     {player.energy}
                   </span>
-                  <span style={{ fontSize: 'calc(0.7 * var(--u))', opacity: 0.85 }}>能量</span>
-                </motion.div>
+                  <span style={{ fontSize: '9.5px', opacity: 0.88, letterSpacing: '0.04em' }}>能量</span>
+                </div>
               </div>
 
-              {/* Dual HP / Block Bar */}
-              <div className="relative h-[calc(0.85*var(--u))] w-full overflow-hidden rounded-full" style={{ background: 'var(--card-well)' }}>
-                <div
-                  className="h-full rounded-full transition-all duration-300"
-                  style={{
-                    width: `${Math.max(0, Math.min(100, (shownHp / Math.max(1, player.maxHp)) * 100))}%`,
-                    background: 'linear-gradient(90deg, #b91c1c, var(--hp))',
-                  }}
-                />
-                {shownBlock > 0 && (
-                  <div
-                    className="absolute inset-y-0 left-0 rounded-full opacity-45"
-                    style={{
-                      width: `${Math.min(100, (shownBlock / Math.max(1, player.maxHp)) * 100)}%`,
-                      background: 'var(--block)',
-                    }}
-                  />
-                )}
-              </div>
+              {/* Reusable HP / Block / Incoming Threat Preview Bar */}
+              <HpBlockBar
+                hp={shownHp}
+                maxHp={player.maxHp}
+                block={shownBlock}
+                incomingDamage={!isChoreoFrozen ? projectedHpLoss : 0}
+              />
 
               {/* Defect Orbs Tray */}
               {player.orbSlots > 0 && (
-                <div className="flex flex-wrap items-center gap-[calc(0.38*var(--u))]">
+                <div className="flex flex-wrap items-center gap-1.5">
                   {player.orbs.map((orb, idx) => {
                     const ozh = getOrbZh(orb.type);
                     return (
-                      <motion.button
-                        key={`${idx}-${orb.type}-${orb.evoke}`}
+                      <button
+                        key={idx}
                         type="button"
-                        initial={{ scale: 0.9, opacity: 0.7 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        transition={{ duration: 0.18 }}
                         onClick={(e) => {
                           e.stopPropagation();
                           setInspectInfo({
@@ -580,32 +618,32 @@ export function BattleScreen() {
                             body: ozh.desc,
                           });
                         }}
-                        className="pressable tabular-nums flex items-center gap-[calc(0.28*var(--u))] rounded-full px-[calc(0.55*var(--u))] py-[calc(0.25*var(--u))] cursor-pointer"
+                        className="pressable tabular-nums flex items-center gap-1 rounded-full px-2 py-0.5 cursor-pointer"
                         style={{
                           background: 'var(--card-well)',
                           border: `1px solid ${orb.type === 'EMPTY' ? 'var(--glass-border)' : 'var(--glass-border-strong)'}`,
-                          fontSize: 'calc(0.82 * var(--u))',
+                          fontSize: 'var(--text-micro)',
                         }}
                       >
                         <OrbGlyph
                           type={orb.type}
                           className="shrink-0"
-                          style={{ width: 'calc(1.25 * var(--u))', height: 'calc(1.25 * var(--u))' }}
+                          style={{ width: '14px', height: '14px' }}
                         />
                         {orb.type !== 'EMPTY' && (
-                          <span className="font-mono font-bold">
+                          <span key={`${orb.type}-${orb.evoke}`} className="num-pop font-mono font-bold">
                             {orb.passive}/{orb.evoke}
                           </span>
                         )}
-                      </motion.button>
+                      </button>
                     );
                   })}
                 </div>
               )}
 
-              {/* Player Powers / Debuffs with Custom Icons */}
+              {/* Player Powers / Debuffs with Custom Icons & Micro-FX */}
               {player.powers.length > 0 && (
-                <div className="flex flex-wrap gap-[calc(0.34*var(--u))]">
+                <div className="flex flex-wrap gap-1.5">
                   {player.powers.map((pw) => {
                     const z = getPlayerStatusZh(pw.name);
                     return (
@@ -631,16 +669,17 @@ export function BattleScreen() {
             </motion.div>
           </div>
 
-          {/* RIGHT: Monsters Formation (8 cols, all bottom-aligned to same floor!) */}
-          <div className="col-span-8 flex items-end justify-center gap-[1.15cqw]">
+          {/* RIGHT: Monsters Formation (8 cols, species-colored & bottom-aligned) */}
+          <div className="col-span-8 flex items-end justify-center gap-[clamp(8px,1.2cqw,16px)]">
             {battle.monsters.map((m) => {
+              const mTheme = getMonsterVisualTheme(m.enumName);
               const isValidCardTarget = isTargetingCard && selectedCard?.validTargets.includes(m.slot);
               const isValidPotionTarget = isTargetingPotion && selectedPotion?.validTargets.includes(m.slot);
               const isValidTarget = Boolean(isValidCardTarget || isValidPotionTarget);
               const isActiveAttacker = isChoreoFrozen && choreo.activeEnemySlot === m.slot;
               const isBeingHit = monsterHitSlots.includes(m.slot);
               const showSlashVfx =
-                cardPlayVfx?.kind === 'attack' &&
+                (cardPlayVfx?.kind === 'attack' || cardPlayVfx?.kind === 'attack-aoe') &&
                 (cardPlayVfx.target === m.slot || (cardPlayVfx.target === 'aoe' && !m.gone));
 
               const mPopups = popups.filter((p) => p.target === m.slot);
@@ -657,25 +696,28 @@ export function BattleScreen() {
                 !m.gone &&
                 previewDmg * Math.max(1, selectedCard?.hits ?? 1) >= m.hp + m.block;
 
+              const livingCount = battle.monsters.length;
+              const maxCardW = livingCount === 1 ? '310px' : livingCount === 2 ? '265px' : '220px';
+
               return (
                 <div
                   key={m.slot}
-                  className="relative flex flex-1 flex-col items-center"
-                  style={{ maxWidth: 'calc(23 * var(--u))', minWidth: 'calc(13 * var(--u))' }}
+                  className="relative flex flex-1 flex-col items-center min-w-0"
+                  style={{ maxWidth: maxCardW }}
                 >
                   {/* Floating Popups over Monster */}
-                  <div className="pointer-events-none absolute -top-[4.4cqh] left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-[0.25cqh]">
+                  <div className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1">
                     <AnimatePresence>
                       {mPopups.map((p) => (
                         <motion.span
                           key={p.id}
-                          initial={{ opacity: 0, y: 10, scale: 0.85 }}
-                          animate={{ opacity: 1, y: -12, scale: 1.06 }}
-                          exit={{ opacity: 0, y: -28 }}
-                          transition={{ duration: 0.36, ease: [0.23, 1, 0.32, 1] }}
-                          className="tabular-nums rounded-full px-[0.8cqw] py-[0.2cqh] font-mono font-extrabold shadow-lg"
+                          initial={{ opacity: 0, y: 10, scale: 0.9 }}
+                          animate={{ opacity: 1, y: -12, scale: 1.05 }}
+                          exit={{ opacity: 0, y: -26 }}
+                          transition={{ duration: 0.32, ease: [0.23, 1, 0.32, 1] }}
+                          className="tabular-nums rounded-full px-2.5 py-0.5 font-mono font-extrabold shadow-lg"
                           style={{
-                            fontSize: 'calc(1.22 * var(--u))',
+                            fontSize: 'var(--text-body)',
                             background: 'var(--glass-bg-strong)',
                             border: '1px solid var(--glass-border-strong)',
                             color: p.tone === 'damage' ? 'var(--hp)' : p.tone === 'block' ? 'var(--block)' : 'var(--heal)',
@@ -687,29 +729,27 @@ export function BattleScreen() {
                     </AnimatePresence>
                   </div>
 
-                  {/* Floating Enemy Intent Telegraph Crown (cleanly aligned above monster card) */}
+                  {/* Floating Enemy Intent Telegraph Crown */}
                   {!m.gone && (
                     <motion.div
-                      animate={isActiveAttacker ? { scale: 1.12, y: -4 } : { scale: 1, y: 0 }}
-                      className={`mb-[calc(0.5*var(--u))] inline-flex items-center gap-[calc(0.35*var(--u))] rounded-full px-[calc(0.8*var(--u))] py-[calc(0.3*var(--u))] font-bold shadow ${
+                      animate={isActiveAttacker ? { scale: 1.1, y: -3 } : { scale: 1, y: 0 }}
+                      transition={{ duration: 0.18 }}
+                      className={`mb-1.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-bold shadow ${
                         isAttackIntent ? 'threat-pulse' : ''
                       }`}
                       style={{
-                        fontSize: 'calc(0.95 * var(--u))',
+                        fontSize: 'var(--text-caption)',
                         background: isAttackIntent ? 'var(--hp-soft)' : 'var(--glass-bg-strong)',
                         border: `1.5px solid ${isAttackIntent ? 'var(--hp)' : 'var(--glass-border-strong)'}`,
                         color: isAttackIntent ? 'var(--hp)' : 'var(--ink)',
                       }}
                     >
                       <span className={isAttackIntent ? 'danger-shimmer inline-flex' : 'inline-flex'}>
-                        <IntentGlyph
-                          intent={m.intent}
-                          style={{ width: 'calc(1.25 * var(--u))', height: 'calc(1.25 * var(--u))' }}
-                        />
+                        <IntentGlyph intent={m.intent} style={{ width: '15px', height: '15px' }} />
                       </span>
                       <span>{intentZh.label}</span>
                       {m.intentDamage > 0 && (
-                        <span className="tabular-nums font-mono font-extrabold" style={{ fontSize: 'calc(1.12 * var(--u))' }}>
+                        <span className="tabular-nums font-mono font-extrabold" style={{ fontSize: 'var(--text-body)' }}>
                           {m.intentDamage}
                           {m.intentHits > 1 ? `×${m.intentHits}` : ''}
                         </span>
@@ -717,7 +757,7 @@ export function BattleScreen() {
                     </motion.div>
                   )}
 
-                  {/* Monster Pedestal Card */}
+                  {/* Monster Pedestal Card — Species-Colored with Bespoke SVG Creature Art */}
                   <motion.button
                     ref={(el) => {
                       monsterRefs.current[m.slot] = el;
@@ -731,112 +771,101 @@ export function BattleScreen() {
                     onMouseLeave={() => setHoveredMonsterSlot(null)}
                     animate={
                       isActiveAttacker
-                        ? { x: -24, scale: 1.04 }
+                        ? { x: -20, scale: 1.03 }
                         : isBeingHit
                           ? { x: [0, 9, -8, 5, -3, 0], scale: 1 }
-                          : { x: 0, scale: isValidTarget ? 1.02 : 1 }
+                          : { x: 0, scale: isValidTarget ? 1.015 : 1 }
                     }
-                    transition={{ duration: isBeingHit ? 0.28 : 0.24, ease: [0.23, 1, 0.32, 1] }}
-                    className={`pressable glass-panel relative w-full flex flex-col justify-between rounded-[calc(1.1*var(--u))] p-[calc(1.05*var(--u))] text-left cursor-pointer overflow-hidden ${
+                    transition={{ duration: isBeingHit ? 0.26 : 0.2, ease: [0.23, 1, 0.32, 1] }}
+                    className={`pressable glass-panel card-surface-grain relative w-full flex flex-col justify-between rounded-2xl p-[clamp(8px,1cqw,14px)] text-left cursor-pointer overflow-hidden ${
                       isValidTarget ? 'target-reticle' : isPoisoned ? 'poison-aura' : ''
                     }`}
                     style={{
-                      minHeight: 'calc(13.2 * var(--u))',
+                      minHeight: 'clamp(112px, 18cqh, 178px)',
                       opacity: m.gone ? 0.34 : 1,
+                      background: mTheme.bgTint,
                       border: isActiveAttacker
                         ? '2px solid var(--hp)'
                         : isValidTarget
-                          ? '2px solid var(--accent-bright)'
-                          : isAttackIntent
-                            ? '1.5px solid rgba(229, 72, 77, 0.45)'
-                            : '1px solid var(--glass-border)',
+                          ? `2px solid ${selectedCardAccent}`
+                          : `1.5px solid ${mTheme.border}`,
                     }}
                   >
-                    {/* Animated Diagonal Crimson Slash VFX on Attack Hit */}
+                    {/* Top Species Accent Bar */}
+                    <div
+                      className="pointer-events-none absolute inset-x-0 top-0 h-[3px]"
+                      style={{ background: mTheme.accent }}
+                    />
+
+                    {/* Diagonal Crimson Slash VFX */}
                     <AnimatePresence>
                       {showSlashVfx && (
                         <motion.svg
                           key={`slash-${cardPlayVfx?.id}`}
                           viewBox="0 0 100 100"
-                          initial={{ opacity: 0.95, scale: 0.8 }}
-                          animate={{ opacity: 0, scale: 1.15 }}
+                          initial={{ opacity: 0.95, scale: 0.85 }}
+                          animate={{ opacity: 0, scale: 1.12 }}
                           exit={{ opacity: 0 }}
-                          transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
+                          transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
                           className="pointer-events-none absolute inset-0 z-20 h-full w-full"
                         >
-                          <path
-                            d="M14,84 Q52,44 88,12"
-                            fill="none"
-                            stroke="#fff5f5"
-                            strokeWidth="6"
-                            strokeLinecap="round"
-                          />
-                          <path
-                            d="M14,84 Q52,44 88,12"
-                            fill="none"
-                            stroke="var(--hp)"
-                            strokeWidth="12"
-                            strokeLinecap="round"
-                            opacity="0.45"
-                          />
+                          <path d="M14,84 Q52,44 88,12" fill="none" stroke="#fff5f5" strokeWidth="6" strokeLinecap="round" />
+                          <path d="M14,84 Q52,44 88,12" fill="none" stroke={cardPlayVfx?.accent ?? 'var(--hp)'} strokeWidth="12" strokeLinecap="round" opacity="0.45" />
                         </motion.svg>
                       )}
                     </AnimatePresence>
 
-                    {/* Monster Name + Target Preview Pill */}
-                    <div className="flex items-start justify-between gap-[0.4cqw]">
-                      <div className="min-w-0">
-                        <div className="font-serif font-bold truncate" style={{ fontSize: 'calc(1.28 * var(--u))' }}>
-                          {getMonsterZh(m.enumName)}
+                    {/* Monster Art + Name + Species Tag + Target Preview Pill */}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div
+                          className="flex items-center justify-center rounded-xl shrink-0"
+                          style={{
+                            width: 'clamp(34px, 4.4cqh, 50px)',
+                            height: 'clamp(34px, 4.4cqh, 50px)',
+                            background: mTheme.accentSoft,
+                            border: `1px solid ${mTheme.border}`,
+                          }}
+                        >
+                          <MonsterArt enumName={m.enumName} accent={mTheme.accent} className="w-[84%] h-[84%]" />
                         </div>
-                        {m.gone && (
-                          <div className="font-mono font-semibold" style={{ fontSize: 'calc(0.84 * var(--u))', color: 'var(--ink-muted)' }}>
-                            {m.halfDead ? '假死重生中' : '已击败'}
+                        <div className="min-w-0">
+                          <div className="font-serif font-bold truncate" style={{ fontSize: 'var(--text-body)' }}>
+                            {getMonsterZh(m.enumName)}
                           </div>
-                        )}
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className="inline-block h-1.5 w-1.5 rounded-full shrink-0"
+                              style={{ background: mTheme.accent }}
+                            />
+                            <span style={{ fontSize: 'var(--text-micro)', color: m.gone ? 'var(--ink-muted)' : mTheme.accent }}>
+                              {m.gone ? (m.halfDead ? '假死重生中' : '已击败') : mTheme.speciesLabel}
+                            </span>
+                          </div>
+                        </div>
                       </div>
 
                       {isValidTarget && (
                         <span
-                          className="tabular-nums rounded-full px-[calc(0.6*var(--u))] py-[calc(0.2*var(--u))] font-bold shrink-0 shadow"
+                          className="tabular-nums rounded-full px-2 py-0.5 font-bold shrink-0 shadow"
                           style={{
-                            fontSize: 'calc(0.84 * var(--u))',
-                            background: isLethal ? 'var(--hp)' : 'var(--accent)',
-                            color: isLethal ? '#ffffff' : 'var(--accent-ink)',
+                            fontSize: 'var(--text-micro)',
+                            background: isLethal ? 'var(--hp)' : selectedCardAccent,
+                            color: '#ffffff',
                           }}
                         >
-                          {previewDmg !== null ? (isLethal ? `⚡ 斩杀 ${previewDmg}` : `造成 ${previewDmg} 伤`) : '点此目标'}
+                          {previewDmg !== null ? (isLethal ? `⚡斩杀 ${previewDmg}` : `-${previewDmg}`) : '目标'}
                         </span>
                       )}
                     </div>
 
-                    {/* HP & Block Bar */}
-                    <div className="my-[calc(0.65*var(--u))]">
-                      <div className="tabular-nums flex items-center justify-between font-mono font-bold" style={{ fontSize: 'calc(1.02 * var(--u))' }}>
-                        <span className="inline-flex items-center gap-[0.25cqw]" style={{ color: 'var(--hp)' }}>
-                          <HeartIcon style={{ width: 'calc(1.02 * var(--u))', height: 'calc(1.02 * var(--u))' }} />
-                          {m.hp}/{m.maxHp}
-                        </span>
-                        {m.block > 0 && (
-                          <span className="inline-flex items-center gap-[0.2cqw]" style={{ color: 'var(--block)' }}>
-                            <ShieldIcon style={{ width: 'calc(0.98 * var(--u))', height: 'calc(0.98 * var(--u))' }} />
-                            {m.block}
-                          </span>
-                        )}
-                      </div>
-                      <div className="mt-[calc(0.32*var(--u))] h-[calc(0.72*var(--u))] w-full overflow-hidden rounded-full" style={{ background: 'var(--card-well)' }}>
-                        <div
-                          className="h-full rounded-full transition-all duration-300"
-                          style={{
-                            width: `${Math.max(0, Math.min(100, (m.hp / Math.max(1, m.maxHp)) * 100))}%`,
-                            background: 'linear-gradient(90deg, #b91c1c, var(--hp))',
-                          }}
-                        />
-                      </div>
+                    {/* Reusable HP & Block Bar */}
+                    <div className="my-1.5">
+                      <HpBlockBar hp={m.hp} maxHp={m.maxHp} block={m.block} compact />
                     </div>
 
-                    {/* Monster Powers / Debuffs with Custom Icons */}
-                    <div className="flex flex-wrap gap-[calc(0.3*var(--u))] min-h-[calc(1.9*var(--u))]">
+                    {/* Monster Powers / Debuffs Row (fixed min-height keeps cards aligned) */}
+                    <div className="flex flex-wrap gap-1 min-h-[24px] items-center">
                       {m.powers.map((pw) => {
                         const z = getMonsterStatusZh(pw.name);
                         return (
@@ -858,20 +887,20 @@ export function BattleScreen() {
           </div>
         </div>
 
-        {/* Architectural Sanctuary Groundline */}
-        <div className="mx-[2cqw] h-[1px] shrink-0" style={{ background: 'var(--stage-floor)' }} />
+        {/* Architectural Groundline */}
+        <div className="mx-4 h-[1px] shrink-0" style={{ background: 'var(--stage-floor)' }} />
       </div>
 
-      {/* Combat Card Select Overlay (Scry / Discovery / Exhume / Discard / Retain / Wish / Stance Potion / etc.) */}
+      {/* LAYER 4: Combat Card Select Overlay (Scry / Discovery / Exhume / Discard / Retain / Wish / etc.) */}
       {!isChoreoFrozen && battle.inputState === 'CARD_SELECT' && (
-        <div className="glass-panel-strong absolute inset-[1.4cqw] z-35 flex flex-col justify-between rounded-[calc(1.2*var(--u))] p-[calc(1.4*var(--u))]">
-          <div className="flex items-center justify-between gap-[1cqw]">
+        <div className="glass-panel-strong absolute inset-3 z-45 flex flex-col justify-between rounded-2xl p-4">
+          <div className="flex items-center justify-between gap-3 shrink-0">
             <div>
-              <div className="font-serif font-bold" style={{ fontSize: 'calc(1.35 * var(--u))' }}>
+              <div className="font-serif font-bold" style={{ fontSize: 'var(--text-heading)' }}>
                 {getCombatSelectTaskZh(battle.selectTask, battle.selectPickCount)}
               </div>
               {state.multiSelect.active && (
-                <div className="tabular-nums mt-[0.25cqh] font-mono" style={{ fontSize: 'calc(0.92 * var(--u))', color: 'var(--ink-soft)' }}>
+                <div className="tabular-nums mt-0.5 font-mono" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
                   已选 {state.multiSelect.picked?.length ?? 0} 张（上限 {state.multiSelect.pickCount ?? 0}）
                 </div>
               )}
@@ -881,15 +910,18 @@ export function BattleScreen() {
                 type="button"
                 disabled={!state.multiSelect.canConfirm}
                 onClick={() => stepAction(state.multiSelect.confirmActionId!)}
-                className="pressable rounded-[calc(0.7*var(--u))] px-[calc(1.5*var(--u))] py-[calc(0.7*var(--u))] font-bold cursor-pointer disabled:opacity-40"
-                style={{ fontSize: 'calc(1.05 * var(--u))', background: 'var(--accent)', color: 'var(--accent-ink)' }}
+                className="pressable rounded-xl px-4 py-2 font-bold cursor-pointer disabled:opacity-40"
+                style={{ fontSize: 'var(--text-body)', background: 'var(--accent)', color: 'var(--accent-ink)' }}
               >
                 确认选择
               </button>
             )}
           </div>
 
-          <div className="scroll-y my-[1.2cqh] grid grid-cols-5 gap-[calc(0.95*var(--u))] p-[calc(0.5*var(--u))] flex-1">
+          <div
+            className="scroll-y my-3 grid gap-3 p-1.5 flex-1"
+            style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(clamp(124px, 14.5cqw, 168px), 1fr))' }}
+          >
             {state.choices.map((ch) => {
               if (ch.kind === 'CARD' && ch.card) {
                 return (
@@ -911,13 +943,13 @@ export function BattleScreen() {
                     type="button"
                     disabled={!ch.valid}
                     onClick={() => stepAction(ch.actionId)}
-                    className="pressable glass-panel hover-lift flex flex-col justify-center rounded-[calc(1*var(--u))] p-[calc(1.2*var(--u))] text-left cursor-pointer"
+                    className="pressable glass-panel hover-lift flex flex-col justify-center rounded-xl p-3 text-left cursor-pointer"
                     style={{ border: `2px solid ${stInfo.color}` }}
                   >
-                    <div className="font-bold" style={{ fontSize: 'calc(1.3 * var(--u))', color: stInfo.color }}>
+                    <div className="font-bold" style={{ fontSize: 'var(--text-heading)', color: stInfo.color }}>
                       进入{stInfo.name}
                     </div>
-                    <p className="mt-[0.6cqh]" style={{ fontSize: 'calc(0.92 * var(--u))', color: 'var(--ink-soft)' }}>
+                    <p className="mt-1.5" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
                       {stInfo.desc}
                     </p>
                   </button>
@@ -929,8 +961,8 @@ export function BattleScreen() {
                   type="button"
                   disabled={!ch.valid}
                   onClick={() => stepAction(ch.actionId)}
-                  className="pressable glass-panel hover-lift flex items-center justify-center rounded-[calc(1*var(--u))] p-[calc(1*var(--u))] font-bold cursor-pointer"
-                  style={{ fontSize: 'calc(1.08 * var(--u))', color: 'var(--ink-soft)' }}
+                  className="pressable glass-panel hover-lift flex items-center justify-center rounded-xl p-3 font-bold cursor-pointer"
+                  style={{ fontSize: 'var(--text-body)', color: 'var(--ink-soft)' }}
                 >
                   跳过选择
                 </button>
@@ -940,58 +972,36 @@ export function BattleScreen() {
         </div>
       )}
 
-      {/* Lower Hand Dock */}
-      <div className="relative flex items-end justify-between gap-[1cqw] shrink-0 pt-[0.3cqh] pb-[0.3cqh]">
-        {/* Left Piles: Draw & Exhaust */}
-        <div className="flex flex-col gap-[calc(0.65*var(--u))] shrink-0" style={{ width: 'calc(8.6 * var(--u))' }}>
-          <motion.button
-            key={`draw-${battle.drawPile.length}`}
-            type="button"
-            initial={{ scale: 1.08 }}
-            animate={{ scale: 1 }}
-            transition={{ duration: 0.18 }}
-            onClick={(e) => {
-              e.stopPropagation();
-              setActiveModal('draw');
-            }}
-            className="pressable glass-panel hover-lift flex flex-col items-center justify-center rounded-[calc(0.85*var(--u))] py-[calc(0.9*var(--u))] cursor-pointer"
-          >
-            <span className="tabular-nums font-mono font-extrabold leading-none" style={{ fontSize: 'calc(1.5 * var(--u))', color: 'var(--block)' }}>
-              {battle.drawPile.length}
-            </span>
-            <span className="mt-[2px] font-semibold" style={{ fontSize: 'calc(0.85 * var(--u))', color: 'var(--ink-soft)' }}>
-              抽牌堆
-            </span>
-          </motion.button>
-          {battle.exhaustPile.length > 0 && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setActiveModal('exhaust');
-              }}
-              className="pressable glass-panel hover-lift flex flex-col items-center justify-center rounded-[calc(0.8*var(--u))] py-[calc(0.6*var(--u))] cursor-pointer"
-            >
-              <span className="tabular-nums font-mono font-bold leading-none" style={{ fontSize: 'calc(1.15 * var(--u))', color: 'var(--ink-soft)' }}>
-                {battle.exhaustPile.length}
-              </span>
-              <span style={{ fontSize: 'calc(0.78 * var(--u))', color: 'var(--ink-muted)' }}>消耗堆</span>
-            </button>
-          )}
-        </div>
-
-        {/* Center Fanned Hand + Quick Untargeted Confirm */}
-        <div className="relative flex flex-1 flex-col items-center justify-end min-w-0">
+      {/* LAYER 2: Fixed-Height Hand Dock + LAYER 3 Floating Action Pills (0px stage jump!) */}
+      <div className="relative z-20 flex items-end justify-between gap-[clamp(8px,1cqw,16px)] shrink-0 pt-1">
+        {/* LAYER 3 Floating Untargeted Confirm / Targeting Prompt — ABSOLUTE so stage NEVER shifts! */}
+        <AnimatePresence>
           {selectedCard && selectedCard.playable && !selectedCard.needsTarget && (
-            <div className="mb-[calc(0.55*var(--u))] flex items-center gap-[0.6cqw]">
+            <motion.div
+              key={`confirm-${selectedCard.handIndex}`}
+              initial={{ opacity: 0, y: 6, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 4, scale: 0.96 }}
+              transition={{ duration: 0.14, ease: [0.23, 1, 0.32, 1] }}
+              className="pointer-events-auto absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-35 flex items-center gap-2 rounded-full px-1.5 py-1 shadow-xl"
+              style={{
+                background: 'var(--glass-bg-strong)',
+                border: `1.5px solid ${selectedCardAccent}`,
+                boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
+              }}
+            >
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   stepAction(selectedCard.playActionBase + (selectedCard.validTargets[0] ?? 0));
                 }}
-                className="pressable rounded-full px-[calc(1.4*var(--u))] py-[calc(0.45*var(--u))] font-bold shadow-md cursor-pointer"
-                style={{ fontSize: 'calc(0.95 * var(--u))', background: 'var(--accent)', color: 'var(--accent-ink)' }}
+                className="pressable rounded-full px-3.5 py-1 font-bold cursor-pointer whitespace-nowrap"
+                style={{
+                  fontSize: 'var(--text-caption)',
+                  background: selectedCardAccent,
+                  color: '#ffffff',
+                }}
               >
                 打出「{getCardZh(selectedCard.enumName, selectedCard.upgraded).name}」（或再点一次）
               </button>
@@ -1001,60 +1011,122 @@ export function BattleScreen() {
                   e.stopPropagation();
                   setSelectedHandIndex(null);
                 }}
-                className="pressable rounded-full px-[calc(0.85*var(--u))] py-[calc(0.45*var(--u))] font-semibold cursor-pointer"
-                style={{ fontSize: 'calc(0.88 * var(--u))', background: 'var(--glass-bg-strong)', border: '1px solid var(--glass-border)' }}
+                className="pressable rounded-full px-2.5 py-1 font-semibold cursor-pointer whitespace-nowrap"
+                style={{
+                  fontSize: 'var(--text-caption)',
+                  background: 'var(--card-well)',
+                  color: 'var(--ink-soft)',
+                  border: '1px solid var(--glass-border)',
+                }}
               >
                 取消
               </button>
-            </div>
+            </motion.div>
           )}
+        </AnimatePresence>
 
-          {/* Fanned Hand Container with staggered deal-in & discard sweep */}
-          <div
-            className={`flex w-full items-end justify-center gap-[calc(0.55*var(--u))] pb-[calc(0.6*var(--u))] pt-[calc(2.6*var(--u))] px-[calc(0.9*var(--u))] ${
-              handCount > 6 ? 'overflow-x-auto' : 'overflow-visible'
-            }`}
+        {/* Left Piles: Draw & Exhaust (persistent buttons, inner number pop!) */}
+        <div className="flex flex-col gap-1.5 shrink-0" style={{ width: 'clamp(74px, 8.6cqw, 108px)' }}>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setActiveModal('draw');
+            }}
+            className="pressable glass-panel hover-lift flex flex-col items-center justify-center rounded-xl py-[clamp(6px,0.9cqh,11px)] cursor-pointer"
           >
-            <AnimatePresence mode="popLayout">
-              {battle.hand.length === 0 ? (
-                <div className="py-[6cqh] font-semibold" style={{ fontSize: 'calc(1.05 * var(--u))', color: 'var(--ink-muted)' }}>
-                  当前无手牌
-                </div>
-              ) : (
-                battle.hand.map((card, i) => {
-                  const mid = (handCount - 1) / 2;
-                  const delta = i - mid;
-                  const fanRotate = handCount >= 3 ? Math.max(-4.5, Math.min(4.5, delta * 1.45)) : 0;
-                  const fanOffsetY = handCount >= 3 ? Math.abs(delta) * Math.abs(delta) * 1.2 : 0;
-                  return (
-                    <div
-                      key={`${handDealGen}-${card.uniqueId}-${card.handIndex}`}
-                      ref={(el) => {
-                        handRefs.current[card.handIndex] = el;
-                      }}
-                      className="shrink-0"
-                    >
-                      <CardTile
-                        card={card}
-                        size="hand"
-                        selected={selectedHandIndex === card.handIndex}
-                        disabled={!card.playable || isChoreoFrozen}
-                        fanRotate={fanRotate}
-                        fanOffsetY={fanOffsetY}
-                        dealDelay={i * 0.042}
-                        discarding={isChoreoFrozen}
-                        onClick={() => handleCardClick(card)}
-                      />
-                    </div>
-                  );
-                })
-              )}
-            </AnimatePresence>
+            <span
+              key={battle.drawPile.length}
+              className="num-pop tabular-nums font-mono font-extrabold leading-none"
+              style={{ fontSize: 'var(--text-heading)', color: 'var(--block)' }}
+            >
+              {battle.drawPile.length}
+            </span>
+            <span className="mt-0.5 font-semibold" style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-soft)' }}>
+              抽牌堆
+            </span>
+          </button>
+          {battle.exhaustPile.length > 0 && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveModal('exhaust');
+              }}
+              className="pressable glass-panel hover-lift flex flex-col items-center justify-center rounded-xl py-[clamp(4px,0.6cqh,8px)] cursor-pointer"
+            >
+              <span
+                key={battle.exhaustPile.length}
+                className="num-pop tabular-nums font-mono font-bold leading-none"
+                style={{ fontSize: 'var(--text-body)', color: 'var(--ink-soft)' }}
+              >
+                {battle.exhaustPile.length}
+              </span>
+              <span style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}>消耗堆</span>
+            </button>
+          )}
+        </div>
+
+        {/* Center Fanned Hand Rail — Stable Keys, One-Shot Deal, Zero Twitch! */}
+        <div className="relative flex flex-1 items-end justify-center min-w-0">
+          <div
+            className="flex w-full items-end justify-center pb-[clamp(4px,0.6cqh,8px)] pt-[clamp(14px,2.2cqh,26px)] px-2 overflow-visible"
+            style={{
+              gap: handOverlapPx < 0 ? '0px' : 'clamp(6px, 0.7cqw, 12px)',
+              minHeight: 'calc(var(--hand-card-h) + clamp(20px, 3cqh, 36px))',
+            }}
+          >
+            {battle.hand.length === 0 ? (
+              <div className="my-auto font-semibold" style={{ fontSize: 'var(--text-body)', color: 'var(--ink-muted)' }}>
+                当前无手牌
+              </div>
+            ) : (
+              battle.hand.map((card, i) => {
+                const stableKey = handKeys[i];
+                const isNew = newKeySet.has(stableKey);
+                const delayIdx = isNew ? dealOrdinal++ : 0;
+                const mid = (handCount - 1) / 2;
+                const delta = i - mid;
+                const fanRotate = handCount >= 3 ? Math.max(-4.5, Math.min(4.5, delta * 1.35)) : 0;
+                const fanOffsetY = handCount >= 3 ? Math.abs(delta) * Math.abs(delta) * 1.15 : 0;
+                const isSel = selectedHandIndex === card.handIndex;
+                const isHov = hoveredHandIdx === card.handIndex;
+
+                return (
+                  <div
+                    key={stableKey}
+                    ref={(el) => {
+                      handRefs.current[card.handIndex] = el;
+                    }}
+                    className="shrink-0"
+                    style={{
+                      marginLeft: i === 0 ? 0 : handOverlapPx,
+                      zIndex: isSel ? 30 : isHov ? 24 : i + 1,
+                      position: 'relative',
+                    }}
+                  >
+                    <CardTile
+                      card={card}
+                      size="hand"
+                      selected={isSel}
+                      disabled={!card.playable || isChoreoFrozen}
+                      fanRotate={fanRotate}
+                      fanOffsetY={fanOffsetY}
+                      animateDeal={isNew}
+                      dealDelay={delayIdx * 0.038}
+                      discarding={isChoreoFrozen}
+                      onClick={() => handleCardClick(card)}
+                      onHoverChange={(h) => setHoveredHandIdx(h ? card.handIndex : null)}
+                    />
+                  </div>
+                );
+              })
+            )}
           </div>
         </div>
 
         {/* Right Controls: End Turn & Discard Pile */}
-        <div className="flex flex-col gap-[calc(0.65*var(--u))] shrink-0" style={{ width: 'calc(9.8 * var(--u))' }}>
+        <div className="flex flex-col gap-1.5 shrink-0" style={{ width: 'clamp(88px, 9.8cqw, 124px)' }}>
           <button
             type="button"
             disabled={!battle.canEndTurn || isChoreoFrozen}
@@ -1062,35 +1134,35 @@ export function BattleScreen() {
               e.stopPropagation();
               stepAction(battle.endTurnActionId);
             }}
-            className="pressable rounded-[calc(0.85*var(--u))] py-[calc(1.25*var(--u))] font-extrabold shadow-lg cursor-pointer disabled:opacity-40"
+            className="pressable rounded-xl py-[clamp(9px,1.25cqh,15px)] font-extrabold shadow-lg cursor-pointer disabled:opacity-40"
             style={{
-              fontSize: 'calc(1.12 * var(--u))',
+              fontSize: 'var(--text-body)',
               background: 'linear-gradient(180deg, var(--accent-bright), var(--accent))',
               color: 'var(--accent-ink)',
               border: '1px solid rgba(255, 248, 232, 0.35)',
             }}
           >
-            {isChoreoFrozen ? '敌方行动中' : '结束回合'}
+            {isChoreoFrozen ? '敌方行动' : '结束回合'}
           </button>
-          <motion.button
-            key={`disc-${battle.discardPile.length}`}
+          <button
             type="button"
-            initial={{ scale: 1.08 }}
-            animate={{ scale: 1 }}
-            transition={{ duration: 0.18 }}
             onClick={(e) => {
               e.stopPropagation();
               setActiveModal('discard');
             }}
-            className="pressable glass-panel hover-lift flex flex-col items-center justify-center rounded-[calc(0.85*var(--u))] py-[calc(0.9*var(--u))] cursor-pointer"
+            className="pressable glass-panel hover-lift flex flex-col items-center justify-center rounded-xl py-[clamp(6px,0.9cqh,11px)] cursor-pointer"
           >
-            <span className="tabular-nums font-mono font-extrabold leading-none" style={{ fontSize: 'calc(1.5 * var(--u))', color: 'var(--ink)' }}>
+            <span
+              key={battle.discardPile.length}
+              className="num-pop tabular-nums font-mono font-extrabold leading-none"
+              style={{ fontSize: 'var(--text-heading)', color: 'var(--ink)' }}
+            >
               {battle.discardPile.length}
             </span>
-            <span className="mt-[2px] font-semibold" style={{ fontSize: 'calc(0.85 * var(--u))', color: 'var(--ink-soft)' }}>
+            <span className="mt-0.5 font-semibold" style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-soft)' }}>
               弃牌堆
             </span>
-          </motion.button>
+          </button>
         </div>
       </div>
     </div>

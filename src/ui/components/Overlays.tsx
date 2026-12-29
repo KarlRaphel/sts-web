@@ -6,6 +6,9 @@ import { useGameStore } from '../../store/gameStore.ts';
 import { CardTile } from './CardTile.tsx';
 import { MapView } from '../screens/MapScreen.tsx';
 
+const MODAL_EASE = [0.23, 1, 0.32, 1] as const;
+const MODAL_TRANSITION = { duration: 0.18, ease: MODAL_EASE };
+
 export function Overlays() {
   const activeModal = useGameStore((s) => s.activeModal);
   const setActiveModal = useGameStore((s) => s.setActiveModal);
@@ -28,13 +31,22 @@ export function Overlays() {
   const closeModal = () => setActiveModal(null);
 
   const renderPile = (title: string, subtitle: string, cards: CardView[]) => (
-    <ModalFrame title={`${title}（${cards.length} 张）`} subtitle={subtitle} onClose={closeModal}>
+    <ModalFrame title={`${title}（${cards.length} 张）`} subtitle={subtitle} onClose={closeModal} wide>
       {cards.length === 0 ? (
-        <div className="py-[14cqh] text-center font-semibold" style={{ fontSize: '1.15cqw', color: 'var(--ink-muted)' }}>
+        <div
+          className="py-12 text-center font-semibold"
+          style={{ fontSize: 'var(--text-body)', color: 'var(--ink-muted)' }}
+        >
           当前为空
         </div>
       ) : (
-        <div className="grid grid-cols-5 gap-[calc(0.95*var(--u))] p-[calc(0.55*var(--u))]">
+        <div
+          className="grid p-1"
+          style={{
+            gridTemplateColumns: 'repeat(auto-fill, minmax(clamp(124px, 15cqw, 168px), 1fr))',
+            gap: 'clamp(10px, 1cqw, 16px)',
+          }}
+        >
           {cards.map((c, i) => (
             <CardTile key={`${c.enumName}-${c.upgraded}-${i}`} card={c} size="grid" />
           ))}
@@ -45,7 +57,7 @@ export function Overlays() {
 
   return (
     <>
-      {/* Main Modal Overlay */}
+      {/* Layer 4 (z-50): Main Modal Overlays */}
       <AnimatePresence>
         {activeModal === 'deck' && state && renderPile('当前牌组', '整局持有的全部卡牌（已按顺序排列）', state.deck)}
         {activeModal === 'draw' && state?.battle && renderPile('抽牌堆', '已按牌名排序显示（不泄露真实抽牌顺序）', state.battle.drawPile)}
@@ -54,7 +66,7 @@ export function Overlays() {
 
         {activeModal === 'map' && state && (
           <ModalFrame title="查看尖塔地图" subtitle="随时预览路线与首领；仅在地图界面可点击前进" onClose={closeModal} wide>
-            <div className="h-[66cqh]">
+            <div style={{ height: 'clamp(220px, 66cqh, 640px)' }}>
               <MapView interactive={state.screen === 'MAP_SCREEN'} onAfterSelect={closeModal} />
             </div>
           </ModalFrame>
@@ -63,20 +75,24 @@ export function Overlays() {
         {activeModal === 'log' && (
           <ModalFrame title="征程战报" subtitle="记录最近 80 条关键出牌、伤害、格挡、遗物与状态变化" onClose={closeModal}>
             {logs.length === 0 ? (
-              <div className="py-[10cqh] text-center" style={{ fontSize: '1.05cqw', color: 'var(--ink-muted)' }}>
+              <div
+                className="py-10 text-center"
+                style={{ fontSize: 'var(--text-body)', color: 'var(--ink-muted)' }}
+              >
                 暂无战报记录
               </div>
             ) : (
-              <div className="flex flex-col gap-[0.55cqh]">
+              <div className="flex flex-col gap-1.5">
                 {[...logs].reverse().map((entry) => (
                   <div
                     key={entry.id}
-                    className="flex items-center justify-between gap-[1cqw] rounded-[0.65cqw] px-[1cqw] py-[0.65cqh]"
+                    className="flex items-center justify-between gap-3 rounded-lg px-3 py-2"
                     style={{ background: 'var(--glass-bg)', border: '1px solid var(--glass-border)' }}
                   >
                     <span
+                      className="leading-snug"
                       style={{
-                        fontSize: '0.98cqw',
+                        fontSize: 'var(--text-body)',
                         color:
                           entry.tone === 'damage' || entry.tone === 'danger'
                             ? 'var(--hp)'
@@ -91,7 +107,10 @@ export function Overlays() {
                     >
                       {entry.text}
                     </span>
-                    <span className="font-mono shrink-0" style={{ fontSize: '0.84cqw', color: 'var(--ink-muted)' }}>
+                    <span
+                      className="tabular-nums font-mono shrink-0"
+                      style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}
+                    >
                       F{entry.floor}
                       {entry.turn ? ` · T${entry.turn}` : ''}
                     </span>
@@ -104,17 +123,23 @@ export function Overlays() {
 
         {activeModal === 'glossary' && (
           <ModalFrame title="官方规则词条速查" subtitle="常见机制、状态、充能球与观者姿态说明" onClose={closeModal}>
-            <div className="grid grid-cols-2 gap-[0.8cqw]">
+            <div
+              className="grid"
+              style={{
+                gridTemplateColumns: 'repeat(auto-fill, minmax(clamp(240px, 34cqw, 380px), 1fr))',
+                gap: 'clamp(8px, 0.9cqw, 14px)',
+              }}
+            >
               {Object.entries(ZH_KEYWORDS).map(([k, v]) => (
                 <div
                   key={k}
-                  className="rounded-[0.75cqw] p-[0.95cqw]"
+                  className="rounded-xl p-3"
                   style={{ background: 'var(--glass-bg)', border: '1px solid var(--glass-border)' }}
                 >
-                  <div className="font-bold" style={{ fontSize: '1.08cqw', color: 'var(--accent)' }}>
+                  <div className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--accent)' }}>
                     {v.name}
                   </div>
-                  <div className="mt-[0.3cqh] leading-relaxed" style={{ fontSize: '0.92cqw', color: 'var(--ink-soft)' }}>
+                  <div className="mt-1 leading-relaxed" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
                     {v.desc}
                   </div>
                 </div>
@@ -125,12 +150,23 @@ export function Overlays() {
 
         {activeModal === 'settings' && (
           <ModalFrame title="设置与存档管理" subtitle="所有对局基于种子 + 操作序列确定性自动保存" onClose={closeModal}>
-            <div className="space-y-[1.6cqh]">
+            <div className="space-y-3">
               {/* Theme & Audio */}
-              <div className="grid grid-cols-2 gap-[1cqw]">
-                <div className="rounded-[0.85cqw] p-[1.1cqw] space-y-[0.8cqh]" style={{ background: 'var(--glass-bg)', border: '1px solid var(--glass-border)' }}>
-                  <div className="font-bold" style={{ fontSize: '1.05cqw' }}>视觉主题</div>
-                  <div className="flex gap-[0.5cqw]">
+              <div
+                className="grid"
+                style={{
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(clamp(250px, 36cqw, 380px), 1fr))',
+                  gap: 'clamp(10px, 1cqw, 16px)',
+                }}
+              >
+                <div
+                  className="rounded-xl p-3.5 space-y-2.5"
+                  style={{ background: 'var(--glass-bg)', border: '1px solid var(--glass-border)' }}
+                >
+                  <div className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}>
+                    视觉主题
+                  </div>
+                  <div className="flex gap-2">
                     {([
                       ['system', '跟随系统'],
                       ['dark', '暗色'],
@@ -140,38 +176,48 @@ export function Overlays() {
                         key={val}
                         type="button"
                         onClick={() => updateSettings({ theme: val })}
-                        className="flex-1 rounded-[0.6cqw] py-[0.6cqh] font-semibold cursor-pointer"
+                        className="pressable flex-1 rounded-lg px-2 font-semibold cursor-pointer"
                         style={{
-                          fontSize: '0.95cqw',
+                          height: 'var(--ctrl-h)',
+                          fontSize: 'var(--text-caption)',
                           background: settings.theme === val ? 'var(--accent)' : 'var(--glass-bg-strong)',
                           color: settings.theme === val ? 'var(--accent-ink)' : 'var(--ink)',
-                          border: '1px solid var(--glass-border)',
+                          border: `1px solid ${settings.theme === val ? 'var(--accent-bright)' : 'var(--glass-border)'}`,
                         }}
                       >
                         {label}
                       </button>
                     ))}
                   </div>
-                  <label className="flex items-center gap-[0.5cqw] cursor-pointer pt-[0.3cqh]" style={{ fontSize: '0.95cqw' }}>
+                  <label
+                    className="flex items-center gap-2 cursor-pointer pt-0.5"
+                    style={{ fontSize: 'var(--text-caption)' }}
+                  >
                     <input
                       type="checkbox"
                       checked={settings.fastMode}
                       onChange={(e) => updateSettings({ fastMode: e.target.checked })}
-                      className="w-[1.15cqw] h-[1.15cqw] accent-amber-500"
+                      className="h-4 w-4 accent-amber-500"
                     />
                     <span style={{ color: 'var(--ink-soft)' }}>快速飘字与节奏模式</span>
                   </label>
                 </div>
 
-                <div className="rounded-[0.85cqw] p-[1.1cqw] space-y-[0.8cqh]" style={{ background: 'var(--glass-bg)', border: '1px solid var(--glass-border)' }}>
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold" style={{ fontSize: '1.05cqw' }}>纯非人声合成音效</span>
+                <div
+                  className="rounded-xl p-3.5 space-y-2.5"
+                  style={{ background: 'var(--glass-bg)', border: '1px solid var(--glass-border)' }}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}>
+                      纯非人声合成音效
+                    </span>
                     <button
                       type="button"
                       onClick={() => updateSettings({ muted: !settings.muted })}
-                      className="rounded-[0.55cqw] px-[0.8cqw] py-[0.35cqh] font-semibold cursor-pointer"
+                      className="pressable rounded-lg px-3 font-semibold cursor-pointer"
                       style={{
-                        fontSize: '0.9cqw',
+                        height: 'var(--ctrl-h)',
+                        fontSize: 'var(--text-caption)',
                         background: settings.muted ? 'var(--debuff)' : 'var(--buff)',
                         color: '#ffffff',
                       }}
@@ -179,8 +225,8 @@ export function Overlays() {
                       {settings.muted ? '已静音' : '已开启'}
                     </button>
                   </div>
-                  <div className="flex items-center gap-[0.7cqw]">
-                    <span style={{ fontSize: '0.92cqw', color: 'var(--ink-soft)' }}>音量</span>
+                  <div className="flex items-center gap-2.5">
+                    <span style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>音量</span>
                     <input
                       type="range"
                       min={0}
@@ -189,22 +235,30 @@ export function Overlays() {
                       onChange={(e) => updateSettings({ volume: Number(e.target.value) / 100, muted: false })}
                       className="flex-1 accent-amber-500"
                     />
-                    <span className="font-mono w-[3.2cqw] text-right" style={{ fontSize: '0.92cqw' }}>
+                    <span
+                      className="tabular-nums font-mono w-10 text-right"
+                      style={{ fontSize: 'var(--text-caption)', color: 'var(--ink)' }}
+                    >
                       {Math.round(settings.volume * 100)}%
                     </span>
                   </div>
-                  <div style={{ fontSize: '0.84cqw', color: 'var(--ink-muted)' }}>
+                  <div style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}>
                     快捷键：E 结束回合 · Esc 取消选中/关闭弹窗 · M 地图 · D 牌组
                   </div>
                 </div>
               </div>
 
               {/* Save Code Backup & Import */}
-              <div className="rounded-[0.85cqw] p-[1.1cqw] space-y-[0.9cqh]" style={{ background: 'var(--glass-bg)', border: '1px solid var(--glass-border)' }}>
-                <div className="flex items-center justify-between gap-[1cqw]">
+              <div
+                className="rounded-xl p-3.5 space-y-2.5"
+                style={{ background: 'var(--glass-bg)', border: '1px solid var(--glass-border)' }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
                   <div>
-                    <div className="font-bold" style={{ fontSize: '1.05cqw' }}>存档码备份与恢复（防 iOS 清缓存）</div>
-                    <div style={{ fontSize: '0.86cqw', color: 'var(--ink-soft)' }}>
+                    <div className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}>
+                      存档码备份与恢复（防 iOS 清缓存）
+                    </div>
+                    <div style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
                       存档码仅含种子与操作历史，可在任意设备离线恢复当前精确状态
                     </div>
                   </div>
@@ -222,8 +276,13 @@ export function Overlays() {
                         () => showToast('已生成存档码，请手动复制'),
                       );
                     }}
-                    className="rounded-[0.65cqw] px-[1.1cqw] py-[0.6cqh] font-bold cursor-pointer shrink-0"
-                    style={{ fontSize: '0.94cqw', background: 'var(--accent)', color: 'var(--accent-ink)' }}
+                    className="pressable rounded-lg px-3.5 font-bold cursor-pointer shrink-0"
+                    style={{
+                      height: 'var(--ctrl-h)',
+                      fontSize: 'var(--text-caption)',
+                      background: 'var(--accent)',
+                      color: 'var(--accent-ink)',
+                    }}
                   >
                     生成 / 复制存档码
                   </button>
@@ -235,9 +294,9 @@ export function Overlays() {
                     value={exportedCode}
                     rows={2}
                     onFocus={(e) => e.currentTarget.select()}
-                    className="selectable-text w-full rounded-[0.6cqw] p-[0.65cqw] font-mono"
+                    className="selectable-text w-full rounded-lg p-2 font-mono"
                     style={{
-                      fontSize: '0.84cqw',
+                      fontSize: 'var(--text-micro)',
                       background: 'var(--glass-bg-strong)',
                       border: '1px solid var(--glass-border)',
                       color: 'var(--ink)',
@@ -245,15 +304,16 @@ export function Overlays() {
                   />
                 )}
 
-                <div className="flex items-center gap-[0.6cqw]">
+                <div className="flex items-center gap-2">
                   <input
                     type="text"
                     value={importInput}
                     onChange={(e) => setImportInput(e.target.value)}
                     placeholder="在此粘贴 STS1:... 存档码"
-                    className="selectable-text flex-1 rounded-[0.6cqw] px-[0.8cqw] py-[0.6cqh] font-mono"
+                    className="selectable-text flex-1 rounded-lg px-3 font-mono"
                     style={{
-                      fontSize: '0.9cqw',
+                      height: 'var(--ctrl-h)',
+                      fontSize: 'var(--text-caption)',
                       background: 'var(--glass-bg-strong)',
                       border: '1px solid var(--glass-border)',
                       color: 'var(--ink)',
@@ -266,8 +326,14 @@ export function Overlays() {
                         setImportInput('');
                       }
                     }}
-                    className="rounded-[0.65cqw] px-[1.1cqw] py-[0.6cqh] font-bold cursor-pointer shrink-0"
-                    style={{ fontSize: '0.94cqw', background: 'var(--glass-bg-strong)', border: '1px solid var(--glass-border)' }}
+                    className="pressable rounded-lg px-3.5 font-bold cursor-pointer shrink-0"
+                    style={{
+                      height: 'var(--ctrl-h)',
+                      fontSize: 'var(--text-caption)',
+                      background: 'var(--glass-bg-strong)',
+                      color: 'var(--ink)',
+                      border: '1px solid var(--glass-border)',
+                    }}
                   >
                     导入存档
                   </button>
@@ -276,32 +342,49 @@ export function Overlays() {
 
               {/* Navigation & Run Control */}
               {state && (
-                <div className="flex items-center justify-between gap-[1cqw] pt-[0.4cqh]">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                   <button
                     type="button"
                     onClick={() => {
                       closeModal();
                       setActiveModal('glossary');
                     }}
-                    className="rounded-[0.65cqw] px-[1.1cqw] py-[0.65cqh] font-semibold cursor-pointer"
-                    style={{ fontSize: '0.95cqw', background: 'var(--glass-bg)', border: '1px solid var(--glass-border)' }}
+                    className="pressable rounded-lg px-3.5 font-semibold cursor-pointer"
+                    style={{
+                      height: 'var(--ctrl-h)',
+                      fontSize: 'var(--text-caption)',
+                      background: 'var(--glass-bg)',
+                      color: 'var(--ink)',
+                      border: '1px solid var(--glass-border)',
+                    }}
                   >
                     打开词条速查
                   </button>
-                  <div className="flex items-center gap-[0.7cqw]">
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => goLobby()}
-                      className="rounded-[0.65cqw] px-[1.1cqw] py-[0.65cqh] font-semibold cursor-pointer"
-                      style={{ fontSize: '0.95cqw', background: 'var(--glass-bg)', border: '1px solid var(--glass-border)' }}
+                      className="pressable rounded-lg px-3.5 font-semibold cursor-pointer"
+                      style={{
+                        height: 'var(--ctrl-h)',
+                        fontSize: 'var(--text-caption)',
+                        background: 'var(--glass-bg)',
+                        color: 'var(--ink)',
+                        border: '1px solid var(--glass-border)',
+                      }}
                     >
                       保存并返回大厅
                     </button>
                     <button
                       type="button"
                       onClick={() => abandonRun()}
-                      className="rounded-[0.65cqw] px-[1.1cqw] py-[0.65cqh] font-bold cursor-pointer"
-                      style={{ fontSize: '0.95cqw', background: 'var(--debuff)', color: '#ffffff' }}
+                      className="pressable rounded-lg px-3.5 font-bold cursor-pointer"
+                      style={{
+                        height: 'var(--ctrl-h)',
+                        fontSize: 'var(--text-caption)',
+                        background: 'var(--debuff)',
+                        color: '#ffffff',
+                      }}
                     >
                       放弃当前征程
                     </button>
@@ -313,30 +396,39 @@ export function Overlays() {
         )}
       </AnimatePresence>
 
-      {/* Inspector Popover (Card / Relic / Buff / Orb / Stance / Monster details) */}
+      {/* Layer 5 (z-60): Inspector Popover (Card / Relic / Buff / Orb / Stance / Monster details) */}
       <AnimatePresence>
         {inspectInfo && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={MODAL_TRANSITION}
             onClick={() => setInspectInfo(null)}
-            className="absolute inset-0 z-50 flex items-center justify-center bg-black/45 p-[2cqw]"
+            className="absolute inset-0 z-60 flex items-center justify-center bg-black/50 p-4"
           >
             <motion.div
-              initial={{ scale: 0.94, opacity: 0 }}
+              initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.94, opacity: 0 }}
+              exit={{ scale: 0.96, opacity: 0 }}
+              transition={MODAL_TRANSITION}
               onClick={(e) => e.stopPropagation()}
-              className="glass-panel-strong w-full max-w-[44cqw] rounded-[1.1cqw] p-[1.5cqw] space-y-[1cqh]"
+              className="glass-panel-strong w-full max-h-[86cqh] flex flex-col rounded-2xl p-4 sm:p-5 space-y-3"
+              style={{ maxWidth: 'min(88cqw, 520px)' }}
             >
-              <div className="flex items-start justify-between gap-[1cqw]">
+              <div className="flex items-start justify-between gap-3 shrink-0">
                 <div>
-                  <h3 className="font-bold" style={{ fontSize: '1.35cqw', color: 'var(--accent)' }}>
+                  <h3
+                    className="font-serif font-bold leading-snug"
+                    style={{ fontSize: 'var(--text-heading)', color: 'var(--accent)' }}
+                  >
                     {inspectInfo.title}
                   </h3>
                   {inspectInfo.subtitle && (
-                    <div className="mt-[0.2cqh] font-mono" style={{ fontSize: '0.9cqw', color: 'var(--ink-soft)' }}>
+                    <div
+                      className="mt-0.5 font-mono"
+                      style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
+                    >
                       {inspectInfo.subtitle}
                     </div>
                   )}
@@ -344,42 +436,66 @@ export function Overlays() {
                 <button
                   type="button"
                   onClick={() => setInspectInfo(null)}
-                  className="rounded-full px-[0.65cqw] py-[0.25cqh] font-bold cursor-pointer"
-                  style={{ fontSize: '0.95cqw', background: 'var(--glass-bg)', border: '1px solid var(--glass-border)' }}
+                  aria-label="关闭详情"
+                  className="pressable inline-flex items-center justify-center rounded-full px-2.5 font-bold cursor-pointer shrink-0"
+                  style={{
+                    height: 'var(--ctrl-h)',
+                    minWidth: 'var(--ctrl-h)',
+                    fontSize: 'var(--text-caption)',
+                    background: 'var(--glass-bg)',
+                    color: 'var(--ink)',
+                    border: '1px solid var(--glass-border)',
+                  }}
                 >
                   ✕
                 </button>
               </div>
-              <p className="whitespace-pre-line leading-relaxed" style={{ fontSize: '1.02cqw', color: 'var(--ink)' }}>
-                {inspectInfo.body}
-              </p>
-              {inspectInfo.keywords && inspectInfo.keywords.length > 0 && (
-                <div className="border-t pt-[0.9cqh] space-y-[0.55cqh]" style={{ borderColor: 'var(--glass-border)' }}>
-                  <div className="font-semibold" style={{ fontSize: '0.88cqw', color: 'var(--ink-muted)' }}>
-                    相关词条解释
-                  </div>
-                  {inspectInfo.keywords.map((kw) => (
-                    <div key={kw.key} style={{ fontSize: '0.9cqw', color: 'var(--ink-soft)' }}>
-                      <strong style={{ color: 'var(--accent)' }}>{kw.name}：</strong>
-                      {kw.desc}
+              <div className="scroll-y flex-1 space-y-3 pr-1">
+                <p
+                  className="whitespace-pre-line leading-relaxed"
+                  style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}
+                >
+                  {inspectInfo.body}
+                </p>
+                {inspectInfo.keywords && inspectInfo.keywords.length > 0 && (
+                  <div
+                    className="border-t pt-2.5 space-y-1.5"
+                    style={{ borderColor: 'var(--glass-border)' }}
+                  >
+                    <div
+                      className="font-semibold"
+                      style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}
+                    >
+                      相关词条解释
                     </div>
-                  ))}
-                </div>
-              )}
+                    {inspectInfo.keywords.map((kw) => (
+                      <div
+                        key={kw.key}
+                        className="leading-relaxed"
+                        style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
+                      >
+                        <strong style={{ color: 'var(--accent)' }}>{kw.name}：</strong>
+                        {kw.desc}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Transient Toast */}
+      {/* Transient Toast (z-[75]) */}
       <AnimatePresence>
         {toast && (
           <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 8 }}
-            className="glass-pill pointer-events-none absolute bottom-[2.2cqh] left-1/2 -translate-x-1/2 z-[70] rounded-full px-[1.4cqw] py-[0.65cqh] font-semibold shadow-lg"
-            style={{ fontSize: '1.0cqw' }}
+            initial={{ opacity: 0, y: 10, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.96 }}
+            transition={MODAL_TRANSITION}
+            className="glass-pill pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 z-[75] rounded-full px-4 py-2 font-semibold shadow-lg whitespace-nowrap"
+            style={{ fontSize: 'var(--text-body)' }}
           >
             {toast}
           </motion.div>
@@ -407,24 +523,39 @@ function ModalFrame({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
+      transition={MODAL_TRANSITION}
       onClick={onClose}
-      className="absolute inset-0 z-40 flex items-center justify-center bg-black/50 p-[2cqw]"
+      className="absolute inset-0 z-50 flex items-center justify-center bg-black/55"
+      style={{ padding: 'clamp(10px, 2cqw, 28px)' }}
     >
       <motion.div
         initial={{ scale: 0.96, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.96, opacity: 0 }}
+        transition={MODAL_TRANSITION}
         onClick={(e) => e.stopPropagation()}
-        className="glass-panel-strong flex max-h-[84cqh] w-full flex-col rounded-[1.2cqw] p-[1.5cqw]"
-        style={{ maxWidth: wide ? '88cqw' : '76cqw' }}
+        className="glass-panel-strong flex max-h-[88cqh] w-full flex-col rounded-2xl"
+        style={{
+          maxWidth: wide ? 'min(94cqw, 1120px)' : 'min(92cqw, 900px)',
+          padding: 'clamp(12px, 1.5cqw, 22px)',
+        }}
       >
-        <div className="flex items-start justify-between gap-[1cqw] border-b pb-[0.9cqh] mb-[1.1cqh]" style={{ borderColor: 'var(--glass-border)' }}>
-          <div>
-            <h3 className="font-serif font-bold" style={{ fontSize: '1.45cqw' }}>
+        <div
+          className="flex items-start justify-between gap-3 border-b pb-2.5 mb-3 shrink-0"
+          style={{ borderColor: 'var(--glass-border)' }}
+        >
+          <div className="min-w-0">
+            <h3
+              className="font-serif font-bold leading-snug"
+              style={{ fontSize: 'var(--text-heading)', color: 'var(--ink)' }}
+            >
               {title}
             </h3>
             {subtitle && (
-              <div className="mt-[0.2cqh]" style={{ fontSize: '0.9cqw', color: 'var(--ink-soft)' }}>
+              <div
+                className="mt-0.5 leading-snug"
+                style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
+              >
                 {subtitle}
               </div>
             )}
@@ -432,13 +563,19 @@ function ModalFrame({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-[0.6cqw] px-[0.85cqw] py-[0.45cqh] font-bold cursor-pointer"
-            style={{ fontSize: '0.95cqw', background: 'var(--glass-bg)', border: '1px solid var(--glass-border)' }}
+            className="pressable inline-flex items-center justify-center rounded-lg px-3 font-bold cursor-pointer shrink-0 whitespace-nowrap"
+            style={{
+              height: 'var(--ctrl-h)',
+              fontSize: 'var(--text-caption)',
+              background: 'var(--glass-bg)',
+              color: 'var(--ink)',
+              border: '1px solid var(--glass-border)',
+            }}
           >
             关闭 (Esc)
           </button>
         </div>
-        <div className="scroll-y flex-1 pr-[0.3cqw]">{children}</div>
+        <div className="scroll-y flex-1 pr-1">{children}</div>
       </motion.div>
     </motion.div>
   );

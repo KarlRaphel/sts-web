@@ -1,5 +1,4 @@
 import type { CSSProperties } from 'react';
-import { motion } from 'motion/react';
 
 export interface StatusBadgeProps {
   rawName: string;
@@ -11,7 +10,15 @@ export interface StatusBadgeProps {
   onClick?: () => void;
 }
 
-function StatusGlyph({ rawName, className, style }: { rawName: string; className?: string; style?: CSSProperties }) {
+function StatusGlyph({
+  rawName,
+  className,
+  style,
+}: {
+  rawName: string;
+  className?: string;
+  style?: CSSProperties;
+}) {
   const n = rawName.toLowerCase();
 
   // Vulnerable: cracked shield diamond
@@ -34,10 +41,10 @@ function StatusGlyph({ rawName, className, style }: { rawName: string; className
       </svg>
     );
   }
-  // Frail: fractured buckler
+  // Frail / No Block: fractured buckler
   if (n.includes('frail') || n.includes('no block')) {
     return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" className={className} style={style} aria-hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" className={className} style={style} aria-hidden>
         <path d="M5 7l7-3 7 3v4.5c0 3.8-2.3 7.2-5.5 8.8" />
         <path d="M5 11.5c0 3.5 1.8 6.5 4.5 8.2" strokeDasharray="3 2.5" />
         <path d="M9 10l6 6M15 10l-6 6" />
@@ -72,7 +79,7 @@ function StatusGlyph({ rawName, className, style }: { rawName: string; className
       </svg>
     );
   }
-  // Focus / Lock On / Bias: prism eye
+  // Focus / Lock On / Bias / Foresight: prism eye
   if (n.includes('focus') || n.includes('lock') || n.includes('bias') || n.includes('foresight')) {
     return (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className} style={style} aria-hidden>
@@ -90,7 +97,7 @@ function StatusGlyph({ rawName, className, style }: { rawName: string; className
       </svg>
     );
   }
-  // Metallicize / Plated Armor / Barricade / Curl Up / Malleable / Block Return / Next Turn Block / Like Water
+  // Metallicize / Plated Armor / Barricade / Curl Up / Malleable / Block Return / Like Water
   if (
     n.includes('metallicize') ||
     n.includes('plated') ||
@@ -107,7 +114,7 @@ function StatusGlyph({ rawName, className, style }: { rawName: string; className
       </svg>
     );
   }
-  // Thorns / Flame Barrier / Sharp Hide / Combust / Beat of Death / Spore / Bomb
+  // Thorns / Flame Barrier / Sharp Hide / Combust / Beat of Death / Bomb / Caltrops
   if (
     n.includes('thorn') ||
     n.includes('flame') ||
@@ -131,7 +138,7 @@ function StatusGlyph({ rawName, className, style }: { rawName: string; className
       </svg>
     );
   }
-  // Mantra / Devotion / Mark / Flight / Time Warp / Slow
+  // Mantra / Devotion / Mark / Time Warp / Slow
   if (n.includes('mantra') || n.includes('devotion') || n.includes('mark') || n.includes('time') || n.includes('slow')) {
     return (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className} style={style} aria-hidden>
@@ -148,21 +155,122 @@ function StatusGlyph({ rawName, className, style }: { rawName: string; className
   );
 }
 
-function getStatusAccent(rawName: string, kind: 'buff' | 'debuff' | 'neutral'): { color: string; bg: string; pulse?: boolean } {
+interface StatusVisualMeta {
+  color: string;
+  bg: string;
+  fxClass: string;
+  glow?: string;
+}
+
+function getStatusVisualMeta(
+  rawName: string,
+  kind: 'buff' | 'debuff' | 'neutral',
+): StatusVisualMeta {
   const n = rawName.toLowerCase();
-  if (n.includes('poison')) return { color: '#4ade80', bg: 'rgba(74, 222, 128, 0.14)', pulse: true };
-  if (n.includes('vulnerable')) return { color: '#fb923c', bg: 'rgba(251, 146, 60, 0.16)', pulse: true };
-  if (n.includes('weak') || n.includes('frail')) return { color: '#f472b6', bg: 'rgba(244, 114, 182, 0.15)', pulse: true };
-  if (n.includes('strength') || n.includes('vigor')) return { color: '#f87171', bg: 'rgba(248, 113, 113, 0.15)' };
-  if (n.includes('dexterity') || n.includes('metallicize') || n.includes('plated') || n.includes('barricade') || n.includes('blur')) {
-    return { color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.14)' };
+
+  if (n.includes('poison') || n.includes('envenom') || n.includes('noxious')) {
+    return {
+      color: '#4ade80',
+      bg: 'rgba(74, 222, 128, 0.14)',
+      fxClass: 'fx-poison-pill',
+      glow: '0 0 10px rgba(74, 222, 128, 0.22)',
+    };
   }
-  if (n.includes('focus') || n.includes('artifact') || n.includes('buffer')) return { color: '#a78bfa', bg: 'rgba(167, 139, 250, 0.15)' };
-  if (n.includes('intangible') || n.includes('mantra')) return { color: '#facc15', bg: 'rgba(250, 204, 21, 0.16)', pulse: true };
-  if (n.includes('thorn') || n.includes('flame') || n.includes('beat')) return { color: '#fb7185', bg: 'rgba(251, 113, 133, 0.16)' };
-  if (kind === 'debuff') return { color: 'var(--debuff)', bg: 'rgba(244, 91, 105, 0.14)', pulse: true };
-  if (kind === 'buff') return { color: 'var(--buff)', bg: 'rgba(52, 211, 153, 0.14)' };
-  return { color: 'var(--ink-soft)', bg: 'var(--glass-bg-strong)' };
+  if (n.includes('vulnerable')) {
+    return {
+      color: '#fb923c',
+      bg: 'rgba(251, 146, 60, 0.16)',
+      fxClass: 'fx-vuln-pill',
+      glow: '0 0 10px rgba(251, 146, 60, 0.22)',
+    };
+  }
+  if (n.includes('weak') || n.includes('frail') || n.includes('no block')) {
+    return {
+      color: '#f472b6',
+      bg: 'rgba(244, 114, 182, 0.15)',
+      fxClass: 'fx-weak-pill',
+      glow: '0 0 9px rgba(244, 114, 182, 0.18)',
+    };
+  }
+  if (
+    n.includes('strength') ||
+    n.includes('vigor') ||
+    n.includes('ritual') ||
+    n.includes('demon') ||
+    n.includes('focus') ||
+    n.includes('mantra') ||
+    n.includes('devotion')
+  ) {
+    const color = n.includes('focus')
+      ? '#a78bfa'
+      : n.includes('mantra') || n.includes('devotion')
+        ? '#facc15'
+        : '#f87171';
+    const bg = n.includes('focus')
+      ? 'rgba(167, 139, 250, 0.15)'
+      : n.includes('mantra') || n.includes('devotion')
+        ? 'rgba(250, 204, 21, 0.16)'
+        : 'rgba(248, 113, 113, 0.15)';
+    return {
+      color,
+      bg,
+      fxClass: 'fx-buff-pill',
+      glow: `0 0 9px ${bg}`,
+    };
+  }
+  if (
+    n.includes('metallicize') ||
+    n.includes('plated') ||
+    n.includes('barricade') ||
+    n.includes('artifact') ||
+    n.includes('buffer') ||
+    n.includes('intangible') ||
+    n.includes('dexterity') ||
+    n.includes('blur')
+  ) {
+    const color = n.includes('intangible')
+      ? '#facc15'
+      : n.includes('artifact') || n.includes('buffer')
+        ? '#a78bfa'
+        : '#38bdf8';
+    const bg = n.includes('intangible')
+      ? 'rgba(250, 204, 21, 0.16)'
+      : n.includes('artifact') || n.includes('buffer')
+        ? 'rgba(167, 139, 250, 0.15)'
+        : 'rgba(56, 189, 248, 0.14)';
+    return {
+      color,
+      bg,
+      fxClass: 'fx-armor-pill',
+      glow: `0 0 9px ${bg}`,
+    };
+  }
+  if (n.includes('thorn') || n.includes('flame') || n.includes('beat')) {
+    return {
+      color: '#fb7185',
+      bg: 'rgba(251, 113, 133, 0.16)',
+      fxClass: 'fx-buff-pill',
+    };
+  }
+  if (kind === 'debuff') {
+    return {
+      color: 'var(--debuff)',
+      bg: 'rgba(244, 91, 105, 0.14)',
+      fxClass: 'fx-weak-pill',
+    };
+  }
+  if (kind === 'buff') {
+    return {
+      color: 'var(--buff)',
+      bg: 'rgba(52, 211, 153, 0.14)',
+      fxClass: 'fx-buff-pill',
+    };
+  }
+  return {
+    color: 'var(--ink-soft)',
+    bg: 'var(--glass-bg-strong)',
+    fxClass: '',
+  };
 }
 
 export function StatusBadge({
@@ -174,46 +282,61 @@ export function StatusBadge({
   compact = false,
   onClick,
 }: StatusBadgeProps) {
-  const accent = getStatusAccent(rawName, kind);
-  const Tag = onClick ? motion.button : motion.span;
+  const meta = getStatusVisualMeta(rawName, kind);
+  const glyphSize = 'clamp(12px, calc(1.15 * var(--u)), 15px)';
 
-  return (
-    <Tag
-      type={onClick ? 'button' : undefined}
-      onClick={onClick}
-      key={`${rawName}-${amount}`}
-      initial={{ scale: 1.24, opacity: 0.7 }}
-      animate={{ scale: 1, opacity: 1 }}
-      transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-      className={`pressable inline-flex items-center gap-[calc(0.28*var(--u))] rounded-full font-semibold leading-none ${
-        onClick ? 'cursor-pointer' : ''
-      }`}
-      style={{
-        padding: compact ? 'calc(0.26 * var(--u)) calc(0.55 * var(--u))' : 'calc(0.32 * var(--u)) calc(0.65 * var(--u))',
-        fontSize: compact ? 'calc(0.8 * var(--u))' : 'calc(0.86 * var(--u))',
-        background: accent.bg,
-        border: `1px solid ${accent.color}`,
-        color: accent.color,
-        boxShadow: accent.pulse ? `0 0 10px ${accent.bg}` : undefined,
-      }}
-    >
+  const commonClassName = `pressable inline-flex items-center gap-1 rounded-full font-semibold leading-none ${meta.fxClass} ${
+    onClick ? 'cursor-pointer' : ''
+  }`;
+
+  const commonStyle: CSSProperties = {
+    padding: compact ? '3px 7px' : '4px 9px',
+    fontSize: compact ? 'var(--text-micro)' : 'var(--text-caption)',
+    background: meta.bg,
+    border: `1px solid ${meta.color}`,
+    color: meta.color,
+    boxShadow: meta.glow,
+  };
+
+  const inner = (
+    <>
       <StatusGlyph
         rawName={rawName}
-        className="shrink-0"
-        style={{
-          width: compact ? 'calc(1.0 * var(--u))' : 'calc(1.1 * var(--u))',
-          height: compact ? 'calc(1.0 * var(--u))' : 'calc(1.1 * var(--u))',
-        }}
+        className="shrink-0 relative z-[1]"
+        style={{ width: glyphSize, height: glyphSize }}
       />
-      <span>{zhName}</span>
+      <span className="relative z-[1] whitespace-nowrap">{zhName}</span>
       {!flagOnly && (
         <span
-          className="tabular-nums font-mono font-bold"
-          style={{ color: 'var(--ink)', fontSize: compact ? 'calc(0.82 * var(--u))' : 'calc(0.88 * var(--u))' }}
+          key={amount}
+          className="num-pop relative z-[1] tabular-nums font-mono font-bold"
+          style={{
+            color: 'var(--ink)',
+            fontSize: compact ? 'var(--text-micro)' : 'var(--text-caption)',
+          }}
         >
           {amount}
         </span>
       )}
-    </Tag>
+    </>
+  );
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className={commonClassName}
+        style={commonStyle}
+      >
+        {inner}
+      </button>
+    );
+  }
+
+  return (
+    <span className={commonClassName} style={commonStyle}>
+      {inner}
+    </span>
   );
 }

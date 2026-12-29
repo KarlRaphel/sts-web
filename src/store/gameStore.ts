@@ -18,7 +18,7 @@ import {
   saveSettings,
   type StoredSettings,
 } from '../engine/saveCodec.ts';
-import type { RunSavePayload, StsGameState } from '../engine/types.ts';
+import type { HandCardView, RunSavePayload, StsGameState } from '../engine/types.ts';
 import {
   createStsEngineFromFactory,
   type StsEngine,
@@ -46,7 +46,7 @@ export interface InspectInfo {
 export interface CardPlayVfx {
   id: number;
   cardName: string;
-  kind: 'attack' | 'block' | 'power' | 'skill';
+  kind: 'attack' | 'attack-aoe' | 'block' | 'power' | 'poison' | 'skill';
   accent: string;
   target: 'player' | 'aoe' | number;
 }
@@ -97,7 +97,8 @@ interface GameStoreState {
   choreo: TurnChoreography;
   cardPlayVfx: CardPlayVfx | null;
   monsterHitSlots: number[];
-  handDealGen: number;
+  /** Increments ONLY when entering/resetting a battle (never on card plays or skipChoreography) */
+  battleEpoch: number;
 
   // Feedback & overlays
   popups: FloatPopup[];
@@ -160,7 +161,11 @@ function resolveTheme(mode: StoredSettings['theme']): 'light' | 'dark' {
 
 function applyTheme(theme: 'light' | 'dark'): void {
   if (typeof document !== 'undefined') {
+    const bg = theme === 'dark' ? '#0c0e14' : '#e8dfd0';
     document.documentElement.dataset.theme = theme;
+    document.documentElement.style.backgroundColor = bg;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', bg);
   }
 }
 
@@ -173,14 +178,24 @@ function generateRandomSeed(): string {
   return out;
 }
 
-const CARD_COLOR_HEX: Record<string, string> = {
-  RED: '#dc3b3e',
-  GREEN: '#24ad69',
-  BLUE: '#2e86de',
-  PURPLE: '#9855ea',
-  COLORLESS: '#dfa343',
-  CURSE: '#785a82',
-};
+function classifyCardPlayVfx(played: HandCardView): { kind: CardPlayVfx['kind']; accent: string } {
+  const e = played.enumName;
+  if (played.type === 'ATTACK') {
+    return played.aoe
+      ? { kind: 'attack-aoe', accent: '#ea580c' }
+      : { kind: 'attack', accent: '#e04843' };
+  }
+  if (played.type === 'POWER') {
+    return { kind: 'power', accent: '#e5a124' };
+  }
+  if (e.includes('POISON') || e.includes('VENOM') || e.includes('CATALYST') || e.includes('FLASK') || e.includes('FUMES') || e.includes('CORPSE')) {
+    return { kind: 'poison', accent: '#22c55e' };
+  }
+  if (played.baseBlock > 0) {
+    return { kind: 'block', accent: '#2e94ea' };
+  }
+  return { kind: 'skill', accent: '#14b8a6' };
+}
 
 const initialSettings = loadSettings();
 const initialResolved = resolveTheme(initialSettings.theme);
@@ -205,7 +220,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   choreo: IDLE_CHOREO,
   cardPlayVfx: null,
   monsterHitSlots: [],
-  handDealGen: 1,
+  battleEpoch: 1,
 
   popups: [],
   logs: [],
@@ -251,7 +266,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const save = engineInstance.exportSave();
     saveAutosave(save);
     sfx.play('power');
-    set({
+    set((cur) => ({
       view: 'run',
       state: next,
       hasAutosave: true,
@@ -263,12 +278,12 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       choreo: IDLE_CHOREO,
       cardPlayVfx: null,
       monsterHitSlots: [],
-      handDealGen: get().handDealGen + 1,
+      battleEpoch: cur.battleEpoch + 1,
       popups: [],
       logs: [{ id: 1, floor: 0, text: `新征程开始 · 种子 ${next.seedString} · 进阶 A${ascension}`, tone: 'info' }],
       activeModal: null,
       inspectInfo: null,
-    });
+    }));
   },
 
   resumeAutosave: () => {
@@ -282,7 +297,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       return false;
     }
     const battleStart = findBattleStartStep(saved);
-    set({
+    set((cur) => ({
       view: 'run',
       state: res.state,
       hasAutosave: true,
@@ -294,12 +309,12 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       choreo: IDLE_CHOREO,
       cardPlayVfx: null,
       monsterHitSlots: [],
-      handDealGen: get().handDealGen + 1,
+      battleEpoch: cur.battleEpoch + 1,
       popups: [],
       logs: [{ id: Date.now(), floor: res.state.floor, text: `已恢复存档（第 ${res.state.floor} 层 · 种子 ${res.state.seedString}）`, tone: 'info' }],
       activeModal: null,
       inspectInfo: null,
-    });
+    }));
     return true;
   },
 
@@ -343,10 +358,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   skipChoreography: () => {
     if (get().choreo.phase === 'idle') return;
     clearChoreoTimers();
-    set((cur) => ({
-      choreo: IDLE_CHOREO,
-      handDealGen: cur.handDealGen + 1,
-    }));
+    // Never bump battleEpoch here — BattleScreen tracks seen card IDs per turn so cards deal exactly ONCE
+    set({ choreo: IDLE_CHOREO });
   },
 
   stepAction: (actionId) => {
@@ -379,14 +392,13 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       nextBattleStart = null;
     }
 
-    // Check if this was END TURN (action 80) inside a battle -> run choreographed Enemy Turn!
+    // Choreographed Enemy Turn when pressing End Turn (action 80) in combat
     const isEndTurn = Boolean(prev?.inBattle && prev.battle && actionId === 80 && typeof window !== 'undefined');
     if (isEndTurn && prev && prev.battle) {
       sfx.play('endTurn');
       const livingEnemies = prev.battle.monsters.filter((m) => !m.gone);
-      const speedMul = get().settings.fastMode ? 0.55 : 1;
+      const speedMul = get().settings.fastMode ? 0.58 : 1;
 
-      // Build detailed enemy turn log entries so combat log also records every enemy move!
       const enemyTurnLogs: RunLogEntry[] = [];
       let simHp = prev.battle.player.hp;
       let simBlk = prev.battle.player.block;
@@ -431,7 +443,6 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         }
       }
 
-      // Immediately commit authoritative state + start Phase 1 (discarding hand)
       set((cur) => ({
         state: next,
         hasAutosave: true,
@@ -457,9 +468,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       }));
 
       clearChoreoTimers();
-      let cursor = Math.round(240 * speedMul);
+      let cursor = Math.round(230 * speedMul);
 
-      // Step through each living enemy action
       for (const beat of stepsPlan) {
         scheduleChoreo(() => {
           const popupList: FloatPopup[] = [];
@@ -498,22 +508,21 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
             }, Math.round(680 * speedMul));
           }
         }, cursor);
-        cursor += Math.round(650 * speedMul);
+        cursor += Math.round(620 * speedMul);
       }
 
-      // Transition to Player Turn Start (or end-of-battle)
+      // Transition smoothly to Player Turn Start (hand deals ONCE via turn change!)
       scheduleChoreo(() => {
         if (next.inBattle && !next.done && next.battle) {
           sfx.play('draw');
-          set((cur) => ({
-            handDealGen: cur.handDealGen + 1,
+          set({
             choreo: {
               ...IDLE_CHOREO,
               phase: 'player_start',
-              bannerText: `你的回合 · 第 ${next.battle!.turn + 1} 回合`,
+              bannerText: `你的回合 · 第 ${next.battle.turn + 1} 回合`,
               bannerTone: 'player',
             },
-          }));
+          });
           scheduleChoreo(() => {
             set({ choreo: IDLE_CHOREO });
           }, Math.round(520 * speedMul));
@@ -530,7 +539,6 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     // Normal step (card play, potion, map node, rewards, event, etc.)
     for (const s of diff.sfx.slice(0, 2)) sfx.play(s);
 
-    // Build Card Play VFX & monster hit shake when playing a card in combat
     let playVfx: CardPlayVfx | null = null;
     let hitSlots: number[] = [];
     if (prev?.inBattle && prev.battle && actionId >= 0 && actionId < 50) {
@@ -538,21 +546,14 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       const t = actionId % 5;
       const played = prev.battle.hand[h];
       if (played) {
-        const kind: CardPlayVfx['kind'] =
-          played.type === 'ATTACK'
-            ? 'attack'
-            : played.type === 'POWER'
-              ? 'power'
-              : played.baseBlock > 0
-                ? 'block'
-                : 'skill';
+        const { kind, accent } = classifyCardPlayVfx(played);
         const target: CardPlayVfx['target'] =
           played.type === 'ATTACK' ? (played.aoe ? 'aoe' : t) : 'player';
         playVfx = {
           id: vfxSeq++,
           cardName: getCardZh(played.enumName, played.upgraded).name,
           kind,
-          accent: CARD_COLOR_HEX[played.color] ?? '#dfa343',
+          accent,
           target,
         };
       }
@@ -577,7 +578,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       battleStartStep: nextBattleStart,
       cardPlayVfx: playVfx,
       monsterHitSlots: hitSlots,
-      handDealGen: enteredNewBattle ? cur.handDealGen + 1 : cur.handDealGen,
+      battleEpoch: enteredNewBattle ? cur.battleEpoch + 1 : cur.battleEpoch,
       popups: [...cur.popups.slice(-8), ...diff.popups],
       logs: [...cur.logs, ...diff.logs].slice(-80),
       inspectInfo: null,
@@ -591,7 +592,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
             cardPlayVfx: cur.cardPlayVfx?.id === vfxId ? null : cur.cardPlayVfx,
             monsterHitSlots: [],
           }));
-        }, 360);
+        }, 380);
       }
       if (popupIds.size > 0) {
         const duration = get().settings.fastMode ? 550 : 950;
@@ -666,7 +667,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       choreo: IDLE_CHOREO,
       cardPlayVfx: null,
       monsterHitSlots: [],
-      handDealGen: cur.handDealGen + 1,
+      battleEpoch: cur.battleEpoch + 1,
       popups: [],
       logs: [...cur.logs, { id: Date.now(), floor: res.state.floor, text: '已重新开始本场战斗', tone: 'info' as const }].slice(-80),
     }));
@@ -697,7 +698,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     }
     saveAutosave(parsed);
     const battleStart = res.state.inBattle ? findBattleStartStep(parsed) : null;
-    set({
+    set((cur) => ({
       view: 'run',
       state: res.state,
       hasAutosave: true,
@@ -709,11 +710,11 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       choreo: IDLE_CHOREO,
       cardPlayVfx: null,
       monsterHitSlots: [],
-      handDealGen: get().handDealGen + 1,
+      battleEpoch: cur.battleEpoch + 1,
       popups: [],
       logs: [{ id: Date.now(), floor: res.state.floor, text: `已导入存档（第 ${res.state.floor} 层 · 种子 ${res.state.seedString}）`, tone: 'reward' }],
       activeModal: null,
-    });
+    }));
     get().showToast('存档导入成功');
     return true;
   },

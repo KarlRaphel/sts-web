@@ -1,4 +1,4 @@
-import { motion } from 'motion/react';
+import { useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react';
 import {
   extractKeywordsFromText,
   formatCardDescPlain,
@@ -9,25 +9,8 @@ import {
 } from '../../data/zh/index.ts';
 import type { CardView, HandCardView } from '../../engine/types.ts';
 import { useGameStore } from '../../store/gameStore.ts';
+import { getCardVisualTheme, RARITY_META } from '../theme/cardTheme.ts';
 import { CardEmblem } from './CardEmblem.tsx';
-
-const COLOR_ACCENT: Record<string, string> = {
-  RED: '#dc3b3e',
-  GREEN: '#24ad69',
-  BLUE: '#2e86de',
-  PURPLE: '#9855ea',
-  COLORLESS: '#8e8a81',
-  CURSE: '#785a82',
-};
-
-const RARITY_COLOR: Record<string, string> = {
-  BASIC: '#9e978b',
-  COMMON: '#b9b2a5',
-  UNCOMMON: '#38bdf8',
-  RARE: '#eab308',
-  SPECIAL: '#c084fc',
-  CURSE: '#be123c',
-};
 
 export interface CardTileProps {
   card: CardView | HandCardView;
@@ -40,10 +23,18 @@ export interface CardTileProps {
   fanRotate?: number;
   fanOffsetY?: number;
   dealDelay?: number;
+  animateDeal?: boolean;
   discarding?: boolean;
   onClick?: () => void;
   onHoverChange?: (hovered: boolean) => void;
 }
+
+type CardCssVars = CSSProperties & {
+  '--card-y'?: string;
+  '--card-rot'?: string;
+  '--card-scale'?: number;
+  '--deal-delay'?: string;
+};
 
 export function CardTile({
   card,
@@ -56,15 +47,22 @@ export function CardTile({
   fanRotate = 0,
   fanOffsetY = 0,
   dealDelay = 0,
+  animateDeal = false,
   discarding = false,
   onClick,
   onHoverChange,
 }: CardTileProps) {
   const setInspectInfo = useGameStore((s) => s.setInspectInfo);
+  // One-shot deal-in gate: only fires once on initial mount when animateDeal=true,
+  // then clears immediately on animationEnd so the card can NEVER replay deal-in twice.
+  const [dealAnimActive, setDealAnimActive] = useState<boolean>(animateDeal);
   const zh = getCardZh(card.enumName, card.upgraded);
   const segments = formatCardDescSegments(card, targetSlot);
-  const accent = COLOR_ACCENT[card.color] ?? '#8e8a81';
-  const rarityColor = RARITY_COLOR[card.rarity] ?? '#9e978b';
+  const theme = getCardVisualTheme(card);
+  const rarityMeta = RARITY_META[card.rarity] ?? {
+    color: '#9e978b',
+    label: getCardRarityZh(card.rarity),
+  };
 
   const isHand = 'costForTurn' in card;
   const displayCost = isHand ? card.costForTurn : card.cost;
@@ -82,116 +80,115 @@ export function CardTile({
   if (card.ethereal) flags.push('虚无');
   if (card.exhaust) flags.push('消耗');
 
-  const handBoxStyle =
+  const sizeStyle: CSSProperties =
     size === 'hand'
       ? {
-          width: 'clamp(96px, calc(12.6 * var(--u)), 176px)',
-          height: 'clamp(134px, calc(18.8 * var(--u)), 256px)',
+          width: 'var(--hand-card-w)',
+          height: 'var(--hand-card-h)',
         }
-      : undefined;
-
-  const sizeClass =
-    size === 'hand'
-      ? 'shrink-0'
       : size === 'compact'
-        ? 'w-full min-h-[calc(11.4*var(--u))]'
-        : 'w-full min-h-[calc(16.2*var(--u))]';
+        ? {
+            width: '100%',
+            height: 'clamp(146px, calc(15.6 * var(--u)), 186px)',
+          }
+        : {
+            width: '100%',
+            height: 'clamp(174px, calc(19.2 * var(--u)), 234px)',
+          };
 
-  const openInspect = (e: React.MouseEvent) => {
+  const artHeight =
+    size === 'hand'
+      ? 'var(--hand-art-h)'
+      : size === 'compact'
+        ? 'clamp(28px, calc(3.2 * var(--u)), 40px)'
+        : 'clamp(36px, calc(4.4 * var(--u)), 54px)';
+
+  const openInspect = (e: MouseEvent | KeyboardEvent) => {
     e.stopPropagation();
     const plain = formatCardDescPlain(card, targetSlot);
     const kws = extractKeywordsFromText(`${plain} ${flags.join(' ')}`);
     setInspectInfo({
       title: zh.name,
-      subtitle: `${getCardTypeZh(card.type)} · ${getCardRarityZh(card.rarity)} · 耗能 ${costStr}`,
+      subtitle: `${getCardTypeZh(card.type)} · ${rarityMeta.label} · 耗能 ${costStr}`,
       body: plain || '无特殊效果。',
       keywords: kws,
     });
   };
 
-  // Determine entrance / exit / resting transform for hand cards
-  const initialAnim =
-    size === 'hand'
-      ? { x: -120, y: 42, scale: 0.78, opacity: 0, rotate: -10 }
-      : { opacity: 0, scale: 0.96, y: 6 };
+  const cardStyle: CardCssVars = {
+    ...sizeStyle,
+    '--card-y': `${selected ? -14 : picked ? -6 : fanOffsetY}px`,
+    '--card-rot': `${selected ? 0 : fanRotate}deg`,
+    '--card-scale': selected ? 1.06 : 1,
+    '--deal-delay': `${Math.round(dealDelay * 1000)}ms`,
+    padding: 'clamp(4px, calc(0.45 * var(--u)), 7px)',
+    gap: 'clamp(3px, calc(0.32 * var(--u)), 5px)',
+    background: selected ? 'var(--card-bg-hover)' : 'var(--card-bg)',
+    border: selected
+      ? '2px solid var(--accent-bright)'
+      : picked
+        ? '2px solid var(--buff)'
+        : `1.5px solid ${theme.border}`,
+    boxShadow: selected ? 'var(--shadow-card-lifted)' : 'var(--shadow-card)',
+    opacity: disabled ? 0.56 : 1,
+    zIndex: selected ? 20 : 1,
+    transformOrigin: 'center bottom',
+  };
 
-  const targetAnim = discarding
-    ? { x: 160, y: 48, scale: 0.7, opacity: 0, rotate: 14 }
-    : {
-        x: 0,
-        y: selected ? -14 : picked ? -6 : fanOffsetY,
-        scale: selected ? 1.06 : 1,
-        opacity: disabled ? 0.56 : 1,
-        rotate: selected ? 0 : fanRotate,
-      };
+  const animClass = discarding ? 'card-discarding' : dealAnimActive ? 'card-deal-in' : '';
 
   return (
-    <motion.button
+    <button
       type="button"
-      layout={size !== 'hand'}
+      data-selected={selected ? 'true' : undefined}
       disabled={disabled && !onClick}
       onClick={onClick}
+      onAnimationEnd={() => {
+        if (dealAnimActive) setDealAnimActive(false);
+      }}
       onMouseEnter={() => onHoverChange?.(true)}
       onMouseLeave={() => onHoverChange?.(false)}
-      initial={initialAnim}
-      animate={targetAnim}
-      exit={
-        size === 'hand'
-          ? { y: -36, scale: 0.86, opacity: 0, transition: { duration: 0.16, ease: [0.23, 1, 0.32, 1] } }
-          : { opacity: 0, scale: 0.95, transition: { duration: 0.14 } }
-      }
-      transition={{
-        type: 'spring',
-        stiffness: discarding ? 280 : 380,
-        damping: discarding ? 26 : 28,
-        delay: discarding ? 0 : dealDelay,
-      }}
-      className={`pressable group relative flex flex-col justify-between rounded-[calc(0.95*var(--u))] text-left cursor-pointer ${sizeClass}`}
-      style={{
-        ...handBoxStyle,
-        padding: 'calc(0.55 * var(--u))',
-        background: selected ? 'var(--card-bg-hover)' : 'var(--card-bg)',
-        border: selected
-          ? '2px solid var(--accent-bright)'
-          : picked
-            ? '2px solid var(--buff)'
-            : `1px solid color-mix(in srgb, ${accent} 42%, var(--glass-border))`,
-        boxShadow: selected ? 'var(--shadow-card-lifted)' : 'var(--shadow-card)',
-        zIndex: selected ? 20 : 1,
-        transformOrigin: 'center bottom',
-      }}
+      className={`sts-card card-surface-grain group relative flex flex-col rounded-[clamp(9px,calc(0.95*var(--u)),14px)] text-left cursor-pointer ${
+        size === 'hand' ? 'shrink-0' : ''
+      } ${animClass}`}
+      style={cardStyle}
     >
       {/* Inner metallic hairline bezel */}
       <div
-        className="pointer-events-none absolute inset-[2px] rounded-[calc(0.8*var(--u))]"
-        style={{ border: '1px solid rgba(255, 248, 232, 0.07)' }}
+        className="pointer-events-none absolute inset-[2px] rounded-[clamp(7px,calc(0.78*var(--u)),12px)]"
+        style={{ border: '1px solid rgba(255, 248, 232, 0.08)' }}
       />
 
-      {/* Overlapping Energy Medallion (Top-Left) */}
+      {/* Overlapping Sculpted Energy Medallion (Top-Left) */}
       <span
-        className="tabular-nums absolute -top-[calc(0.42*var(--u))] -left-[calc(0.38*var(--u))] z-10 inline-flex items-center justify-center rounded-full font-mono font-extrabold leading-none shadow-md"
+        className="tabular-nums absolute -top-[5px] -left-[5px] z-10 inline-flex items-center justify-center rounded-full font-mono font-extrabold leading-none"
         style={{
-          width: 'calc(2.35 * var(--u))',
-          height: 'calc(2.35 * var(--u))',
-          fontSize: 'calc(1.18 * var(--u))',
-          background: `radial-gradient(circle at 32% 28%, ${accent}, #18171c 90%)`,
-          border: '1.5px solid rgba(255, 246, 224, 0.55)',
+          width: 'clamp(24px, calc(2.7 * var(--u)), 32px)',
+          height: 'clamp(24px, calc(2.7 * var(--u)), 32px)',
+          fontSize: 'clamp(12px, calc(1.32 * var(--u)), 16px)',
+          background: `radial-gradient(circle at 32% 26%, color-mix(in srgb, ${theme.accent} 92%, #ffffff 18%), color-mix(in srgb, ${theme.accent} 44%, #121318 62%) 88%)`,
+          border: '1.5px solid rgba(255, 246, 224, 0.65)',
           color: costColor,
-          boxShadow: `0 3px 8px rgba(0,0,0,0.45), inset 0 1px 1px rgba(255,255,255,0.4)`,
+          boxShadow: '0 3px 8px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.45)',
         }}
       >
         {costStr}
       </span>
 
-      {/* Top Ribbon: Card Name + ? Inspector */}
+      {/* ZONE 1: Rigid Header Band (Card Name + ? Inspect) */}
       <div
-        className="flex items-center justify-between gap-[calc(0.25*var(--u))] pl-[calc(1.95*var(--u))] pr-[calc(0.15*var(--u))]"
-        style={{ minHeight: 'calc(1.9 * var(--u))' }}
+        className="relative flex shrink-0 items-center justify-between gap-0.5 rounded-[clamp(5px,calc(0.55*var(--u)),8px)] pr-0.5"
+        style={{
+          height: 'clamp(24px, calc(2.4 * var(--u)), 30px)',
+          paddingLeft: 'clamp(19px, calc(2.3 * var(--u)), 28px)',
+          background: theme.headerBg,
+          borderBottom: `1px solid color-mix(in srgb, ${theme.accent} 28%, transparent)`,
+        }}
       >
         <span
-          className="font-bold leading-tight truncate"
+          className="font-bold leading-none truncate"
           style={{
-            fontSize: size === 'compact' ? 'calc(1.0 * var(--u))' : 'calc(1.1 * var(--u))',
+            fontSize: 'var(--text-card-title)',
             color: card.upgraded ? 'var(--buff)' : 'var(--ink)',
           }}
           title={zh.name}
@@ -205,61 +202,54 @@ export function CardTile({
           aria-label={`查看${zh.name}详情`}
           onClick={openInspect}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') openInspect(e as unknown as React.MouseEvent);
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              openInspect(e);
+            }
           }}
-          className="inline-flex items-center justify-center rounded-full font-mono shrink-0 opacity-60 hover:opacity-100"
+          className="inline-flex min-w-[17px] min-h-[17px] w-[17px] h-[17px] items-center justify-center rounded-full font-mono font-bold shrink-0 opacity-65 hover:opacity-100"
           style={{
-            width: 'calc(1.5 * var(--u))',
-            height: 'calc(1.5 * var(--u))',
-            fontSize: 'calc(0.8 * var(--u))',
+            fontSize: '10.5px',
             background: 'var(--card-well)',
             color: 'var(--ink-soft)',
+            border: '1px solid var(--glass-border)',
           }}
         >
           ?
         </span>
       </div>
 
-      {/* Recessed Geometric Artwork Frame */}
+      {/* ZONE 2: Pure Recessed Emblem Art Frame (unobstructed showcase) */}
       <div
-        className="relative mt-[calc(0.35*var(--u))] flex items-center justify-center rounded-[calc(0.55*var(--u))] overflow-hidden shrink-0"
+        className="relative flex shrink-0 items-center justify-center rounded-[clamp(5px,calc(0.55*var(--u)),8px)] overflow-hidden"
         style={{
-          height: size === 'compact' ? 'calc(2.8 * var(--u))' : 'calc(4.3 * var(--u))',
-          background: `radial-gradient(circle at 50% 45%, color-mix(in srgb, ${accent} 24%, transparent), var(--card-well) 82%)`,
-          border: `1px solid color-mix(in srgb, ${accent} 28%, var(--glass-border))`,
+          height: artHeight,
+          background: theme.artBg,
+          border: `1px solid color-mix(in srgb, ${theme.accent} 32%, var(--glass-border))`,
+          boxShadow: 'inset 0 1px 4px rgba(0, 0, 0, 0.25)',
         }}
       >
-        <div style={{ width: 'calc(4.8 * var(--u))', height: 'calc(3.2 * var(--u))' }}>
-          <CardEmblem card={card} accent={accent} />
-        </div>
-
-        {/* Type + Rarity Capsule anchored cleanly at bottom-center of art window */}
-        <span
-          className="absolute bottom-[calc(0.2*var(--u))] inline-flex items-center gap-[calc(0.25*var(--u))] rounded-full px-[calc(0.5*var(--u))] py-[1px] font-semibold leading-none"
+        <div
+          className="flex items-center justify-center"
           style={{
-            fontSize: 'calc(0.74 * var(--u))',
-            background: 'var(--glass-bg-strong)',
-            border: `1px solid color-mix(in srgb, ${rarityColor} 55%, var(--glass-border))`,
-            color: 'var(--ink-soft)',
+            height: '86%',
+            aspectRatio: '16 / 10',
           }}
         >
-          <span
-            className="inline-block rounded-full"
-            style={{ width: 'calc(0.4 * var(--u))', height: 'calc(0.4 * var(--u))', background: rarityColor }}
-          />
-          {getCardTypeZh(card.type)}
-        </span>
+          <CardEmblem card={card} accent={theme.accent} />
+        </div>
       </div>
 
-      {/* Lower Rule Text Well */}
+      {/* ZONE 3: Flexible Rule Text Well */}
       <div
-        className="mt-[calc(0.4*var(--u))] flex flex-1 flex-col items-center justify-center rounded-[calc(0.55*var(--u))] px-[calc(0.45*var(--u))] py-[calc(0.35*var(--u))] text-center overflow-hidden"
+        className="flex flex-1 min-h-0 items-center justify-center rounded-[clamp(5px,calc(0.55*var(--u)),8px)] px-1.5 py-1 text-center overflow-hidden"
         style={{ background: 'var(--card-well)' }}
       >
         <div
-          className="leading-[1.35] w-full"
+          className="w-full"
           style={{
-            fontSize: size === 'compact' ? 'calc(0.84 * var(--u))' : 'calc(0.9 * var(--u))',
+            fontSize: size === 'compact' ? 'var(--text-micro)' : 'var(--text-caption)',
+            lineHeight: 1.35,
             color: 'var(--ink)',
             display: '-webkit-box',
             WebkitLineClamp: size === 'compact' ? 3 : 4,
@@ -285,43 +275,82 @@ export function CardTile({
         </div>
       </div>
 
-      {/* Footer Strip: Keywords / Price / Picked */}
-      {(flags.length > 0 || price !== undefined || picked) && (
-        <div className="mt-[calc(0.35*var(--u))] flex items-center justify-between gap-[calc(0.25*var(--u))]">
-          <div className="flex flex-wrap gap-[calc(0.22*var(--u))]">
-            {flags.slice(0, 2).map((f) => (
-              <span
-                key={f}
-                className="rounded-[calc(0.3*var(--u))] px-[calc(0.38*var(--u))] py-[1px] font-semibold leading-tight"
-                style={{
-                  fontSize: 'calc(0.72 * var(--u))',
-                  background: 'color-mix(in srgb, var(--accent) 16%, transparent)',
-                  border: '1px solid color-mix(in srgb, var(--accent) 35%, transparent)',
-                  color: 'var(--accent-bright)',
-                }}
-              >
-                {f}
-              </span>
-            ))}
-          </div>
-          {price !== undefined && (
+      {/* ZONE 4: Fixed Bottom Metadata Rail (Type+Rarity Capsule on Left, Traits/Price/Picked/Class on Right) */}
+      <div
+        className="flex shrink-0 items-center justify-between gap-1 px-0.5 pt-0.5"
+        style={{
+          height: 'clamp(22px, calc(2.25 * var(--u)), 26px)',
+          borderTop: '1px solid var(--glass-border)',
+        }}
+      >
+        {/* Left: Functional Type + Rarity Capsule (consistent anchor on every card) */}
+        <span
+          className="inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-[1.5px] font-semibold leading-none"
+          style={{
+            fontSize: 'var(--text-micro)',
+            background: 'var(--glass-bg-strong)',
+            border: `1px solid color-mix(in srgb, ${rarityMeta.color} 55%, var(--glass-border))`,
+            color: 'var(--ink-soft)',
+          }}
+          title={`${theme.kindLabel} · ${rarityMeta.label}`}
+        >
+          <span
+            className="inline-block rounded-full shrink-0"
+            style={{ width: '5px', height: '5px', background: rarityMeta.color }}
+          />
+          {theme.kindLabel}
+        </span>
+
+        {/* Right: Shop price OR Picked badge OR Trait tags OR Hero class indicator */}
+        <div className="flex items-center justify-end gap-1 min-w-0 overflow-hidden">
+          {price !== undefined ? (
             <span
-              className="tabular-nums font-mono font-bold"
-              style={{ fontSize: 'calc(0.96 * var(--u))', color: 'var(--gold)' }}
+              className="tabular-nums font-mono font-bold leading-none"
+              style={{ fontSize: 'var(--text-caption)', color: 'var(--gold)' }}
             >
               {price}G
             </span>
-          )}
-          {picked && (
+          ) : picked ? (
             <span
-              className="rounded-full px-[calc(0.48*var(--u))] py-[1px] font-bold text-white"
-              style={{ fontSize: 'calc(0.74 * var(--u))', background: 'var(--buff)' }}
+              className="rounded-full px-1.5 py-[1px] font-bold leading-none text-white"
+              style={{ fontSize: 'var(--text-micro)', background: 'var(--buff)' }}
             >
               已选
             </span>
+          ) : flags.length > 0 ? (
+            <>
+              {flags.slice(0, 2).map((flag) => (
+                <span
+                  key={flag}
+                  className="rounded px-1 py-[1px] font-semibold leading-none whitespace-nowrap"
+                  style={{
+                    fontSize: 'var(--text-micro)',
+                    background: theme.accentSoft,
+                    border: `1px solid color-mix(in srgb, ${theme.accent} 42%, transparent)`,
+                    color: 'var(--ink)',
+                  }}
+                >
+                  {flag}
+                </span>
+              ))}
+              {flags.length > 2 && (
+                <span
+                  className="tabular-nums font-mono font-semibold leading-none"
+                  style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-soft)' }}
+                >
+                  +{flags.length - 2}
+                </span>
+              )}
+            </>
+          ) : (
+            <span
+              className="inline-block rounded-full shrink-0 opacity-85"
+              style={{ width: '6px', height: '6px', background: theme.classDot }}
+              title={`${theme.className} · ${rarityMeta.label}`}
+            />
           )}
         </div>
-      )}
-    </motion.button>
+      </div>
+    </button>
   );
 }

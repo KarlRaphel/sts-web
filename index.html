@@ -5,11 +5,39 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="极简杀戮尖塔" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="theme-color" content="#0f1419" />
+    <meta name="theme-color" content="#0c0e14" />
     <link rel="apple-touch-icon" href="/sts/apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="/sts/favicon.svg" />
     <title>极简杀戮尖塔</title>
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('sts-pwa:settings:v1');
+          var mode = raw ? JSON.parse(raw).theme : 'system';
+          var resolved =
+            mode === 'light' || mode === 'dark'
+              ? mode
+              : window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
+                ? 'light'
+                : 'dark';
+          var bg = resolved === 'dark' ? '#0c0e14' : '#e8dfd0';
+          document.documentElement.setAttribute('data-theme', resolved);
+          document.documentElement.style.backgroundColor = bg;
+          if (
+            window.navigator.standalone === true ||
+            (window.matchMedia &&
+              (window.matchMedia('(display-mode: standalone)').matches ||
+                window.matchMedia('(display-mode: fullscreen)').matches))
+          ) {
+            document.documentElement.setAttribute('data-standalone', '1');
+          }
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', bg);
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
