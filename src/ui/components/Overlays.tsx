@@ -1,9 +1,19 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ZH_KEYWORDS } from '../../data/zh/index.ts';
-import type { CardView } from '../../engine/types.ts';
+import {
+  getCharacterMeta,
+  getOrbZh,
+  getPlayerStatusZh,
+  getRelicZh,
+  getStanceZh,
+  ZH_KEYWORDS,
+} from '../../data/zh/index.ts';
+import type { CardView, StsGameState } from '../../engine/types.ts';
 import { useGameStore } from '../../store/gameStore.ts';
 import { CardTile } from './CardTile.tsx';
+import { HeroArt } from './EntityArt.tsx';
+import { BoltIcon, CoinIcon, HeartIcon, OrbGlyph, ShieldIcon } from './Icons.tsx';
+import { StatusBadge } from './StatusBadge.tsx';
 import { MapView } from '../screens/MapScreen.tsx';
 
 const MODAL_EASE = [0.23, 1, 0.32, 1] as const;
@@ -59,6 +69,13 @@ export function Overlays() {
     <>
       {/* Layer 4 (z-50): Main Modal Overlays */}
       <AnimatePresence>
+        {activeModal === 'hero' && state && (
+          <HeroInfoModal
+            state={state}
+            onClose={closeModal}
+            onOpenDeck={() => setActiveModal('deck')}
+          />
+        )}
         {activeModal === 'deck' && state && renderPile('当前牌组', '整局持有的全部卡牌（已按顺序排列）', state.deck)}
         {activeModal === 'draw' && state?.battle && renderPile('抽牌堆', '已按牌名排序显示（不泄露真实抽牌顺序）', state.battle.drawPile)}
         {activeModal === 'discard' && state?.battle && renderPile('弃牌堆', '本场战斗中已打出的卡牌', state.battle.discardPile)}
@@ -578,5 +595,255 @@ function ModalFrame({
         <div className="scroll-y flex-1 pr-1">{children}</div>
       </motion.div>
     </motion.div>
+  );
+}
+
+function HeroInfoModal({
+  state,
+  onClose,
+  onOpenDeck,
+}: {
+  state: StsGameState;
+  onClose: () => void;
+  onOpenDeck: () => void;
+}) {
+  const charMeta = getCharacterMeta(state.character);
+  const battle = state.inBattle ? state.battle : null;
+  const player = battle?.player ?? null;
+
+  const attackCount = state.deck.filter((c) => c.type === 'ATTACK').length;
+  const skillCount = state.deck.filter((c) => c.type === 'SKILL').length;
+  const powerCount = state.deck.filter((c) => c.type === 'POWER').length;
+  const otherCount = state.deck.length - attackCount - skillCount - powerCount;
+  const upgradedCount = state.deck.filter((c) => c.upgraded).length;
+
+  return (
+    <ModalFrame
+      title={`${charMeta.name} · 英雄档案`}
+      subtitle={`${charMeta.subtitle} · 第 ${state.act} 幕第 ${state.floor} 层 · 进阶 A${state.ascension} · 种子 ${state.seedString}`}
+      onClose={onClose}
+    >
+      <div className="space-y-4">
+        {/* Identity & Core Stats Banner */}
+        <div
+          className="rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3"
+          style={{
+            background: 'var(--card-well)',
+            border: `1.5px solid color-mix(in srgb, ${charMeta.accent} 45%, var(--glass-border))`,
+          }}
+        >
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <div
+              className="flex items-center justify-center rounded-xl shrink-0"
+              style={{
+                width: '56px',
+                height: '56px',
+                background: `radial-gradient(circle at 50% 42%, color-mix(in srgb, ${charMeta.accent} 30%, transparent), var(--glass-bg-strong) 82%)`,
+                border: `1.5px solid ${charMeta.accent}`,
+              }}
+            >
+              <HeroArt character={state.character} className="w-[82%] h-[82%]" />
+            </div>
+            <div className="min-w-0">
+              <div className="font-serif font-bold" style={{ fontSize: 'var(--text-heading)', color: 'var(--ink)' }}>
+                {charMeta.name}
+              </div>
+              <p className="mt-0.5 leading-relaxed" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
+                {charMeta.desc}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <span
+              className="tabular-nums inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-mono font-bold"
+              style={{ fontSize: 'var(--text-body)', background: 'var(--hp-soft)', color: 'var(--hp)' }}
+            >
+              <HeartIcon style={{ width: '15px', height: '15px' }} />
+              {state.hp}/{state.maxHp}
+            </span>
+            {player && (
+              <>
+                <span
+                  className="tabular-nums inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-mono font-bold"
+                  style={{ fontSize: 'var(--text-body)', background: 'var(--block-soft)', color: 'var(--block)' }}
+                >
+                  <ShieldIcon style={{ width: '14px', height: '14px' }} />
+                  格挡 {player.block}
+                </span>
+                <span
+                  className="tabular-nums inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-mono font-bold"
+                  style={{ fontSize: 'var(--text-body)', background: 'rgba(245, 158, 11, 0.16)', color: 'var(--energy)' }}
+                >
+                  <BoltIcon style={{ width: '14px', height: '14px' }} />
+                  能量 {player.energy}
+                </span>
+              </>
+            )}
+            <span
+              className="tabular-nums inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-mono font-bold"
+              style={{ fontSize: 'var(--text-body)', background: 'var(--glass-bg-strong)', color: 'var(--gold)' }}
+            >
+              <CoinIcon style={{ width: '15px', height: '15px' }} />
+              {state.gold}G
+            </span>
+          </div>
+        </div>
+
+        {/* Deck Composition Breakdown */}
+        <div
+          className="rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3"
+          style={{ background: 'var(--glass-bg)', border: '1px solid var(--glass-border)' }}
+        >
+          <div className="space-y-1">
+            <div className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}>
+              牌组构成（共 {state.deck.length} 张 · 已升级 {upgradedCount} 张）
+            </div>
+            <div className="tabular-nums flex flex-wrap items-center gap-3 font-mono" style={{ fontSize: 'var(--text-caption)' }}>
+              <span style={{ color: '#e04843' }}>攻击 {attackCount}</span>
+              <span style={{ color: '#2e94ea' }}>技能 {skillCount}</span>
+              <span style={{ color: '#e5a124' }}>能力 {powerCount}</span>
+              {otherCount > 0 && <span style={{ color: '#a855f7' }}>状态/诅咒 {otherCount}</span>}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenDeck}
+            className="pressable rounded-xl px-3.5 font-bold cursor-pointer"
+            style={{
+              height: 'var(--ctrl-h)',
+              fontSize: 'var(--text-caption)',
+              background: 'var(--accent)',
+              color: 'var(--accent-ink)',
+            }}
+          >
+            查看完整牌组
+          </button>
+        </div>
+
+        {/* Active Combat Statuses, Stance & Orbs */}
+        {player && (
+          <div
+            className="rounded-2xl p-3.5 space-y-2.5"
+            style={{ background: 'var(--glass-bg)', border: '1px solid var(--glass-border)' }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-bold" style={{ fontSize: 'var(--text-body)' }}>
+                当前战斗状态与特殊机制
+              </span>
+              {(state.character === 3 || player.stance !== 'NEUTRAL') && (() => {
+                const st = getStanceZh(player.stance);
+                return (
+                  <span
+                    className="rounded-full px-2.5 py-0.5 font-bold"
+                    style={{ fontSize: 'var(--text-caption)', border: `1px solid ${st.color}`, color: st.color }}
+                  >
+                    当前姿态：{st.name}
+                  </span>
+                );
+              })()}
+            </div>
+
+            {player.orbSlots > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {player.orbs.map((orb, idx) => {
+                  const ozh = getOrbZh(orb.type);
+                  return (
+                    <div
+                      key={idx}
+                      className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1"
+                      style={{ background: 'var(--card-well)', border: '1px solid var(--glass-border)', fontSize: 'var(--text-caption)' }}
+                    >
+                      <OrbGlyph type={orb.type} style={{ width: '14px', height: '14px' }} />
+                      <span className="font-semibold">{ozh.name}</span>
+                      {orb.type !== 'EMPTY' && (
+                        <span className="tabular-nums font-mono" style={{ color: 'var(--ink-soft)' }}>
+                          被动 {orb.passive} / 激发 {orb.evoke}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {player.powers.length === 0 ? (
+              <div style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-muted)' }}>
+                当前无生效中的 Buff 或负面效果。
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {player.powers.map((pw) => {
+                  const z = getPlayerStatusZh(pw.name);
+                  return (
+                    <div
+                      key={pw.id}
+                      className="rounded-xl p-2.5 flex flex-col gap-1"
+                      style={{ background: 'var(--card-well)', border: '1px solid var(--glass-border)' }}
+                    >
+                      <div>
+                        <StatusBadge
+                          rawName={pw.name}
+                          zhName={z.name}
+                          amount={pw.amount}
+                          flagOnly={pw.flagOnly}
+                          kind={z.kind}
+                          compact
+                        />
+                      </div>
+                      <p className="leading-snug" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
+                        {z.desc || pw.name}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Owned Relics List */}
+        <div
+          className="rounded-2xl p-3.5 space-y-2.5"
+          style={{ background: 'var(--glass-bg)', border: '1px solid var(--glass-border)' }}
+        >
+          <div className="font-bold" style={{ fontSize: 'var(--text-body)' }}>
+            已持有遗物（{state.relics.length} 件）
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {state.relics.map((rel, idx) => {
+              const zh = getRelicZh(rel.enumName, rel.name);
+              return (
+                <div
+                  key={`${rel.enumName}-${idx}`}
+                  className="rounded-xl p-2.5 flex flex-col gap-1"
+                  style={{ background: 'var(--card-well)', border: '1px solid var(--glass-border)' }}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--accent-bright)' }}>
+                      {zh.name}
+                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {rel.counter >= 0 && (
+                        <span
+                          className="tabular-nums rounded px-1.5 py-0.5 font-mono font-bold"
+                          style={{ fontSize: 'var(--text-micro)', background: 'var(--accent)', color: 'var(--accent-ink)' }}
+                        >
+                          计数 {rel.counter}
+                        </span>
+                      )}
+                      <span style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}>{rel.tier}</span>
+                    </div>
+                  </div>
+                  <p className="leading-snug" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
+                    {zh.desc || '无额外说明。'}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </ModalFrame>
   );
 }

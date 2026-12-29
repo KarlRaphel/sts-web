@@ -44,7 +44,6 @@ export function BattleScreen() {
   const hoveredMonsterSlot = useGameStore((s) => s.hoveredMonsterSlot);
   const setHoveredMonsterSlot = useGameStore((s) => s.setHoveredMonsterSlot);
   const stepAction = useGameStore((s) => s.stepAction);
-  const restartBattle = useGameStore((s) => s.restartBattle);
   const setActiveModal = useGameStore((s) => s.setActiveModal);
   const setInspectInfo = useGameStore((s) => s.setInspectInfo);
   const popups = useGameStore((s) => s.popups);
@@ -286,9 +285,15 @@ export function BattleScreen() {
       onClick={() => {
         if (isChoreoFrozen) skipChoreography();
       }}
-      className="relative flex flex-1 flex-col justify-between overflow-hidden px-[clamp(8px,1.4cqw,20px)] py-[clamp(4px,0.7cqh,10px)]"
+      className="relative flex flex-1 flex-col justify-between overflow-hidden"
+      style={{
+        paddingTop: 'clamp(4px, 0.7cqh, 10px)',
+        paddingLeft: 'calc(clamp(8px, 1.4cqw, 20px) + var(--safe-left, 0px))',
+        paddingRight: 'calc(clamp(8px, 1.4cqw, 20px) + var(--safe-right, 0px))',
+        paddingBottom: 'var(--safe-bottom-slim, 4px)',
+      }}
     >
-      {/* LAYER 0: Act-Specific Architectural Atmosphere */}
+      {/* LAYER 0: Act-Specific Architectural Atmosphere (100% edge-to-edge, zero safe-area seam!) */}
       <ActBackdrop act={state.act} />
 
       {/* LAYER 3: Targeting Bezier Arrow & Card Cast VFX */}
@@ -375,7 +380,7 @@ export function BattleScreen() {
         )}
       </AnimatePresence>
 
-      {/* LAYER 1A: Fixed-Height Battle Meta Row */}
+      {/* LAYER 1A: Fixed-Height Battle Meta Row (clean & uncluttered; Restart Battle lives in TopBar Menu) */}
       <div
         className="relative z-10 flex items-center justify-between gap-2 shrink-0"
         style={{ height: 'clamp(28px, 3.6cqh, 36px)' }}
@@ -429,25 +434,6 @@ export function BattleScreen() {
             )
           )}
         </div>
-
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            restartBattle();
-          }}
-          className="pressable rounded-lg px-2.5 font-semibold cursor-pointer shrink-0"
-          style={{
-            height: 'var(--ctrl-h)',
-            fontSize: 'var(--text-caption)',
-            background: 'var(--glass-bg)',
-            border: '1px solid var(--glass-border)',
-            color: 'var(--ink-soft)',
-          }}
-          title="回到本场战斗第一回合初始状态"
-        >
-          重开本战
-        </button>
       </div>
 
       {/* LAYER 1B: Main Battlefield Stage — Unified Groundline (NEVER jumps vertically!) */}
@@ -486,18 +472,34 @@ export function BattleScreen() {
               </AnimatePresence>
             </div>
 
-            <motion.div
-              animate={
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (isChoreoFrozen) {
+                  skipChoreography();
+                  return;
+                }
+                setActiveModal('hero');
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setActiveModal('hero');
+                }
+              }}
+              title="点击查看英雄档案、生效状态与遗物"
+              className={`glass-panel card-surface-grain relative rounded-2xl p-[clamp(8px,1.1cqw,16px)] flex flex-col gap-[clamp(5px,0.7cqh,10px)] overflow-hidden cursor-pointer ${playerAuraClass} ${
                 choreo.playerReact === 'hit'
-                  ? { x: [0, -10, 9, -6, 4, 0] }
+                  ? 'hero-hit-highlight'
                   : choreo.playerReact === 'blocked'
-                    ? { scale: [1, 1.025, 1] }
-                    : { x: 0, scale: 1 }
-              }
-              transition={{ duration: 0.3 }}
-              className={`glass-panel card-surface-grain relative rounded-2xl p-[clamp(8px,1.1cqw,16px)] flex flex-col gap-[clamp(5px,0.7cqh,10px)] overflow-hidden ${playerAuraClass}`}
+                    ? 'hero-block-highlight'
+                    : ''
+              }`}
               style={{
                 borderLeft: `4px solid ${charMeta.accent}`,
+                transition: 'box-shadow 180ms ease, border-color 180ms ease',
               }}
             >
               {/* Player Hit / Block / Power Flash */}
@@ -585,8 +587,21 @@ export function BattleScreen() {
                         </button>
                       )}
                     </div>
-                    <div style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}>
-                      {charMeta.subtitle}
+                    <div className="flex items-center gap-1.5">
+                      <span style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}>
+                        {charMeta.subtitle}
+                      </span>
+                      <span
+                        className="rounded px-1 py-0.2 font-semibold"
+                        style={{
+                          fontSize: '9.5px',
+                          background: 'var(--card-well)',
+                          color: 'var(--ink-soft)',
+                          border: '1px solid var(--glass-border)',
+                        }}
+                      >
+                        详情
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -689,7 +704,7 @@ export function BattleScreen() {
                   })}
                 </div>
               )}
-            </motion.div>
+            </div>
           </div>
 
           {/* RIGHT: Monsters Formation (8 cols, species-colored & bottom-aligned) */}
@@ -752,23 +767,43 @@ export function BattleScreen() {
                     </AnimatePresence>
                   </div>
 
-                  {/* Floating Enemy Intent Telegraph Crown */}
+                  {/* Floating Enemy Intent Telegraph Crown (calm active-turn highlight, zero jitter) */}
                   {!m.gone && (
-                    <motion.div
-                      animate={isActiveAttacker ? { scale: 1.1, y: -3 } : { scale: 1, y: 0 }}
-                      transition={{ duration: 0.18 }}
+                    <div
                       className={`mb-1.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-bold shadow ${
                         isAttackIntent ? 'threat-pulse' : ''
                       }`}
                       style={{
                         fontSize: 'var(--text-caption)',
-                        background: isAttackIntent ? 'var(--hp-soft)' : 'var(--glass-bg-strong)',
-                        border: `1.5px solid ${isAttackIntent ? 'var(--hp)' : 'var(--glass-border-strong)'}`,
-                        color: isAttackIntent ? 'var(--hp)' : 'var(--ink)',
+                        background: isActiveAttacker
+                          ? 'var(--hp)'
+                          : isAttackIntent
+                            ? 'var(--hp-soft)'
+                            : 'var(--glass-bg-strong)',
+                        border: `1.5px solid ${
+                          isActiveAttacker || isAttackIntent ? 'var(--hp)' : 'var(--glass-border-strong)'
+                        }`,
+                        color: isActiveAttacker ? '#ffffff' : isAttackIntent ? 'var(--hp)' : 'var(--ink)',
+                        transition: 'background-color 180ms ease, color 180ms ease, border-color 180ms ease',
                       }}
                     >
-                      <span className={isAttackIntent ? 'danger-shimmer inline-flex' : 'inline-flex'}>
-                        <IntentGlyph intent={m.intent} style={{ width: '15px', height: '15px' }} />
+                      {isActiveAttacker && (
+                        <span
+                          className="rounded-full px-1.5 py-0.2 font-extrabold"
+                          style={{ fontSize: 'var(--text-micro)', background: 'rgba(0,0,0,0.24)', color: '#fff' }}
+                        >
+                          行动中
+                        </span>
+                      )}
+                      <span className={isAttackIntent && !isActiveAttacker ? 'danger-shimmer inline-flex' : 'inline-flex'}>
+                        <IntentGlyph
+                          intent={m.intent}
+                          style={{
+                            width: '15px',
+                            height: '15px',
+                            color: isActiveAttacker ? '#ffffff' : undefined,
+                          }}
+                        />
                       </span>
                       <span>{intentZh.label}</span>
                       {m.intentDamage > 0 && (
@@ -777,11 +812,11 @@ export function BattleScreen() {
                           {m.intentHits > 1 ? `×${m.intentHits}` : ''}
                         </span>
                       )}
-                    </motion.div>
+                    </div>
                   )}
 
-                  {/* Monster Pedestal Card — Species-Colored with Bespoke SVG Creature Art */}
-                  <motion.button
+                  {/* Monster Pedestal Card — Rock-Solid Calm Settlement Highlighting (ZERO twitch!) */}
+                  <button
                     ref={(el) => {
                       monsterRefs.current[m.slot] = el;
                     }}
@@ -792,48 +827,64 @@ export function BattleScreen() {
                     }}
                     onMouseEnter={() => setHoveredMonsterSlot(m.slot)}
                     onMouseLeave={() => setHoveredMonsterSlot(null)}
-                    animate={
-                      isActiveAttacker
-                        ? { x: -20, scale: 1.03 }
-                        : isBeingHit
-                          ? { x: [0, 9, -8, 5, -3, 0], scale: 1 }
-                          : { x: 0, scale: isValidTarget ? 1.015 : 1 }
-                    }
-                    transition={{ duration: isBeingHit ? 0.26 : 0.2, ease: [0.23, 1, 0.32, 1] }}
                     className={`pressable glass-panel card-surface-grain relative w-full flex flex-col justify-between rounded-2xl p-[clamp(8px,1cqw,14px)] text-left cursor-pointer overflow-hidden ${
-                      isValidTarget ? 'target-reticle' : isPoisoned ? 'poison-aura' : ''
+                      isActiveAttacker
+                        ? 'enemy-acting'
+                        : isBeingHit
+                          ? 'enemy-hit-highlight'
+                          : isValidTarget
+                            ? 'target-reticle'
+                            : isPoisoned
+                              ? 'poison-aura'
+                              : ''
                     }`}
                     style={{
                       minHeight: 'clamp(112px, 18cqh, 178px)',
-                      opacity: m.gone ? 0.34 : 1,
+                      opacity: m.gone
+                        ? 0.34
+                        : isChoreoFrozen && choreo.activeEnemySlot !== null && !isActiveAttacker
+                          ? 0.62
+                          : 1,
                       background: mTheme.bgTint,
-                      border: isActiveAttacker
+                      border: isActiveAttacker || isBeingHit
                         ? '2px solid var(--hp)'
                         : isValidTarget
                           ? `2px solid ${selectedCardAccent}`
                           : `1.5px solid ${mTheme.border}`,
+                      transition: 'opacity 180ms ease, box-shadow 180ms ease, border-color 180ms ease',
                     }}
                   >
                     {/* Top Species Accent Bar */}
                     <div
                       className="pointer-events-none absolute inset-x-0 top-0 h-[3px]"
-                      style={{ background: mTheme.accent }}
+                      style={{ background: isActiveAttacker ? 'var(--hp)' : mTheme.accent }}
                     />
 
-                    {/* Diagonal Crimson Slash VFX */}
+                    {/* Calm Hit Highlight Flash Overlay (opacity-only, zero box movement) */}
                     <AnimatePresence>
+                      {isBeingHit && (
+                        <motion.div
+                          key={`mhit-${cardPlayVfx?.id ?? m.hp}`}
+                          initial={{ opacity: 0.45 }}
+                          animate={{ opacity: 0 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 0.28 }}
+                          className="pointer-events-none absolute inset-0 z-15"
+                          style={{ background: 'radial-gradient(circle, rgba(229,72,77,0.42), transparent 76%)' }}
+                        />
+                      )}
                       {showSlashVfx && (
                         <motion.svg
                           key={`slash-${cardPlayVfx?.id}`}
                           viewBox="0 0 100 100"
-                          initial={{ opacity: 0.95, scale: 0.85 }}
-                          animate={{ opacity: 0, scale: 1.12 }}
+                          initial={{ opacity: 0.9, scale: 0.92 }}
+                          animate={{ opacity: 0, scale: 1.06 }}
                           exit={{ opacity: 0 }}
-                          transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
+                          transition={{ duration: 0.26, ease: [0.23, 1, 0.32, 1] }}
                           className="pointer-events-none absolute inset-0 z-20 h-full w-full"
                         >
-                          <path d="M14,84 Q52,44 88,12" fill="none" stroke="#fff5f5" strokeWidth="6" strokeLinecap="round" />
-                          <path d="M14,84 Q52,44 88,12" fill="none" stroke={cardPlayVfx?.accent ?? 'var(--hp)'} strokeWidth="12" strokeLinecap="round" opacity="0.45" />
+                          <path d="M14,84 Q52,44 88,12" fill="none" stroke="#fff5f5" strokeWidth="5.5" strokeLinecap="round" />
+                          <path d="M14,84 Q52,44 88,12" fill="none" stroke={cardPlayVfx?.accent ?? 'var(--hp)'} strokeWidth="11" strokeLinecap="round" opacity="0.45" />
                         </motion.svg>
                       )}
                     </AnimatePresence>
@@ -903,7 +954,7 @@ export function BattleScreen() {
                         );
                       })}
                     </div>
-                  </motion.button>
+                  </button>
                 </div>
               );
             })}

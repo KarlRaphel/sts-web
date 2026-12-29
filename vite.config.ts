@@ -15,9 +15,9 @@ export default defineConfig({
         short_name: '杀戮尖塔',
         start_url: '/sts/',
         scope: '/sts/',
-        display: 'fullscreen',
-        background_color: '#0f1419',
-        theme_color: '#0f1419',
+        display: 'standalone',
+        background_color: '#0c0e14',
+        theme_color: '#0c0e14',
         icons: [
           { src: '/sts/pwa-192x192.png', sizes: '192x192', type: 'image/png' },
           { src: '/sts/pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },

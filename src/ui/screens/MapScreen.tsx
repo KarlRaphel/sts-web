@@ -68,7 +68,10 @@ export function MapView({ interactive = true, onAfterSelect }: MapViewProps) {
       className="flex h-full w-full overflow-hidden"
       style={{
         gap: 'clamp(10px, 1.2cqw, 18px)',
-        padding: 'clamp(8px, 1.2cqw, 18px)',
+        paddingTop: 'clamp(8px, 1.2cqh, 16px)',
+        paddingRight: 'calc(clamp(8px, 1.2cqw, 18px) + var(--safe-right, 0px))',
+        paddingBottom: 'calc(clamp(6px, 1cqh, 14px) + var(--safe-bottom-slim, 0px))',
+        paddingLeft: 'calc(clamp(8px, 1.2cqw, 18px) + var(--safe-left, 0px))',
       }}
     >
       {/* Left: Scrollable Visual Spire Map */}

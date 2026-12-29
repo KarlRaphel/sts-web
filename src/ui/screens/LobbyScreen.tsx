@@ -29,7 +29,10 @@ export function LobbyScreen() {
     <div
       className="relative flex h-full w-full flex-col justify-between overflow-hidden"
       style={{
-        padding: 'clamp(10px, 1.8cqw, 28px)',
+        paddingTop: 'calc(clamp(10px, 1.6cqh, 24px) + var(--safe-top, 0px))',
+        paddingRight: 'calc(clamp(12px, 1.8cqw, 28px) + var(--safe-right, 0px))',
+        paddingBottom: 'calc(clamp(8px, 1.2cqh, 20px) + var(--safe-bottom-slim, 0px))',
+        paddingLeft: 'calc(clamp(12px, 1.8cqw, 28px) + var(--safe-left, 0px))',
         gap: 'clamp(8px, 1.4cqh, 18px)',
       }}
     >

@@ -152,7 +152,16 @@ export function NonCombatScreen() {
       <div className="pointer-events-none absolute inset-0 overflow-hidden opacity-50">
         <ActBackdrop act={state.act} />
       </div>
-      <div className="relative z-10 flex flex-1 min-h-0 overflow-hidden">{content}</div>
+      <div
+        className="relative z-10 flex flex-1 min-h-0 overflow-hidden"
+        style={{
+          paddingLeft: 'var(--safe-left, 0px)',
+          paddingRight: 'var(--safe-right, 0px)',
+          paddingBottom: 'var(--safe-bottom-slim, 0px)',
+        }}
+      >
+        {content}
+      </div>
     </div>
   );
 }

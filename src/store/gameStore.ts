@@ -27,6 +27,7 @@ import {
 
 export type ModalKind =
   | null
+  | 'hero'
   | 'deck'
   | 'draw'
   | 'discard'
