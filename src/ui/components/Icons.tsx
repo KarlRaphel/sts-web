@@ -1,4 +1,4 @@
-import type { SVGProps } from 'react';
+import type { CSSProperties, SVGProps } from 'react';
 import type { OrbTypeName } from '../../engine/types.ts';
 
 type IconProps = SVGProps<SVGSVGElement>;
@@ -109,33 +109,41 @@ export function SparkleIcon(props: IconProps) {
   );
 }
 
-export function OrbGlyph({ type, className }: { type: OrbTypeName; className?: string }) {
+export function OrbGlyph({
+  type,
+  className,
+  style,
+}: {
+  type: OrbTypeName;
+  className?: string;
+  style?: CSSProperties;
+}) {
   switch (type) {
     case 'LIGHTNING':
-      return <BoltIcon className={className} style={{ color: '#fbbf24' }} />;
+      return <BoltIcon className={className} style={{ color: '#fbbf24', ...style }} />;
     case 'FROST':
       return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" strokeWidth="2.1" strokeLinecap="round" className={className} aria-hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" strokeWidth="2.1" strokeLinecap="round" className={className} style={style} aria-hidden>
           <path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9" />
         </svg>
       );
     case 'DARK':
       return (
-        <svg viewBox="0 0 24 24" fill="#a855f7" className={className} aria-hidden>
+        <svg viewBox="0 0 24 24" fill="#a855f7" className={className} style={style} aria-hidden>
           <circle cx="12" cy="12" r="8" fillOpacity="0.3" stroke="#c084fc" strokeWidth="2" />
           <circle cx="12" cy="12" r="4" />
         </svg>
       );
     case 'PLASMA':
       return (
-        <svg viewBox="0 0 24 24" fill="#fb923c" className={className} aria-hidden>
+        <svg viewBox="0 0 24 24" fill="#fb923c" className={className} style={style} aria-hidden>
           <circle cx="12" cy="12" r="6" />
           <circle cx="12" cy="12" r="9.5" fill="none" stroke="#fdba74" strokeWidth="1.8" strokeDasharray="3 3" />
         </svg>
       );
     default:
       return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray="3 3" className={className} opacity="0.45" aria-hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray="3 3" className={className} style={style} opacity="0.45" aria-hidden>
           <circle cx="12" cy="12" r="8" />
         </svg>
       );
@@ -178,21 +186,29 @@ export function RoomGlyph({
   }
 }
 
-export function IntentGlyph({ intent, className }: { intent: string; className?: string }) {
+export function IntentGlyph({
+  intent,
+  className,
+  style,
+}: {
+  intent: string;
+  className?: string;
+  style?: CSSProperties;
+}) {
   if (intent.startsWith('ATTACK')) {
-    return <SwordIcon className={className} style={{ color: 'var(--hp)' }} />;
+    return <SwordIcon className={className} style={{ color: 'var(--hp)', ...style }} />;
   }
   if (intent.startsWith('DEFEND')) {
-    return <ShieldIcon className={className} style={{ color: 'var(--block)' }} />;
+    return <ShieldIcon className={className} style={{ color: 'var(--block)', ...style }} />;
   }
   if (intent === 'BUFF') {
-    return <SparkleIcon className={className} style={{ color: 'var(--buff)' }} />;
+    return <SparkleIcon className={className} style={{ color: 'var(--buff)', ...style }} />;
   }
   if (intent === 'DEBUFF' || intent === 'STRONG_DEBUFF') {
-    return <SkullIcon className={className} style={{ color: 'var(--debuff)' }} />;
+    return <SkullIcon className={className} style={{ color: 'var(--debuff)', ...style }} />;
   }
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className={className} aria-hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className={className} style={style} aria-hidden>
       <circle cx="12" cy="12" r="8" opacity="0.3" />
       <path d="M10 9.5a2.2 2.2 0 014.2.8c0 1.5-2.2 1.8-2.2 3.4M12 16.8h.01" />
     </svg>

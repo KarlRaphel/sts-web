@@ -406,7 +406,7 @@ function RewardsView({
                 </button>
               )}
             </div>
-            <div className="grid grid-cols-4 gap-[0.9cqw]">
+            <div className="grid grid-cols-4 gap-[calc(0.95*var(--u))] p-[calc(0.55*var(--u))]">
               {group.cards.map((ch) =>
                 ch.card ? (
                   <CardTile
@@ -516,7 +516,7 @@ function ShopView({ state, onStep }: { state: StsGameState; onStep: (a: number) 
 
       <div className="scroll-y mt-[1cqh] flex-1 space-y-[1.2cqh] pr-[0.3cqw]">
         {/* 7 Shop Cards */}
-        <div className="grid grid-cols-7 gap-[0.65cqw]">
+        <div className="grid grid-cols-7 gap-[calc(0.75*var(--u))] p-[calc(0.55*var(--u))]">
           {cards.map((ch) =>
             ch.card ? (
               <CardTile
@@ -734,7 +734,7 @@ function DeckCardSelectView({ state, onStep }: { state: StsGameState; onStep: (a
         </span>
       </div>
 
-      <div className="scroll-y grid grid-cols-5 gap-[0.9cqw] pr-[0.4cqw] flex-1">
+      <div className="scroll-y grid grid-cols-5 gap-[calc(0.95*var(--u))] p-[calc(0.55*var(--u))] flex-1">
         {state.choices.map((ch) =>
           ch.card ? (
             <CardTile

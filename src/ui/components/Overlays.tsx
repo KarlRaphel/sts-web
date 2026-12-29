@@ -34,7 +34,7 @@ export function Overlays() {
           当前为空
         </div>
       ) : (
-        <div className="grid grid-cols-5 gap-[0.85cqw]">
+        <div className="grid grid-cols-5 gap-[calc(0.95*var(--u))] p-[calc(0.55*var(--u))]">
           {cards.map((c, i) => (
             <CardTile key={`${c.enumName}-${c.upgraded}-${i}`} card={c} size="grid" />
           ))}

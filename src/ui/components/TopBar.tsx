@@ -15,97 +15,95 @@ export function TopBar() {
 
   if (!state) return null;
   const charMeta = getCharacterMeta(state.character);
+  const ctrlHeight = 'calc(2.65 * var(--u))';
 
   return (
     <header
-      className="glass-panel relative z-20 flex items-center justify-between gap-[0.8cqw] px-[1.2cqw] shrink-0"
+      className="glass-panel relative z-20 flex items-center justify-between gap-[calc(0.9*var(--u))] px-[calc(1.2*var(--u))] shrink-0"
       style={{
-        height: 'clamp(40px, 8.2cqh, 58px)',
+        height: 'clamp(42px, calc(4.4 * var(--u)), 60px)',
         borderRadius: 0,
         borderTop: 'none',
         borderLeft: 'none',
         borderRight: 'none',
       }}
     >
-      {/* Left: Character + Core Vitals + Act 4 Keys */}
-      <div className="flex items-center gap-[0.9cqw] shrink-0">
-        <div className="flex items-center gap-[0.45cqw]">
+      {/* Left: Character + Core Vitals + Keys */}
+      <div className="flex items-center gap-[calc(0.9*var(--u))] shrink-0">
+        <div className="flex items-center gap-[calc(0.45*var(--u))]">
           <span
-            className="inline-block rounded-full"
-            style={{ width: '0.8cqw', height: '0.8cqw', background: charMeta.accent }}
+            className="inline-block rounded-full shrink-0"
+            style={{ width: 'calc(0.8 * var(--u))', height: 'calc(0.8 * var(--u))', background: charMeta.accent }}
           />
-          <span className="font-bold" style={{ fontSize: '1.2cqw' }}>
+          <span className="font-serif font-bold leading-none" style={{ fontSize: 'calc(1.22 * var(--u))' }}>
             {charMeta.name}
           </span>
           {state.ascension > 0 && (
             <span
-              className="rounded px-[0.35cqw] py-[0.1cqh] font-mono font-bold"
-              style={{ fontSize: '0.85cqw', background: 'var(--glass-bg-strong)', color: 'var(--accent)' }}
+              className="tabular-nums rounded px-[calc(0.38*var(--u))] py-[2px] font-mono font-bold leading-none"
+              style={{
+                fontSize: 'calc(0.82 * var(--u))',
+                background: 'var(--card-well)',
+                border: '1px solid var(--glass-border)',
+                color: 'var(--accent-bright)',
+              }}
             >
               A{state.ascension}
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-[0.3cqw] font-mono font-bold" style={{ fontSize: '1.15cqw', color: 'var(--hp)' }}>
-          <HeartIcon className="w-[1.25cqw] h-[1.25cqw]" />
+        <div
+          className="tabular-nums inline-flex items-center gap-[calc(0.28*var(--u))] font-mono font-bold leading-none"
+          style={{ fontSize: 'calc(1.1 * var(--u))', color: 'var(--hp)' }}
+        >
+          <HeartIcon style={{ width: 'calc(1.15 * var(--u))', height: 'calc(1.15 * var(--u))' }} />
           <span>
             {state.hp}/{state.maxHp}
           </span>
         </div>
 
-        <div className="flex items-center gap-[0.25cqw] font-mono font-bold" style={{ fontSize: '1.15cqw', color: 'var(--gold)' }}>
-          <CoinIcon className="w-[1.25cqw] h-[1.25cqw]" />
+        <div
+          className="tabular-nums inline-flex items-center gap-[calc(0.25*var(--u))] font-mono font-bold leading-none"
+          style={{ fontSize: 'calc(1.1 * var(--u))', color: 'var(--gold)' }}
+        >
+          <CoinIcon style={{ width: 'calc(1.15 * var(--u))', height: 'calc(1.15 * var(--u))' }} />
           <span>{state.gold}</span>
         </div>
 
-        <div className="font-mono font-semibold" style={{ fontSize: '1.05cqw', color: 'var(--ink-soft)' }}>
-          第{state.act}幕 · F{state.floor}
+        <div
+          className="tabular-nums font-mono font-semibold leading-none"
+          style={{ fontSize: 'calc(1.0 * var(--u))', color: 'var(--ink-soft)' }}
+        >
+          第{state.act}幕 F{state.floor}
         </div>
 
         {state.finalAct && (
-          <div
-            className="flex items-center gap-[0.25cqw]"
-            title="第四幕三把钥匙（红/绿/蓝）"
-          >
-            <span
-              className="inline-block rotate-45 rounded-[0.12cqw]"
-              style={{
-                width: '0.62cqw',
-                height: '0.62cqw',
-                background: state.keys.red ? '#ef4444' : 'transparent',
-                border: '1.5px solid #ef4444',
-                opacity: state.keys.red ? 1 : 0.35,
-              }}
-            />
-            <span
-              className="inline-block rotate-45 rounded-[0.12cqw]"
-              style={{
-                width: '0.62cqw',
-                height: '0.62cqw',
-                background: state.keys.green ? '#22c55e' : 'transparent',
-                border: '1.5px solid #22c55e',
-                opacity: state.keys.green ? 1 : 0.35,
-              }}
-            />
-            <span
-              className="inline-block rotate-45 rounded-[0.12cqw]"
-              style={{
-                width: '0.62cqw',
-                height: '0.62cqw',
-                background: state.keys.blue ? '#38bdf8' : 'transparent',
-                border: '1.5px solid #38bdf8',
-                opacity: state.keys.blue ? 1 : 0.35,
-              }}
-            />
+          <div className="flex items-center gap-[calc(0.28*var(--u))]" title="第四幕三把钥匙（红/绿/蓝）">
+            {([
+              [state.keys.red, '#e5484d'],
+              [state.keys.green, '#2ec27e'],
+              [state.keys.blue, '#38bdf8'],
+            ] as const).map(([owned, color], i) => (
+              <span
+                key={i}
+                className="inline-block rotate-45 rounded-[2px]"
+                style={{
+                  width: 'calc(0.62 * var(--u))',
+                  height: 'calc(0.62 * var(--u))',
+                  background: owned ? color : 'transparent',
+                  border: `1.5px solid ${color}`,
+                  opacity: owned ? 1 : 0.35,
+                }}
+              />
+            ))}
           </div>
         )}
       </div>
 
       {/* Center: Potions + Relics Strip */}
-      <div className="flex items-center gap-[0.7cqw] min-w-0 flex-1 overflow-x-auto px-[0.4cqw]">
-        {/* Potions */}
-        <div className="flex items-center gap-[0.3cqw] shrink-0">
+      <div className="flex items-center gap-[calc(0.65*var(--u))] min-w-0 flex-1 overflow-x-auto px-[calc(0.3*var(--u))]">
+        <div className="flex items-center gap-[calc(0.32*var(--u))] shrink-0">
           {state.potions.map((pot) => {
             const selected = selectedPotionSlot === pot.slot;
             const zh = pot.empty ? null : getPotionZh(pot.name);
@@ -115,34 +113,29 @@ export function TopBar() {
                 type="button"
                 onClick={() => {
                   if (pot.empty) return;
-                  if (selected) {
-                    setSelectedPotionSlot(null);
-                  } else {
-                    setSelectedPotionSlot(pot.slot);
-                  }
+                  setSelectedPotionSlot(selected ? null : pot.slot);
                 }}
                 title={zh ? `${zh.name}：${zh.desc}` : '空药水槽'}
-                className="relative inline-flex items-center gap-[0.25cqw] rounded-full px-[0.55cqw] py-[0.35cqh] cursor-pointer transition-colors"
+                className="pressable inline-flex items-center justify-center gap-[calc(0.26*var(--u))] rounded-full px-[calc(0.6*var(--u))] cursor-pointer"
                 style={{
-                  fontSize: '0.88cqw',
-                  background: selected ? 'var(--accent)' : 'var(--glass-bg-strong)',
+                  height: ctrlHeight,
+                  fontSize: 'calc(0.86 * var(--u))',
+                  background: selected ? 'var(--accent)' : 'var(--card-well)',
                   color: selected ? 'var(--accent-ink)' : pot.empty ? 'var(--ink-muted)' : 'var(--ink)',
-                  border: `1px solid ${selected ? 'var(--accent)' : 'var(--glass-border)'}`,
+                  border: `1px solid ${selected ? 'var(--accent-bright)' : 'var(--glass-border)'}`,
                   opacity: pot.empty ? 0.45 : 1,
                 }}
               >
-                <PotionIcon className="w-[1.05cqw] h-[1.05cqw]" />
-                {!pot.empty && <span className="max-w-[5.2cqw] truncate font-medium">{zh?.name}</span>}
+                <PotionIcon style={{ width: 'calc(1.05 * var(--u))', height: 'calc(1.05 * var(--u))' }} />
+                {!pot.empty && <span className="max-w-[calc(5.2*var(--u))] truncate font-medium">{zh?.name}</span>}
               </button>
             );
           })}
         </div>
 
-        {/* Divider */}
-        <div className="h-[3.5cqh] w-[1px] shrink-0" style={{ background: 'var(--glass-border)' }} />
+        <div className="h-[calc(1.9*var(--u))] w-[1px] shrink-0" style={{ background: 'var(--glass-border)' }} />
 
-        {/* Relics */}
-        <div className="flex items-center gap-[0.3cqw] min-w-0">
+        <div className="flex items-center gap-[calc(0.32*var(--u))] min-w-0">
           {state.relics.map((rel, idx) => {
             const zh = getRelicZh(rel.enumName, rel.name);
             return (
@@ -157,19 +150,24 @@ export function TopBar() {
                   })
                 }
                 title={`${zh.name}：${zh.desc}`}
-                className="inline-flex items-center gap-[0.25cqw] rounded-[0.5cqw] px-[0.5cqw] py-[0.35cqh] shrink-0 cursor-pointer hover-lift"
+                className="pressable inline-flex items-center gap-[calc(0.28*var(--u))] rounded-[calc(0.55*var(--u))] px-[calc(0.6*var(--u))] shrink-0 cursor-pointer hover-lift"
                 style={{
-                  fontSize: '0.86cqw',
-                  background: 'var(--glass-bg-strong)',
+                  height: ctrlHeight,
+                  fontSize: 'calc(0.86 * var(--u))',
+                  background: 'var(--card-well)',
                   border: '1px solid var(--glass-border)',
                   color: 'var(--ink)',
                 }}
               >
-                <span className="max-w-[6.2cqw] truncate font-medium">{zh.name}</span>
+                <span className="max-w-[calc(6.4*var(--u))] truncate font-medium">{zh.name}</span>
                 {rel.counter >= 0 && (
                   <span
-                    className="rounded px-[0.25cqw] font-mono font-bold"
-                    style={{ fontSize: '0.78cqw', background: 'var(--accent)', color: 'var(--accent-ink)' }}
+                    className="tabular-nums rounded px-[calc(0.28*var(--u))] py-[1px] font-mono font-bold leading-none"
+                    style={{
+                      fontSize: 'calc(0.76 * var(--u))',
+                      background: 'var(--accent)',
+                      color: 'var(--accent-ink)',
+                    }}
                   >
                     {rel.counter}
                   </span>
@@ -180,92 +178,67 @@ export function TopBar() {
         </div>
       </div>
 
-      {/* Right: Utility Buttons */}
-      <div className="flex items-center gap-[0.4cqw] shrink-0">
-        <button
-          type="button"
-          onClick={() => setActiveModal('map')}
-          className="rounded-[0.55cqw] px-[0.7cqw] py-[0.5cqh] font-semibold cursor-pointer"
-          style={{ fontSize: '0.95cqw', background: 'var(--glass-bg-strong)', border: '1px solid var(--glass-border)' }}
-        >
-          地图
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveModal('deck')}
-          className="rounded-[0.55cqw] px-[0.7cqw] py-[0.5cqh] font-semibold cursor-pointer"
-          style={{ fontSize: '0.95cqw', background: 'var(--glass-bg-strong)', border: '1px solid var(--glass-border)' }}
-        >
-          牌组({state.deck.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveModal('log')}
-          className="rounded-[0.55cqw] px-[0.65cqw] py-[0.5cqh] font-semibold cursor-pointer"
-          style={{ fontSize: '0.95cqw', background: 'var(--glass-bg-strong)', border: '1px solid var(--glass-border)' }}
-        >
-          战报
-        </button>
-        <button
-          type="button"
-          onClick={() => undoLastStep()}
-          disabled={state.steps === 0}
-          className="rounded-[0.55cqw] px-[0.65cqw] py-[0.5cqh] font-semibold cursor-pointer disabled:opacity-35"
-          style={{ fontSize: '0.95cqw', background: 'var(--glass-bg-strong)', border: '1px solid var(--glass-border)' }}
-          title="撤销上一步操作"
-        >
-          撤销
-        </button>
-        <button
-          type="button"
-          onClick={toggleTheme}
-          aria-label="切换亮暗主题"
-          className="rounded-[0.55cqw] px-[0.6cqw] py-[0.5cqh] font-semibold cursor-pointer"
-          style={{ fontSize: '0.95cqw', background: 'var(--glass-bg-strong)', border: '1px solid var(--glass-border)' }}
-        >
-          {resolvedTheme === 'dark' ? '浅色' : '暗色'}
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveModal('settings')}
-          className="rounded-[0.55cqw] px-[0.65cqw] py-[0.5cqh] font-semibold cursor-pointer"
-          style={{ fontSize: '0.95cqw', background: 'var(--glass-bg-strong)', border: '1px solid var(--glass-border)' }}
-        >
-          设置
-        </button>
+      {/* Right: Unified Aligned Utility Controls */}
+      <div className="flex items-center gap-[calc(0.4*var(--u))] shrink-0">
+        {([
+          ['地图', () => setActiveModal('map'), false],
+          [`牌组(${state.deck.length})`, () => setActiveModal('deck'), false],
+          ['战报', () => setActiveModal('log'), false],
+          ['撤销', () => undoLastStep(), state.steps === 0],
+          [resolvedTheme === 'dark' ? '浅色' : '暗色', () => toggleTheme(), false],
+          ['设置', () => setActiveModal('settings'), false],
+        ] as const).map(([label, handler, disabled]) => (
+          <button
+            key={label}
+            type="button"
+            disabled={disabled}
+            aria-label={label === '浅色' || label === '暗色' ? '切换亮暗主题' : label}
+            onClick={handler}
+            className="pressable inline-flex items-center justify-center rounded-[calc(0.55*var(--u))] px-[calc(0.75*var(--u))] font-semibold leading-none cursor-pointer disabled:opacity-35"
+            style={{
+              height: ctrlHeight,
+              fontSize: 'calc(0.92 * var(--u))',
+              background: 'var(--glass-bg-strong)',
+              border: '1px solid var(--glass-border)',
+              color: 'var(--ink)',
+            }}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
-      {/* Selected Potion Floating Action Bar */}
+      {/* Selected Potion Action Popover */}
       {selectedPotionSlot !== null && (() => {
         const pot = state.potions[selectedPotionSlot];
         if (!pot || pot.empty) return null;
         const zh = getPotionZh(pot.name);
         return (
           <div
-            className="glass-panel-strong absolute left-1/2 -translate-x-1/2 z-40 flex items-center gap-[1cqw] rounded-[0.9cqw] px-[1.2cqw] py-[0.8cqh]"
-            style={{ top: '9.4cqh', maxWidth: '72cqw' }}
+            className="glass-panel-strong absolute left-1/2 -translate-x-1/2 z-40 flex items-center gap-[1cqw] rounded-[calc(0.9*var(--u))] px-[calc(1.2*var(--u))] py-[calc(0.7*var(--u))]"
+            style={{ top: 'calc(100% + 8px)', maxWidth: '74cqw' }}
           >
             <div className="min-w-0">
-              <div className="font-bold" style={{ fontSize: '1.1cqw' }}>
+              <div className="font-bold" style={{ fontSize: 'calc(1.06 * var(--u))' }}>
                 {zh.name}
               </div>
-              <div className="truncate" style={{ fontSize: '0.92cqw', color: 'var(--ink-soft)', maxWidth: '40cqw' }}>
+              <div className="truncate" style={{ fontSize: 'calc(0.88 * var(--u))', color: 'var(--ink-soft)', maxWidth: '40cqw' }}>
                 {zh.desc}
               </div>
             </div>
-            <div className="flex items-center gap-[0.5cqw] shrink-0">
+            <div className="flex items-center gap-[calc(0.45*var(--u))] shrink-0">
               {pot.canDrink && !pot.needsTarget && (
                 <button
                   type="button"
                   onClick={() => stepAction(pot.drinkActionBase + (pot.validTargets[0] ?? 0))}
-                  className="rounded-[0.55cqw] px-[0.9cqw] py-[0.55cqh] font-bold cursor-pointer"
-                  style={{ fontSize: '0.95cqw', background: 'var(--accent)', color: 'var(--accent-ink)' }}
+                  className="pressable rounded-[calc(0.55*var(--u))] px-[calc(0.95*var(--u))] py-[calc(0.45*var(--u))] font-bold cursor-pointer"
+                  style={{ fontSize: 'calc(0.92 * var(--u))', background: 'var(--accent)', color: 'var(--accent-ink)' }}
                 >
                   饮用
                 </button>
               )}
               {pot.canDrink && pot.needsTarget && (
-                <span className="font-semibold" style={{ fontSize: '0.92cqw', color: 'var(--accent)' }}>
+                <span className="font-semibold" style={{ fontSize: 'calc(0.9 * var(--u))', color: 'var(--accent-bright)' }}>
                   请点击目标敌人
                 </span>
               )}
@@ -273,8 +246,8 @@ export function TopBar() {
                 <button
                   type="button"
                   onClick={() => stepAction(pot.discardActionId)}
-                  className="rounded-[0.55cqw] px-[0.8cqw] py-[0.55cqh] font-semibold cursor-pointer"
-                  style={{ fontSize: '0.92cqw', background: 'var(--glass-bg)', color: 'var(--debuff)', border: '1px solid var(--glass-border)' }}
+                  className="pressable rounded-[calc(0.55*var(--u))] px-[calc(0.8*var(--u))] py-[calc(0.45*var(--u))] font-semibold cursor-pointer"
+                  style={{ fontSize: 'calc(0.9 * var(--u))', background: 'var(--card-well)', color: 'var(--debuff)', border: '1px solid var(--glass-border)' }}
                 >
                   丢弃
                 </button>
@@ -282,8 +255,8 @@ export function TopBar() {
               <button
                 type="button"
                 onClick={() => setSelectedPotionSlot(null)}
-                className="rounded-[0.55cqw] px-[0.7cqw] py-[0.55cqh] font-semibold cursor-pointer"
-                style={{ fontSize: '0.92cqw', background: 'var(--glass-bg)', border: '1px solid var(--glass-border)' }}
+                className="pressable rounded-[calc(0.55*var(--u))] px-[calc(0.75*var(--u))] py-[calc(0.45*var(--u))] font-semibold cursor-pointer"
+                style={{ fontSize: 'calc(0.9 * var(--u))', background: 'var(--card-well)', border: '1px solid var(--glass-border)' }}
               >
                 取消
               </button>

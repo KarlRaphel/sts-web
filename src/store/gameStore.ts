@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { sfx } from '../audio/synth.ts';
 import {
   getCardZh,
+  getIntentZh,
   getMonsterZh,
   getPotionZh,
   getRelicZh,
@@ -42,6 +43,42 @@ export interface InspectInfo {
   keywords?: Array<{ key: string; name: string; desc: string }>;
 }
 
+export interface CardPlayVfx {
+  id: number;
+  cardName: string;
+  kind: 'attack' | 'block' | 'power' | 'skill';
+  accent: string;
+  target: 'player' | 'aoe' | number;
+}
+
+export interface TurnChoreography {
+  phase: 'idle' | 'discarding' | 'enemy_turn' | 'player_start';
+  bannerText: string | null;
+  bannerTone: 'enemy' | 'player';
+  /** Frozen pre-end-turn snapshot displayed while enemy animations play out */
+  frozenState: StsGameState | null;
+  /** Simulated live HP/Block ticks during enemy turn attacks */
+  simPlayerHp: number | null;
+  simPlayerBlock: number | null;
+  activeEnemySlot: number | null;
+  activeEnemyActionText: string | null;
+  activeEnemyIntent: string | null;
+  playerReact: 'none' | 'hit' | 'blocked';
+}
+
+const IDLE_CHOREO: TurnChoreography = {
+  phase: 'idle',
+  bannerText: null,
+  bannerTone: 'player',
+  frozenState: null,
+  simPlayerHp: null,
+  simPlayerBlock: null,
+  activeEnemySlot: null,
+  activeEnemyActionText: null,
+  activeEnemyIntent: null,
+  playerReact: 'none',
+};
+
 interface GameStoreState {
   engineStatus: 'idle' | 'loading' | 'ready' | 'error';
   engineError: string;
@@ -50,10 +87,17 @@ interface GameStoreState {
   hasAutosave: boolean;
   autosaveSummary: RunSavePayload | null;
 
-  // Combat selection state (tap-to-select, tap-target-or-confirm-to-play)
+  // Combat selection state
   selectedHandIndex: number | null;
   selectedPotionSlot: number | null;
+  hoveredMonsterSlot: number | null;
   battleStartStep: number | null;
+
+  // Choreography & combat VFX state
+  choreo: TurnChoreography;
+  cardPlayVfx: CardPlayVfx | null;
+  monsterHitSlots: number[];
+  handDealGen: number;
 
   // Feedback & overlays
   popups: FloatPopup[];
@@ -73,6 +117,7 @@ interface GameStoreState {
   abandonRun: () => void;
   goLobby: () => void;
   stepAction: (actionId: number) => boolean;
+  skipChoreography: () => void;
   undoLastStep: () => boolean;
   restartBattle: () => boolean;
   exportCurrentSaveCode: () => string | null;
@@ -80,6 +125,7 @@ interface GameStoreState {
 
   setSelectedHandIndex: (idx: number | null) => void;
   setSelectedPotionSlot: (slot: number | null) => void;
+  setHoveredMonsterSlot: (slot: number | null) => void;
   setActiveModal: (m: ModalKind) => void;
   setInspectInfo: (info: InspectInfo | null) => void;
   showToast: (msg: string) => void;
@@ -91,6 +137,18 @@ interface GameStoreState {
 let engineInstance: StsEngine | null = null;
 let initPromise: Promise<void> | null = null;
 let toastTimer: number | null = null;
+let choreoTimers: number[] = [];
+let vfxSeq = 1;
+
+function clearChoreoTimers(): void {
+  for (const id of choreoTimers) window.clearTimeout(id);
+  choreoTimers = [];
+}
+
+function scheduleChoreo(fn: () => void, ms: number): void {
+  const id = window.setTimeout(fn, ms);
+  choreoTimers.push(id);
+}
 
 function resolveTheme(mode: StoredSettings['theme']): 'light' | 'dark' {
   if (mode === 'light' || mode === 'dark') return mode;
@@ -115,6 +173,15 @@ function generateRandomSeed(): string {
   return out;
 }
 
+const CARD_COLOR_HEX: Record<string, string> = {
+  RED: '#dc3b3e',
+  GREEN: '#24ad69',
+  BLUE: '#2e86de',
+  PURPLE: '#9855ea',
+  COLORLESS: '#dfa343',
+  CURSE: '#785a82',
+};
+
 const initialSettings = loadSettings();
 const initialResolved = resolveTheme(initialSettings.theme);
 applyTheme(initialResolved);
@@ -132,7 +199,13 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   selectedHandIndex: null,
   selectedPotionSlot: null,
+  hoveredMonsterSlot: null,
   battleStartStep: null,
+
+  choreo: IDLE_CHOREO,
+  cardPlayVfx: null,
+  monsterHitSlots: [],
+  handDealGen: 1,
 
   popups: [],
   logs: [],
@@ -171,6 +244,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   startRun: ({ character, ascension, finalAct, seed }) => {
     if (!engineInstance) return;
+    clearChoreoTimers();
     sfx.resume();
     const chosenSeed = seed?.trim() ? seed.trim().toUpperCase() : generateRandomSeed();
     const next = engineInstance.reset(chosenSeed, ascension, finalAct, character);
@@ -184,7 +258,12 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       autosaveSummary: save,
       selectedHandIndex: null,
       selectedPotionSlot: null,
+      hoveredMonsterSlot: null,
       battleStartStep: next.inBattle ? next.steps : null,
+      choreo: IDLE_CHOREO,
+      cardPlayVfx: null,
+      monsterHitSlots: [],
+      handDealGen: get().handDealGen + 1,
       popups: [],
       logs: [{ id: 1, floor: 0, text: `新征程开始 · 种子 ${next.seedString} · 进阶 A${ascension}`, tone: 'info' }],
       activeModal: null,
@@ -195,13 +274,13 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   resumeAutosave: () => {
     const saved = loadAutosave();
     if (!engineInstance || !saved) return false;
+    clearChoreoTimers();
     sfx.resume();
     const res = engineInstance.replay(saved);
     if (!res.ok) {
       get().showToast('自动存档已过期或损坏，无法恢复');
       return false;
     }
-    // Find battle start boundary if currently in battle
     const battleStart = findBattleStartStep(saved);
     set({
       view: 'run',
@@ -210,7 +289,12 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       autosaveSummary: saved,
       selectedHandIndex: null,
       selectedPotionSlot: null,
+      hoveredMonsterSlot: null,
       battleStartStep: res.state.inBattle ? battleStart : null,
+      choreo: IDLE_CHOREO,
+      cardPlayVfx: null,
+      monsterHitSlots: [],
+      handDealGen: get().handDealGen + 1,
       popups: [],
       logs: [{ id: Date.now(), floor: res.state.floor, text: `已恢复存档（第 ${res.state.floor} 层 · 种子 ${res.state.seedString}）`, tone: 'info' }],
       activeModal: null,
@@ -220,6 +304,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
 
   abandonRun: () => {
+    clearChoreoTimers();
     clearAutosave();
     set({
       view: 'lobby',
@@ -228,7 +313,11 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       autosaveSummary: null,
       selectedHandIndex: null,
       selectedPotionSlot: null,
+      hoveredMonsterSlot: null,
       battleStartStep: null,
+      choreo: IDLE_CHOREO,
+      cardPlayVfx: null,
+      monsterHitSlots: [],
       popups: [],
       logs: [],
       activeModal: null,
@@ -237,17 +326,34 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
 
   goLobby: () => {
+    clearChoreoTimers();
     set({
       view: 'lobby',
       selectedHandIndex: null,
       selectedPotionSlot: null,
+      hoveredMonsterSlot: null,
+      choreo: IDLE_CHOREO,
+      cardPlayVfx: null,
+      monsterHitSlots: [],
       activeModal: null,
       inspectInfo: null,
     });
   },
 
+  skipChoreography: () => {
+    if (get().choreo.phase === 'idle') return;
+    clearChoreoTimers();
+    set((cur) => ({
+      choreo: IDLE_CHOREO,
+      handDealGen: cur.handDealGen + 1,
+    }));
+  },
+
   stepAction: (actionId) => {
     if (!engineInstance) return false;
+    if (get().choreo.phase !== 'idle') {
+      get().skipChoreography();
+    }
     sfx.resume();
     const prev = get().state;
     const res = engineInstance.step(actionId);
@@ -263,14 +369,201 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       relicName: (enumName) => getRelicZh(enumName).name,
       potionName: (engName) => getPotionZh(engName).name,
     });
-    for (const s of diff.sfx.slice(0, 2)) sfx.play(s);
 
     const prevBattleStart = get().battleStartStep;
     let nextBattleStart = prevBattleStart;
-    if (!prev?.inBattle && next.inBattle) {
+    const enteredNewBattle = !prev?.inBattle && next.inBattle;
+    if (enteredNewBattle) {
       nextBattleStart = next.steps;
     } else if (!next.inBattle) {
       nextBattleStart = null;
+    }
+
+    // Check if this was END TURN (action 80) inside a battle -> run choreographed Enemy Turn!
+    const isEndTurn = Boolean(prev?.inBattle && prev.battle && actionId === 80 && typeof window !== 'undefined');
+    if (isEndTurn && prev && prev.battle) {
+      sfx.play('endTurn');
+      const livingEnemies = prev.battle.monsters.filter((m) => !m.gone);
+      const speedMul = get().settings.fastMode ? 0.55 : 1;
+
+      // Build detailed enemy turn log entries so combat log also records every enemy move!
+      const enemyTurnLogs: RunLogEntry[] = [];
+      let simHp = prev.battle.player.hp;
+      let simBlk = prev.battle.player.block;
+      const stepsPlan: Array<{
+        slot: number;
+        text: string;
+        intent: string;
+        isAttack: boolean;
+        hpAfter: number;
+        blkAfter: number;
+        dmgToHp: number;
+        blkAbsorbed: number;
+      }> = [];
+
+      for (const m of livingEnemies) {
+        const mName = getMonsterZh(m.enumName);
+        const intentZh = getIntentZh(m.intent);
+        const isAtk = m.intent.startsWith('ATTACK') && m.intentDamage > 0;
+        let dmgToHp = 0;
+        let blkAbsorbed = 0;
+        if (isAtk) {
+          const hits = Math.max(1, m.intentHits);
+          const total = m.intentDamage * hits;
+          blkAbsorbed = Math.min(simBlk, total);
+          simBlk -= blkAbsorbed;
+          dmgToHp = Math.max(0, total - blkAbsorbed);
+          simHp = Math.max(0, simHp - dmgToHp);
+          const hitStr = hits > 1 ? `${m.intentDamage}×${hits}` : `${total}`;
+          const detail =
+            dmgToHp === 0
+              ? `（格挡完全吸收 ${blkAbsorbed}）`
+              : blkAbsorbed > 0
+                ? `（格挡吸收 ${blkAbsorbed}，生命 -${dmgToHp}）`
+                : `（生命 -${dmgToHp}）`;
+          const text = `${mName} 发动${intentZh.label} ${hitStr} 伤害 ${detail}`;
+          stepsPlan.push({ slot: m.slot, text, intent: m.intent, isAttack: true, hpAfter: simHp, blkAfter: simBlk, dmgToHp, blkAbsorbed });
+          enemyTurnLogs.push({ id: Date.now() + vfxSeq++, floor: next.floor, turn: prev.battle.turn + 1, text, tone: dmgToHp > 0 ? 'danger' : 'block' });
+        } else {
+          const text = `${mName} 执行「${intentZh.label}」`;
+          stepsPlan.push({ slot: m.slot, text, intent: m.intent, isAttack: false, hpAfter: simHp, blkAfter: simBlk, dmgToHp: 0, blkAbsorbed: 0 });
+          enemyTurnLogs.push({ id: Date.now() + vfxSeq++, floor: next.floor, turn: prev.battle.turn + 1, text, tone: 'info' });
+        }
+      }
+
+      // Immediately commit authoritative state + start Phase 1 (discarding hand)
+      set((cur) => ({
+        state: next,
+        hasAutosave: true,
+        autosaveSummary: save,
+        selectedHandIndex: null,
+        selectedPotionSlot: null,
+        hoveredMonsterSlot: null,
+        battleStartStep: nextBattleStart,
+        logs: [...cur.logs, ...diff.logs, ...enemyTurnLogs].slice(-80),
+        inspectInfo: null,
+        choreo: {
+          phase: 'discarding',
+          bannerText: '敌方回合',
+          bannerTone: 'enemy',
+          frozenState: prev,
+          simPlayerHp: prev.battle!.player.hp,
+          simPlayerBlock: prev.battle!.player.block,
+          activeEnemySlot: null,
+          activeEnemyActionText: '手牌进入弃牌堆…',
+          activeEnemyIntent: null,
+          playerReact: 'none',
+        },
+      }));
+
+      clearChoreoTimers();
+      let cursor = Math.round(240 * speedMul);
+
+      // Step through each living enemy action
+      for (const beat of stepsPlan) {
+        scheduleChoreo(() => {
+          const popupList: FloatPopup[] = [];
+          if (beat.isAttack) {
+            if (beat.dmgToHp > 0) {
+              sfx.play('damage');
+              popupList.push({ id: vfxSeq++, target: 'player', text: `-${beat.dmgToHp}`, tone: 'damage' });
+            } else {
+              sfx.play('block');
+              popupList.push({ id: vfxSeq++, target: 'player', text: '格挡吸收!', tone: 'block' });
+            }
+          } else if (beat.intent.startsWith('DEFEND')) {
+            sfx.play('block');
+          } else {
+            sfx.play('power');
+          }
+
+          set((cur) => ({
+            choreo: {
+              ...cur.choreo,
+              phase: 'enemy_turn',
+              activeEnemySlot: beat.slot,
+              activeEnemyActionText: beat.text,
+              activeEnemyIntent: beat.intent,
+              simPlayerHp: beat.hpAfter,
+              simPlayerBlock: beat.blkAfter,
+              playerReact: beat.isAttack ? (beat.dmgToHp > 0 ? 'hit' : 'blocked') : 'none',
+            },
+            popups: popupList.length > 0 ? [...cur.popups.slice(-6), ...popupList] : cur.popups,
+          }));
+
+          if (popupList.length > 0) {
+            const ids = new Set(popupList.map((p) => p.id));
+            scheduleChoreo(() => {
+              set((cur) => ({ popups: cur.popups.filter((p) => !ids.has(p.id)) }));
+            }, Math.round(680 * speedMul));
+          }
+        }, cursor);
+        cursor += Math.round(650 * speedMul);
+      }
+
+      // Transition to Player Turn Start (or end-of-battle)
+      scheduleChoreo(() => {
+        if (next.inBattle && !next.done && next.battle) {
+          sfx.play('draw');
+          set((cur) => ({
+            handDealGen: cur.handDealGen + 1,
+            choreo: {
+              ...IDLE_CHOREO,
+              phase: 'player_start',
+              bannerText: `你的回合 · 第 ${next.battle!.turn + 1} 回合`,
+              bannerTone: 'player',
+            },
+          }));
+          scheduleChoreo(() => {
+            set({ choreo: IDLE_CHOREO });
+          }, Math.round(520 * speedMul));
+        } else {
+          if (next.lost) sfx.play('defeat');
+          else sfx.play('victory');
+          set({ choreo: IDLE_CHOREO });
+        }
+      }, cursor);
+
+      return true;
+    }
+
+    // Normal step (card play, potion, map node, rewards, event, etc.)
+    for (const s of diff.sfx.slice(0, 2)) sfx.play(s);
+
+    // Build Card Play VFX & monster hit shake when playing a card in combat
+    let playVfx: CardPlayVfx | null = null;
+    let hitSlots: number[] = [];
+    if (prev?.inBattle && prev.battle && actionId >= 0 && actionId < 50) {
+      const h = Math.floor(actionId / 5);
+      const t = actionId % 5;
+      const played = prev.battle.hand[h];
+      if (played) {
+        const kind: CardPlayVfx['kind'] =
+          played.type === 'ATTACK'
+            ? 'attack'
+            : played.type === 'POWER'
+              ? 'power'
+              : played.baseBlock > 0
+                ? 'block'
+                : 'skill';
+        const target: CardPlayVfx['target'] =
+          played.type === 'ATTACK' ? (played.aoe ? 'aoe' : t) : 'player';
+        playVfx = {
+          id: vfxSeq++,
+          cardName: getCardZh(played.enumName, played.upgraded).name,
+          kind,
+          accent: CARD_COLOR_HEX[played.color] ?? '#dfa343',
+          target,
+        };
+      }
+    }
+    if (prev?.inBattle && next.inBattle && prev.battle && next.battle) {
+      hitSlots = next.battle.monsters
+        .filter((nm) => {
+          const pm = prev.battle!.monsters[nm.slot];
+          return pm && (nm.hp < pm.hp || nm.block < pm.block || (!pm.gone && nm.gone));
+        })
+        .map((m) => m.slot);
     }
 
     const popupIds = new Set(diff.popups.map((p) => p.id));
@@ -280,19 +573,34 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       autosaveSummary: save,
       selectedHandIndex: null,
       selectedPotionSlot: null,
+      hoveredMonsterSlot: null,
       battleStartStep: nextBattleStart,
+      cardPlayVfx: playVfx,
+      monsterHitSlots: hitSlots,
+      handDealGen: enteredNewBattle ? cur.handDealGen + 1 : cur.handDealGen,
       popups: [...cur.popups.slice(-8), ...diff.popups],
       logs: [...cur.logs, ...diff.logs].slice(-80),
       inspectInfo: null,
     }));
 
-    if (popupIds.size > 0 && typeof window !== 'undefined') {
-      const duration = get().settings.fastMode ? 550 : 950;
-      window.setTimeout(() => {
-        set((cur) => ({
-          popups: cur.popups.filter((p) => !popupIds.has(p.id)),
-        }));
-      }, duration);
+    if (typeof window !== 'undefined') {
+      if (playVfx || hitSlots.length > 0) {
+        const vfxId = playVfx?.id;
+        window.setTimeout(() => {
+          set((cur) => ({
+            cardPlayVfx: cur.cardPlayVfx?.id === vfxId ? null : cur.cardPlayVfx,
+            monsterHitSlots: [],
+          }));
+        }, 360);
+      }
+      if (popupIds.size > 0) {
+        const duration = get().settings.fastMode ? 550 : 950;
+        window.setTimeout(() => {
+          set((cur) => ({
+            popups: cur.popups.filter((p) => !popupIds.has(p.id)),
+          }));
+        }, duration);
+      }
     }
 
     return true;
@@ -300,6 +608,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   undoLastStep: () => {
     if (!engineInstance) return false;
+    clearChoreoTimers();
     const save = engineInstance.exportSave();
     if (save.actions.length === 0) {
       get().showToast('已经是开局第一步');
@@ -319,7 +628,11 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       autosaveSummary: truncated,
       selectedHandIndex: null,
       selectedPotionSlot: null,
+      hoveredMonsterSlot: null,
       battleStartStep: battleStart,
+      choreo: IDLE_CHOREO,
+      cardPlayVfx: null,
+      monsterHitSlots: [],
       popups: [],
       logs: [...cur.logs, { id: Date.now(), floor: res.state.floor, text: '已撤销上一步操作', tone: 'info' as const }].slice(-80),
     }));
@@ -328,6 +641,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   restartBattle: () => {
     if (!engineInstance) return false;
+    clearChoreoTimers();
     const curState = get().state;
     const startStep = get().battleStartStep;
     if (!curState?.inBattle || startStep === null) {
@@ -348,6 +662,11 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       autosaveSummary: truncated,
       selectedHandIndex: null,
       selectedPotionSlot: null,
+      hoveredMonsterSlot: null,
+      choreo: IDLE_CHOREO,
+      cardPlayVfx: null,
+      monsterHitSlots: [],
+      handDealGen: cur.handDealGen + 1,
       popups: [],
       logs: [...cur.logs, { id: Date.now(), floor: res.state.floor, text: '已重新开始本场战斗', tone: 'info' as const }].slice(-80),
     }));
@@ -365,6 +684,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   importSaveCode: (code) => {
     if (!engineInstance) return false;
+    clearChoreoTimers();
     const parsed = decodeSaveCode(code);
     if (!parsed) {
       get().showToast('存档码格式无效');
@@ -384,7 +704,12 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       autosaveSummary: parsed,
       selectedHandIndex: null,
       selectedPotionSlot: null,
+      hoveredMonsterSlot: null,
       battleStartStep: battleStart,
+      choreo: IDLE_CHOREO,
+      cardPlayVfx: null,
+      monsterHitSlots: [],
+      handDealGen: get().handDealGen + 1,
       popups: [],
       logs: [{ id: Date.now(), floor: res.state.floor, text: `已导入存档（第 ${res.state.floor} 层 · 种子 ${res.state.seedString}）`, tone: 'reward' }],
       activeModal: null,
@@ -404,6 +729,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     if (slot !== null) sfx.play('select');
     set({ selectedPotionSlot: slot, selectedHandIndex: null });
   },
+
+  setHoveredMonsterSlot: (slot) => set({ hoveredMonsterSlot: slot }),
 
   setActiveModal: (m) => set({ activeModal: m, inspectInfo: null }),
   setInspectInfo: (info) => set({ inspectInfo: info }),
@@ -436,14 +763,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
 }));
 
-/**
- * Helper: binary/linear scan backwards? Even simpler: step from 0 once on resume
- * (a full run of 500 actions replays in < 2ms in WASM!) to find the exact step where
- * the current combat started.
- */
 function findBattleStartStep(saved: RunSavePayload): number {
   if (!engineInstance) return saved.actions.length;
-  // Re-step from scratch tracking when inBattle transitioned false -> true
   let battleEntry = saved.actions.length;
   let wasInBattle = false;
   let st = engineInstance.reset(saved.seed, saved.ascension, saved.finalAct, saved.character);

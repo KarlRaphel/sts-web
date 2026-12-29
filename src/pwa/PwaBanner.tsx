@@ -29,12 +29,16 @@ function PwaBannerInner() {
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 top-0 z-[90] flex flex-col items-center gap-2 px-3"
-      style={{
-        paddingTop: inRun
-          ? 'calc(env(safe-area-inset-top, 0px) + 54px)'
-          : 'calc(env(safe-area-inset-top, 0px) + 0.5rem)',
-      }}
+      className={
+        inRun
+          ? 'pointer-events-none fixed inset-x-0 bottom-0 z-[90] flex flex-col items-center gap-2 px-3'
+          : 'pointer-events-none fixed inset-x-0 top-0 z-[90] flex flex-col items-center gap-2 px-3'
+      }
+      style={
+        inRun
+          ? { paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.55rem)' }
+          : { paddingTop: 'calc(env(safe-area-inset-top, 0px) + 0.5rem)' }
+      }
       role="status"
       aria-live="polite"
     >
