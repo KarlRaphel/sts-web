@@ -1,12 +1,62 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-serif: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
 }
 
-:root {
-  color-scheme: light dark;
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-canvas: radial-gradient(120% 100% at 50% 0%, #172033 0%, #0d121b 55%, #080b11 100%);
+  --bg-stage: linear-gradient(180deg, rgba(20, 28, 43, 0.88) 0%, rgba(12, 17, 26, 0.94) 100%);
+  --glass-bg: rgba(24, 32, 48, 0.78);
+  --glass-bg-strong: rgba(18, 25, 38, 0.92);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-border-strong: rgba(255, 255, 255, 0.22);
+  --card-bg: rgba(26, 35, 52, 0.92);
+  --card-bg-hover: rgba(34, 45, 67, 0.98);
+  --ink: #f1f5f9;
+  --ink-soft: #94a3b8;
+  --ink-muted: #64748b;
+  --accent: #e09f3e;
+  --accent-ink: #0f1419;
+  --hp: #ef4444;
+  --block: #38bdf8;
+  --gold: #f59e0b;
+  --heal: #22c55e;
+  --buff: #34d399;
+  --debuff: #fb7185;
+  --energy: #f59e0b;
+  --shadow-card: 0 6px 20px rgba(0, 0, 0, 0.42);
+  --shadow-glass: 0 8px 28px rgba(0, 0, 0, 0.36);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg-canvas: radial-gradient(120% 100% at 50% 0%, #faf9f5 0%, #eceae2 60%, #e2dfd5 100%);
+  --bg-stage: linear-gradient(180deg, rgba(252, 251, 248, 0.92) 0%, rgba(240, 238, 231, 0.96) 100%);
+  --glass-bg: rgba(255, 255, 255, 0.82);
+  --glass-bg-strong: rgba(255, 255, 255, 0.94);
+  --glass-border: rgba(15, 23, 42, 0.11);
+  --glass-border-strong: rgba(15, 23, 42, 0.22);
+  --card-bg: rgba(255, 255, 255, 0.94);
+  --card-bg-hover: rgba(255, 255, 255, 1);
+  --ink: #111827;
+  --ink-soft: #475569;
+  --ink-muted: #64748b;
+  --accent: #b45309;
+  --accent-ink: #ffffff;
+  --hp: #dc2626;
+  --block: #0284c7;
+  --gold: #d97706;
+  --heal: #16a34a;
+  --buff: #059669;
+  --debuff: #e11d48;
+  --energy: #d97706;
+  --shadow-card: 0 4px 14px rgba(15, 23, 42, 0.11);
+  --shadow-glass: 0 8px 24px rgba(15, 23, 42, 0.10);
 }
 
 html,
@@ -18,7 +68,97 @@ body,
   padding: 0;
   overflow: hidden;
   overscroll-behavior: none;
-  background: #0f1419;
-  color: #f1f5f9;
+  background: var(--bg-canvas);
+  color: var(--ink);
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.stage-shell {
+  width: 100dvw;
+  height: 100dvh;
+  background: var(--bg-canvas);
+  overflow: hidden;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.stage-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  container-type: size;
+  --u: min(1cqw, 1.7778cqh);
+  background: var(--bg-stage);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.glass-panel {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--shadow-glass);
+}
+
+.glass-panel-strong {
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-border-strong);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  box-shadow: var(--shadow-glass);
+}
+
+.glass-pill {
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-border-strong);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: var(--ink);
+}
+
+.scroll-y {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+.selectable-text {
+  user-select: text;
+  -webkit-user-select: text;
+  touch-action: auto;
+}
+
+/* Portrait guidance overlay on touch devices only */
+.portrait-guard {
+  display: none;
+}
+
+@media (orientation: portrait) and (pointer: coarse) {
+  .portrait-guard {
+    display: flex;
+  }
+}
+
+@media (hover: hover) {
+  .hover-lift:not(:disabled):hover {
+    transform: translateY(-0.5cqh);
+    border-color: var(--glass-border-strong);
+  }
+}
+
+/* Thin subtle scrollbars for modals/map/deck */
+.scroll-y::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.scroll-y::-webkit-scrollbar-thumb {
+  background: var(--glass-border-strong);
+  border-radius: 999px;
 }

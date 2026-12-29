@@ -628,7 +628,7 @@ public:
             }
         }
 
-        // Extra screen metadata (event dynamic values, card select header, etc.)
+        // Extra screen metadata (event dynamic values, card select header, rest heal, etc.)
         json screenMeta = json::object();
         if (!battle && gc.screenState == ScreenState::CARD_SELECT) {
             screenMeta = {
@@ -636,14 +636,76 @@ public:
                 {"toSelectCount", gc.info.toSelectCount},
                 {"haveSelectedCount", static_cast<int>(gc.info.haveSelectedCards.size())},
             };
-        } else if (!battle && gc.screenState == ScreenState::EVENT_SCREEN) {
+        } else if (!battle && gc.screenState == ScreenState::REST_ROOM) {
+            int restHeal = static_cast<int>(gc.maxHp * 0.3f);
+            if (gc.hasRelic(RelicId::REGAL_PILLOW)) restHeal += 15;
+            if (gc.hasRelic(RelicId::MARK_OF_THE_BLOOM)) restHeal = 0;
             screenMeta = {
+                {"restHeal", restHeal},
+                {"giryaCount", gc.hasRelic(RelicId::GIRYA) ? gc.relics.getRelicValue(RelicId::GIRYA) : 0},
+            };
+        } else if (!battle && gc.screenState == ScreenState::REWARDS) {
+            const auto &r = gc.info.rewardsContainer;
+            screenMeta = {
+                {"hasSapphireKey", r.sapphireKey},
+                {"hasEmeraldKey", r.emeraldKey},
+                {"relicCount", r.relicCount},
+            };
+        } else if (!battle && gc.screenState == ScreenState::EVENT_SCREEN) {
+            json falling = json::object();
+            if (gc.curEvent == Event::FALLING) {
+                if (gc.info.skillCardDeckIdx >= 0 && gc.info.skillCardDeckIdx < gc.deck.size()) {
+                    const auto &c = gc.deck.cards[gc.info.skillCardDeckIdx];
+                    falling["skill"] = cardMetaJson(c.id, c.upgraded);
+                }
+                if (gc.info.powerCardDeckIdx >= 0 && gc.info.powerCardDeckIdx < gc.deck.size()) {
+                    const auto &c = gc.deck.cards[gc.info.powerCardDeckIdx];
+                    falling["power"] = cardMetaJson(c.id, c.upgraded);
+                }
+                if (gc.info.attackCardDeckIdx >= 0 && gc.info.attackCardDeckIdx < gc.deck.size()) {
+                    const auto &c = gc.deck.cards[gc.info.attackCardDeckIdx];
+                    falling["attack"] = cardMetaJson(c.id, c.upgraded);
+                }
+            }
+            json nloth = json::array();
+            if (gc.curEvent == Event::NLOTH) {
+                for (int ridx : {gc.info.relicIdx0, gc.info.relicIdx1}) {
+                    if (ridx >= 0 && ridx < gc.relics.size()) {
+                        const int rid = static_cast<int>(gc.relics.relics[ridx].id);
+                        nloth.push_back({{"id", rid}, {"enumName", relicEnumNames[rid]}, {"name", relicNames[rid]}});
+                    } else {
+                        nloth.push_back(nullptr);
+                    }
+                }
+            }
+            json weMeet = json::object();
+            if (gc.curEvent == Event::WE_MEET_AGAIN) {
+                if (gc.info.potionIdx >= 0 && gc.info.potionIdx < gc.potionCapacity) {
+                    const int pid = static_cast<int>(gc.potions[gc.info.potionIdx]);
+                    weMeet["potion"] = {{"id", pid}, {"name", potionNames[pid]}};
+                }
+                if (gc.info.gold > 0) weMeet["gold"] = gc.info.gold;
+                if (gc.info.cardIdx >= 0 && gc.info.cardIdx < gc.deck.size()) {
+                    const auto &c = gc.deck.cards[gc.info.cardIdx];
+                    weMeet["card"] = cardMetaJson(c.id, c.upgraded);
+                }
+            }
+            screenMeta = {
+                {"eventId", static_cast<int>(gc.curEvent)},
                 {"phase", gc.info.phase},
                 {"eventData", gc.info.eventData},
                 {"hpAmounts", {gc.info.hpAmount0, gc.info.hpAmount1, gc.info.hpAmount2}},
                 {"goldLoss", gc.info.goldLoss},
                 {"upgradeOne", gc.info.upgradeOne},
                 {"cleanUpIsRemoveCard", gc.info.cleanUpIsRemoveCard},
+                {"mushroomHeal", gc.fractionMaxHp(0.25f)},
+                {"noteCard", cardMetaJson(gc.noteForYourselfCard.id, gc.noteForYourselfCard.upgraded)},
+                {"falling", falling},
+                {"nloth", nloth},
+                {"weMeet", weMeet},
+                {"hasGoldenIdol", gc.hasRelic(RelicId::GOLDEN_IDOL)},
+                {"hasBloodVial", gc.hasRelic(RelicId::BLOOD_VIAL)},
+                {"hasRedMask", gc.hasRelic(RelicId::RED_MASK)},
             };
         }
 
