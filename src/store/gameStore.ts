@@ -153,7 +153,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     initPromise = (async () => {
       try {
         const base = import.meta.env.BASE_URL || '/sts/';
-        const mod = (await import(/* @vite-ignore */ `${base}wasm/sts_engine.mjs`)) as {
+        const mod = (await import(/* @vite-ignore */ `${base}wasm/sts_engine.js`)) as {
           default: WasmModuleFactory;
         };
         engineInstance = await createStsEngineFromFactory(mod.default, `${base}wasm/sts_engine.wasm`);

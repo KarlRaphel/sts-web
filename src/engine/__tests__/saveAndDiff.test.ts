@@ -6,7 +6,7 @@ import { decodeSaveCode, encodeSaveCode } from '../saveCodec.ts';
 import { createStsEngineFromFactory, type WasmModuleFactory } from '../wasmEngine.ts';
 
 const WASM_DIR = path.resolve(process.cwd(), 'public/wasm');
-const MODULE_URL = pathToFileURL(path.join(WASM_DIR, 'sts_engine.mjs')).href;
+const MODULE_URL = pathToFileURL(path.join(WASM_DIR, 'sts_engine.js')).href;
 const WASM_PATH = path.join(WASM_DIR, 'sts_engine.wasm');
 
 describe('Save Codec & Diff Logger', () => {

@@ -34,7 +34,7 @@ printf "%s\n" $CORE_SRCS "$ROOT_DIR/wasm/bridge.cpp" | xargs -P "$(nproc)" -I{} 
   fi
 '
 
-echo "[wasm] Linking sts_engine.mjs + sts_engine.wasm..."
+echo "[wasm] Linking sts_engine.js + sts_engine.wasm..."
 em++ -O3 \
   "$OBJ_DIR"/*.o \
   -lembind \
@@ -47,7 +47,7 @@ em++ -O3 \
   -sFILESYSTEM=0 \
   -sNO_EXIT_RUNTIME=1 \
   -sDISABLE_EXCEPTION_CATCHING=0 \
-  -o "$OUT_DIR/sts_engine.mjs"
+  -o "$OUT_DIR/sts_engine.js"
 
-ls -lh "$OUT_DIR/sts_engine.mjs" "$OUT_DIR/sts_engine.wasm"
+ls -lh "$OUT_DIR/sts_engine.js" "$OUT_DIR/sts_engine.wasm"
 echo "[wasm] Build complete."
