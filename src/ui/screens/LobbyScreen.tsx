@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { CHARACTERS, getCharacterMeta, getRelicZh } from '../../data/zh/index.ts';
 import { useGameStore } from '../../store/gameStore.ts';
 import { RelicArt } from '../components/AtlasArt.tsx';
@@ -21,10 +22,15 @@ export function LobbyScreen() {
   const [ascension, setAscension] = useState<number>(0);
   const [finalAct, setFinalAct] = useState<boolean>(true);
   const [seedInput, setSeedInput] = useState<string>('');
+  const [runOptsOpen, setRunOptsOpen] = useState<boolean>(false);
 
   const ready = engineStatus === 'ready';
   const savedChar = autosaveSummary ? getCharacterMeta(autosaveSummary.character) : null;
   const activeChar = CHARACTERS[selectedChar] ?? CHARACTERS[0];
+
+  const runSummaryParts = [`A${ascension}`];
+  if (finalAct) runSummaryParts.push('第四幕');
+  if (seedInput.trim()) runSummaryParts.push(seedInput.trim().toUpperCase());
 
   return (
     <div
@@ -32,7 +38,7 @@ export function LobbyScreen() {
       style={{
         paddingTop: 'calc(clamp(10px, 1.6cqh, 24px) + var(--safe-top, 0px))',
         paddingRight: 'calc(clamp(12px, 1.8cqw, 28px) + var(--safe-right, 0px))',
-        paddingBottom: 'calc(clamp(8px, 1.2cqh, 20px) + var(--safe-bottom-slim, 0px))',
+        paddingBottom: 'calc(clamp(10px, 1.5cqh, 22px) + var(--safe-bottom-slim, 0px))',
         paddingLeft: 'calc(clamp(12px, 1.8cqw, 28px) + var(--safe-left, 0px))',
         gap: 'clamp(8px, 1.4cqh, 18px)',
       }}
@@ -42,35 +48,14 @@ export function LobbyScreen() {
         <ActBackdrop act={1} />
       </div>
 
-      {/* Top Header */}
+      {/* Top Header: Clean Title + Compact Actions */}
       <header className="relative z-10 flex items-center justify-between gap-3 shrink-0">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-baseline gap-2">
-            <h1
-              className="font-serif font-extrabold tracking-wide leading-none"
-              style={{ fontSize: 'var(--text-display)', color: 'var(--ink)' }}
-            >
-              极简杀戮尖塔
-            </h1>
-            <span
-              className="rounded-full px-2.5 py-0.5 font-mono font-semibold whitespace-nowrap"
-              style={{
-                fontSize: 'var(--text-micro)',
-                background: 'var(--card-well)',
-                border: '1px solid var(--glass-border)',
-                color: 'var(--accent-bright)',
-              }}
-            >
-              V2.3.4 离线规则引擎
-            </span>
-          </div>
-          <p
-            className="mt-1 truncate"
-            style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
-          >
-            全四角色 · 进阶 A0–A20 · 第四幕心脏 · 完整确定性重放存档
-          </p>
-        </div>
+        <h1
+          className="font-serif font-extrabold tracking-wide leading-none truncate"
+          style={{ fontSize: 'var(--text-display)', color: 'var(--ink)' }}
+        >
+          杀戮尖塔WEB
+        </h1>
 
         <div className="flex items-center gap-1.5 shrink-0">
           <button
@@ -87,7 +72,7 @@ export function LobbyScreen() {
             className="pressable glass-panel inline-flex items-center justify-center rounded-lg px-3 font-semibold whitespace-nowrap cursor-pointer"
             style={{ height: 'var(--ctrl-h)', fontSize: 'var(--text-caption)', color: 'var(--ink)' }}
           >
-            词条速查
+            词条
           </button>
           <button
             type="button"
@@ -95,7 +80,7 @@ export function LobbyScreen() {
             className="pressable glass-panel inline-flex items-center justify-center rounded-lg px-3 font-semibold whitespace-nowrap cursor-pointer"
             style={{ height: 'var(--ctrl-h)', fontSize: 'var(--text-caption)', color: 'var(--ink)' }}
           >
-            存档与设置
+            设置
           </button>
           <button
             type="button"
@@ -103,16 +88,16 @@ export function LobbyScreen() {
             className="pressable glass-panel inline-flex items-center justify-center rounded-lg px-3 font-semibold whitespace-nowrap cursor-pointer"
             style={{ height: 'var(--ctrl-h)', fontSize: 'var(--text-caption)', color: 'var(--ink)' }}
           >
-            {resolvedTheme === 'dark' ? '切浅色' : '切暗色'}
+            {resolvedTheme === 'dark' ? '浅色' : '暗色'}
           </button>
         </div>
       </header>
 
-      {/* Main Content (gracefully scrolls via .scroll-y ONLY on ultra-short viewports) */}
+      {/* Main Content */}
       {engineStatus !== 'ready' ? (
         <div className="relative z-10 glass-panel mx-auto my-auto rounded-2xl px-8 py-6 text-center">
           <div className="font-serif font-bold" style={{ fontSize: 'var(--text-heading)', color: 'var(--ink)' }}>
-            {engineStatus === 'error' ? '规则引擎加载失败' : '正在初始化 WASM 规则引擎…'}
+            {engineStatus === 'error' ? '规则引擎加载失败' : '正在初始化…'}
           </div>
           {engineError && (
             <div className="mt-2 font-mono" style={{ fontSize: 'var(--text-caption)', color: 'var(--debuff)' }}>
@@ -124,7 +109,7 @@ export function LobbyScreen() {
         <div className="relative z-10 scroll-y flex-1 min-h-0">
           <div
             className="flex min-h-full flex-col justify-center py-0.5"
-            style={{ gap: 'clamp(8px, 1.3cqh, 16px)' }}
+            style={{ gap: 'clamp(10px, 1.6cqh, 20px)' }}
           >
             {hasAutosave && autosaveSummary && savedChar && (
               <div
@@ -146,13 +131,13 @@ export function LobbyScreen() {
                       className="font-bold truncate"
                       style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}
                     >
-                      继续上次征程：{savedChar.name}（进阶 A{autosaveSummary.ascension}）
+                      {savedChar.name} · A{autosaveSummary.ascension}
                     </div>
                     <div
                       className="tabular-nums font-mono truncate"
                       style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
                     >
-                      已进行 {autosaveSummary.actions.length} 步 · 种子 {autosaveSummary.seedString || autosaveSummary.seed}
+                      {autosaveSummary.actions.length} 步 · {autosaveSummary.seedString || autosaveSummary.seed}
                     </div>
                   </div>
                 </div>
@@ -195,12 +180,10 @@ export function LobbyScreen() {
                         : 'var(--shadow-card)',
                     }}
                   >
-                    {/* Top character accent bar */}
                     <div
                       className="absolute inset-x-0 top-0 h-[3.5px]"
                       style={{ background: c.accent }}
                     />
-                    {/* Subtle crest ambiance wash */}
                     <div
                       className="pointer-events-none absolute inset-x-0 top-0 h-20 opacity-20"
                       style={{
@@ -209,14 +192,13 @@ export function LobbyScreen() {
                     />
 
                     <div className="relative z-10">
-                      {/* Header Row: Bespoke HeroArt Crest + Name + HP */}
                       <div className="flex items-center justify-between gap-2 pt-0.5">
                         <div className="flex items-center gap-2 min-w-0">
                           <div
                             className="flex items-center justify-center rounded-xl shrink-0 overflow-hidden"
                             style={{
-                              width: 'clamp(34px, calc(4.0 * var(--u)), 58px)',
-                              height: 'clamp(34px, calc(4.0 * var(--u)), 58px)',
+                              width: 'clamp(36px, calc(4.2 * var(--u)), 60px)',
+                              height: 'clamp(36px, calc(4.2 * var(--u)), 60px)',
                               background: 'var(--card-well)',
                               border: `1px solid ${active ? c.accent : 'var(--glass-border)'}`,
                             }}
@@ -257,7 +239,6 @@ export function LobbyScreen() {
                         </span>
                       </div>
 
-                      {/* Character Archetype Description */}
                       <p
                         className="mt-2.5 leading-snug"
                         style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
@@ -266,7 +247,6 @@ export function LobbyScreen() {
                       </p>
                     </div>
 
-                    {/* Starter Relic Well */}
                     <div
                       className="relative z-10 mt-2.5 flex items-start gap-2 rounded-xl px-2.5 py-2"
                       style={{ background: 'var(--card-well)', border: '1px solid var(--glass-border)' }}
@@ -281,7 +261,7 @@ export function LobbyScreen() {
                           className="font-semibold leading-snug"
                           style={{ fontSize: 'var(--text-caption)', color: c.accent }}
                         >
-                          初始遗物：{relic.name}
+                          {relic.name}
                         </div>
                         <div
                           className="mt-0.5 leading-snug"
@@ -295,129 +275,178 @@ export function LobbyScreen() {
                 );
               })}
             </div>
+
+            {/* Clean Floating Action Row (No full-width footer bar!) */}
+            <div className="flex items-center justify-between gap-3 pt-1 shrink-0">
+              {/* Compact Single Button for Difficulty & Seed Popover */}
+              <button
+                type="button"
+                onClick={() => setRunOptsOpen(true)}
+                className="pressable glass-panel inline-flex items-center gap-2 rounded-xl px-3.5 font-semibold cursor-pointer whitespace-nowrap"
+                style={{
+                  height: 'clamp(40px, 5.2cqh, 50px)',
+                  fontSize: 'var(--text-body)',
+                  color: 'var(--ink)',
+                  border: '1px solid var(--glass-border-strong)',
+                }}
+              >
+                <span>难度与种子</span>
+                <span
+                  className="tabular-nums rounded-full px-2 py-0.5 font-mono font-bold"
+                  style={{
+                    fontSize: 'var(--text-micro)',
+                    background: 'var(--card-well)',
+                    color: ascension > 0 || seedInput.trim() ? 'var(--accent-bright)' : 'var(--ink-soft)',
+                  }}
+                >
+                  {runSummaryParts.join(' · ')}
+                </span>
+              </button>
+
+              {/* Enlarged Primary Embark Button */}
+              <button
+                type="button"
+                disabled={!ready}
+                onClick={() => startRun({ character: selectedChar, ascension, finalAct, seed: seedInput })}
+                className="pressable inline-flex items-center justify-center rounded-2xl font-serif font-extrabold tracking-wide cursor-pointer disabled:opacity-40 shadow-xl whitespace-nowrap"
+                style={{
+                  minHeight: 'clamp(46px, 6.2cqh, 58px)',
+                  padding: '0 clamp(26px, 3.6cqw, 48px)',
+                  fontSize: 'clamp(16px, calc(1.55 * var(--u)), 21px)',
+                  background: `linear-gradient(180deg, color-mix(in srgb, ${activeChar.accent} 86%, #ffffff 14%), ${activeChar.accent})`,
+                  color: '#ffffff',
+                  border: '1.5px solid rgba(255,255,255,0.3)',
+                  boxShadow: `0 10px 26px color-mix(in srgb, ${activeChar.accent} 42%, rgba(0,0,0,0.45))`,
+                }}
+              >
+                以「{activeChar.name}」启程
+              </button>
+            </div>
           </div>
         </div>
       )}
 
-      {/* Bottom Launch Bar */}
-      <footer
-        className="relative z-10 glass-panel flex flex-wrap items-center justify-between rounded-xl shrink-0"
-        style={{
-          gap: 'clamp(8px, 1cqw, 16px)',
-          padding: 'clamp(7px, 0.9cqh, 12px) clamp(12px, 1.4cqw, 20px)',
-        }}
-      >
-        <div
-          className="flex flex-wrap items-center"
-          style={{ gap: 'clamp(10px, 1.5cqw, 22px)' }}
-        >
-          {/* Ascension Control */}
-          <div className="flex items-center gap-1.5">
-            <span
-              className="font-semibold whitespace-nowrap"
-              style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
-            >
-              进阶等级
-            </span>
-            <button
-              type="button"
-              onClick={() => setAscension((a) => Math.max(0, a - 1))}
-              aria-label="降低进阶等级"
-              className="pressable inline-flex items-center justify-center rounded-md font-mono font-bold cursor-pointer"
-              style={{
-                width: 'var(--ctrl-h)',
-                height: 'var(--ctrl-h)',
-                fontSize: 'var(--text-body)',
-                background: 'var(--card-well)',
-                color: 'var(--ink)',
-                border: '1px solid var(--glass-border)',
-              }}
-            >
-              −
-            </button>
-            <span
-              className="tabular-nums w-9 text-center font-mono font-bold"
-              style={{
-                fontSize: 'var(--text-body)',
-                color: ascension > 0 ? 'var(--accent-bright)' : 'var(--ink)',
-              }}
-            >
-              A{ascension}
-            </span>
-            <button
-              type="button"
-              onClick={() => setAscension((a) => Math.min(20, a + 1))}
-              aria-label="提高进阶等级"
-              className="pressable inline-flex items-center justify-center rounded-md font-mono font-bold cursor-pointer"
-              style={{
-                width: 'var(--ctrl-h)',
-                height: 'var(--ctrl-h)',
-                fontSize: 'var(--text-body)',
-                background: 'var(--card-well)',
-                color: 'var(--ink)',
-                border: '1px solid var(--glass-border)',
-              }}
-            >
-              +
-            </button>
-          </div>
-
-          <label
-            className="flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-            style={{ fontSize: 'var(--text-caption)' }}
+      {/* Floating Secondary Popover Modal for Ascension / Final Act / Seed */}
+      <AnimatePresence>
+        {runOptsOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+            onClick={() => setRunOptsOpen(false)}
+            className="absolute inset-0 z-40 flex items-center justify-center bg-black/52 p-4"
           >
-            <input
-              type="checkbox"
-              checked={finalAct}
-              onChange={(e) => setFinalAct(e.target.checked)}
-              className="h-4 w-4 accent-amber-500"
-            />
-            <span style={{ color: 'var(--ink-soft)' }}>开启第四幕（心脏）</span>
-          </label>
-
-          <div className="flex items-center gap-1.5">
-            <span
-              className="whitespace-nowrap"
-              style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 6 }}
+              transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="glass-panel-strong w-full max-w-sm rounded-2xl p-4 space-y-4 shadow-2xl"
             >
-              自定义种子
-            </span>
-            <input
-              type="text"
-              value={seedInput}
-              onChange={(e) => setSeedInput(e.target.value)}
-              placeholder="留空随机"
-              maxLength={18}
-              className="selectable-text rounded-md px-2.5 font-mono uppercase"
-              style={{
-                width: 'clamp(96px, 11cqw, 152px)',
-                height: 'var(--ctrl-h)',
-                fontSize: 'var(--text-caption)',
-                background: 'var(--card-well)',
-                border: '1px solid var(--glass-border)',
-                color: 'var(--ink)',
-              }}
-            />
-          </div>
-        </div>
+              <div className="flex items-center justify-between border-b pb-2.5" style={{ borderColor: 'var(--glass-border)' }}>
+                <h3 className="font-serif font-bold" style={{ fontSize: 'var(--text-heading)', color: 'var(--ink)' }}>
+                  难度与种子
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setRunOptsOpen(false)}
+                  className="pressable rounded-lg px-2.5 py-1 font-semibold cursor-pointer"
+                  style={{ fontSize: 'var(--text-caption)', background: 'var(--card-well)', color: 'var(--ink-soft)' }}
+                >
+                  完成
+                </button>
+              </div>
 
-        <button
-          type="button"
-          disabled={!ready}
-          onClick={() => startRun({ character: selectedChar, ascension, finalAct, seed: seedInput })}
-          className="pressable inline-flex items-center justify-center rounded-xl font-bold cursor-pointer disabled:opacity-40 shadow-md whitespace-nowrap"
-          style={{
-            minHeight: 'var(--ctrl-h)',
-            padding: 'clamp(6px, 0.7cqh, 10px) clamp(16px, 2cqw, 28px)',
-            fontSize: 'var(--text-body)',
-            background: activeChar.accent,
-            color: '#ffffff',
-            border: '1px solid rgba(255,255,255,0.24)',
-          }}
-        >
-          以「{activeChar.name}」启程
-        </button>
-      </footer>
+              {/* Ascension */}
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-semibold" style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}>
+                  进阶等级
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setAscension((a) => Math.max(0, a - 1))}
+                    aria-label="降低进阶等级"
+                    className="pressable inline-flex items-center justify-center rounded-lg font-mono font-bold cursor-pointer"
+                    style={{
+                      width: 'var(--ctrl-h)',
+                      height: 'var(--ctrl-h)',
+                      fontSize: 'var(--text-body)',
+                      background: 'var(--card-well)',
+                      color: 'var(--ink)',
+                      border: '1px solid var(--glass-border)',
+                    }}
+                  >
+                    −
+                  </button>
+                  <span
+                    className="tabular-nums w-11 text-center font-mono font-bold"
+                    style={{
+                      fontSize: 'var(--text-body)',
+                      color: ascension > 0 ? 'var(--accent-bright)' : 'var(--ink)',
+                    }}
+                  >
+                    A{ascension}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setAscension((a) => Math.min(20, a + 1))}
+                    aria-label="提高进阶等级"
+                    className="pressable inline-flex items-center justify-center rounded-lg font-mono font-bold cursor-pointer"
+                    style={{
+                      width: 'var(--ctrl-h)',
+                      height: 'var(--ctrl-h)',
+                      fontSize: 'var(--text-body)',
+                      background: 'var(--card-well)',
+                      color: 'var(--ink)',
+                      border: '1px solid var(--glass-border)',
+                    }}
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              {/* Final Act */}
+              <label className="flex items-center justify-between gap-3 cursor-pointer">
+                <span className="font-semibold" style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}>
+                  第四幕（心脏）
+                </span>
+                <input
+                  type="checkbox"
+                  checked={finalAct}
+                  onChange={(e) => setFinalAct(e.target.checked)}
+                  className="h-4 w-4 accent-amber-500"
+                />
+              </label>
+
+              {/* Seed */}
+              <div className="space-y-1.5">
+                <div className="font-semibold" style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}>
+                  种子代码
+                </div>
+                <input
+                  type="text"
+                  value={seedInput}
+                  onChange={(e) => setSeedInput(e.target.value)}
+                  placeholder="留空随机"
+                  maxLength={18}
+                  className="selectable-text w-full rounded-lg px-3 font-mono uppercase"
+                  style={{
+                    height: 'var(--ctrl-h)',
+                    fontSize: 'var(--text-caption)',
+                    background: 'var(--card-well)',
+                    border: '1px solid var(--glass-border)',
+                    color: 'var(--ink)',
+                  }}
+                />
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

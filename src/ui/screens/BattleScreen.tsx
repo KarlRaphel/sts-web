@@ -21,7 +21,7 @@ import { HpBlockBar } from '../components/HpBlockBar.tsx';
 import { IntentGlyph, OrbGlyph } from '../components/Icons.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
 import { ActBackdrop } from '../components/TextureDefs.tsx';
-import { VfxLayer, type ArrowCoords } from '../components/VfxLayer.tsx';
+import { VfxLayer, type ArrowCoords, type VfxAnchor } from '../components/VfxLayer.tsx';
 import { getCardVisualTheme } from '../theme/cardTheme.ts';
 import { getMonsterVisualTheme } from '../theme/entityTheme.ts';
 
@@ -57,10 +57,12 @@ export function BattleScreen() {
   const battleEpoch = useGameStore((s) => s.battleEpoch);
 
   const arenaRef = useRef<HTMLDivElement | null>(null);
+  const heroRef = useRef<HTMLDivElement | null>(null);
   const handTrackRef = useRef<HTMLDivElement | null>(null);
   const monsterRefs = useRef<Record<number, HTMLButtonElement | null>>({});
   const handRefs = useRef<Record<number, HTMLDivElement | null>>({});
   const [arrow, setArrow] = useState<ArrowCoords | null>(null);
+  const [vfxAnchor, setVfxAnchor] = useState<VfxAnchor | null>(null);
   const [hoveredHandIdx, setHoveredHandIdx] = useState<number | null>(null);
   const [handTrackW, setHandTrackW] = useState<number>(0);
 
@@ -217,6 +219,46 @@ export function BattleScreen() {
     return () => window.removeEventListener('resize', recomputeArrow);
   }, [isTargeting, activeTargetSlot, selectedHandIndex]);
 
+  // Anchor card cast VFX directly onto the actual target (single monster, AOE monster group, or hero)
+  useLayoutEffect(() => {
+    const arenaEl = arenaRef.current;
+    if (!arenaEl || !cardPlayVfx) {
+      setVfxAnchor(null);
+      return;
+    }
+    const aRect = arenaEl.getBoundingClientRect();
+    const centerOf = (el: HTMLElement | null): VfxAnchor | null => {
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return {
+        x: r.left - aRect.left + r.width * 0.5,
+        y: r.top - aRect.top + r.height * 0.5,
+      };
+    };
+
+    if (typeof cardPlayVfx.target === 'number') {
+      setVfxAnchor(centerOf(monsterRefs.current[cardPlayVfx.target]));
+      return;
+    }
+    if (cardPlayVfx.target === 'aoe') {
+      const rects = Object.values(monsterRefs.current)
+        .filter((el): el is HTMLButtonElement => el !== null)
+        .map((el) => el.getBoundingClientRect());
+      if (rects.length > 0) {
+        const minL = Math.min(...rects.map((r) => r.left));
+        const maxR = Math.max(...rects.map((r) => r.right));
+        const minT = Math.min(...rects.map((r) => r.top));
+        const maxB = Math.max(...rects.map((r) => r.bottom));
+        setVfxAnchor({
+          x: (minL + maxR) * 0.5 - aRect.left,
+          y: (minT + maxB) * 0.5 - aRect.top,
+        });
+        return;
+      }
+    }
+    setVfxAnchor(centerOf(heroRef.current));
+  }, [cardPlayVfx]);
+
   if (!state || !battle) return null;
 
   const player = battle.player;
@@ -312,7 +354,12 @@ export function BattleScreen() {
     <div
       ref={arenaRef}
       onClick={() => {
-        if (isChoreoFrozen) skipChoreography();
+        if (isChoreoFrozen) {
+          skipChoreography();
+          return;
+        }
+        if (selectedHandIndex !== null) setSelectedHandIndex(null);
+        if (selectedPotionSlot !== null) setSelectedPotionSlot(null);
       }}
       className="relative flex flex-1 flex-col justify-between overflow-hidden"
       style={{
@@ -325,8 +372,8 @@ export function BattleScreen() {
       {/* LAYER 0: Act-Specific Architectural Atmosphere (100% edge-to-edge, zero safe-area seam!) */}
       <ActBackdrop act={state.act} />
 
-      {/* LAYER 3: Targeting Bezier Arrow & Card Cast VFX */}
-      <VfxLayer arrow={arrow} cardPlayVfx={cardPlayVfx} />
+      {/* LAYER 3: Targeting Bezier Arrow & Target-Anchored Card Cast VFX */}
+      <VfxLayer arrow={arrow} cardPlayVfx={cardPlayVfx} vfxAnchor={vfxAnchor} />
 
       {/* LAYER 3: Turn & Enemy Action Choreography Banner (zero layout shift) */}
       <AnimatePresence>
@@ -508,6 +555,7 @@ export function BattleScreen() {
             </div>
 
             <div
+              ref={heroRef}
               role="button"
               tabIndex={0}
               onClick={(e) => {
@@ -1189,6 +1237,7 @@ export function BattleScreen() {
                     ref={(el) => {
                       handRefs.current[card.handIndex] = el;
                     }}
+                    onClick={(e) => e.stopPropagation()}
                     className="shrink-0"
                     style={{
                       marginLeft: i === 0 ? 0 : handOverlapPx,

@@ -189,7 +189,7 @@ export function TopBar() {
           <BagIcon style={{ width: '15px', height: '15px', flexShrink: 0 }} />
           <span>行囊</span>
           <span
-            className="rounded-full px-1.5 py-0.5 font-mono font-bold leading-none"
+            className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-mono font-bold leading-none"
             style={{
               fontSize: 'var(--text-micro)',
               background: openPopover === 'bag' ? 'rgba(0,0,0,0.22)' : 'var(--card-well)',
@@ -201,7 +201,18 @@ export function TopBar() {
                     : 'var(--ink-soft)',
             }}
           >
-            药{filledPotions.length}/{potionCap} · 遗{state.relics.length}
+            <span className="inline-flex items-center gap-0.5">
+              <PotionIcon style={{ width: '11px', height: '11px', flexShrink: 0 }} />
+              {filledPotions.length}/{potionCap}
+            </span>
+            <span style={{ opacity: 0.45 }}>·</span>
+            <span
+              className="inline-flex items-center gap-0.5"
+              style={{ color: openPopover === 'bag' ? '#ffffff' : 'var(--accent-bright)' }}
+            >
+              <SparkleIcon style={{ width: '11px', height: '11px', flexShrink: 0 }} />
+              {state.relics.length}
+            </span>
           </span>
           {activeCounterRelics.map((rel) => (
             <span
@@ -296,7 +307,7 @@ export function TopBar() {
               <div className="flex items-center gap-2">
                 <BagIcon style={{ width: '16px', height: '16px', color: 'var(--accent)' }} />
                 <span className="font-serif font-bold" style={{ fontSize: 'var(--text-body)' }}>
-                  冒险行囊 · 药水 ({filledPotions.length}/{potionCap}) 与遗物 ({state.relics.length})
+                  行囊
                 </span>
               </div>
               <button
@@ -312,12 +323,10 @@ export function TopBar() {
             <div className="scroll-y flex-1 min-h-0 space-y-3 pr-1">
               {/* Section A: Potions with complete descriptions & direct Use / Discard */}
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5">
+                  <PotionIcon style={{ width: '14px', height: '14px', color: 'var(--buff)' }} />
                   <span className="font-bold" style={{ fontSize: 'var(--text-caption)', color: 'var(--buff)' }}>
-                    药水腰带（{filledPotions.length}/{potionCap}）
-                  </span>
-                  <span style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}>
-                    药水满时可先在此丢弃旧药水
+                    药水（{filledPotions.length}/{potionCap}）
                   </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -413,7 +422,7 @@ export function TopBar() {
                 <div className="flex items-center gap-1.5">
                   <SparkleIcon style={{ width: '14px', height: '14px', color: 'var(--accent)' }} />
                   <span className="font-bold" style={{ fontSize: 'var(--text-caption)', color: 'var(--accent-bright)' }}>
-                    已持有遗物（{state.relics.length} 件）
+                    遗物（{state.relics.length}）
                   </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

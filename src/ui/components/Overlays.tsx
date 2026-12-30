@@ -155,13 +155,13 @@ export function Overlays() {
             </motion.div>
           </motion.div>
         )}
-        {activeModal === 'deck' && state && renderPile('当前牌组', '整局持有的全部卡牌（已按顺序排列）', state.deck)}
-        {activeModal === 'draw' && state?.battle && renderPile('抽牌堆', '已按牌名排序显示（不泄露真实抽牌顺序）', state.battle.drawPile)}
-        {activeModal === 'discard' && state?.battle && renderPile('弃牌堆', '本场战斗中已打出的卡牌', state.battle.discardPile)}
-        {activeModal === 'exhaust' && state?.battle && renderPile('消耗堆', '本场战斗中已消耗移除的卡牌', state.battle.exhaustPile)}
+        {activeModal === 'deck' && state && renderPile('当前牌组', '', state.deck)}
+        {activeModal === 'draw' && state?.battle && renderPile('抽牌堆', '', state.battle.drawPile)}
+        {activeModal === 'discard' && state?.battle && renderPile('弃牌堆', '', state.battle.discardPile)}
+        {activeModal === 'exhaust' && state?.battle && renderPile('消耗堆', '', state.battle.exhaustPile)}
 
         {activeModal === 'map' && state && (
-          <ModalFrame title="查看尖塔地图" subtitle="随时预览路线与首领；仅在地图界面可点击前进" onClose={closeModal} wide>
+          <ModalFrame title="尖塔地图" onClose={closeModal} wide>
             <div style={{ height: 'clamp(220px, 66cqh, 640px)' }}>
               <MapView interactive={state.screen === 'MAP_SCREEN'} onAfterSelect={closeModal} />
             </div>
@@ -169,7 +169,7 @@ export function Overlays() {
         )}
 
         {activeModal === 'log' && (
-          <ModalFrame title="征程战报" subtitle="记录最近 80 条关键出牌、伤害、格挡、遗物与状态变化" onClose={closeModal}>
+          <ModalFrame title="征程战报" onClose={closeModal}>
             {logs.length === 0 ? (
               <div
                 className="py-10 text-center"
@@ -218,7 +218,7 @@ export function Overlays() {
         )}
 
         {activeModal === 'glossary' && (
-          <ModalFrame title="官方规则词条速查" subtitle="常见机制、状态、充能球与观者姿态说明" onClose={closeModal}>
+          <ModalFrame title="词条速查" onClose={closeModal}>
             <div
               className="grid"
               style={{
@@ -245,7 +245,7 @@ export function Overlays() {
         )}
 
         {activeModal === 'settings' && (
-          <ModalFrame title="设置与存档管理" subtitle="所有对局基于种子 + 操作序列确定性自动保存" onClose={closeModal}>
+          <ModalFrame title="设置与存档" onClose={closeModal}>
             <div className="space-y-3">
               {/* Theme & Audio */}
               <div
@@ -260,7 +260,7 @@ export function Overlays() {
                   style={{ background: 'var(--glass-bg)', border: '1px solid var(--glass-border)' }}
                 >
                   <div className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}>
-                    视觉主题
+                    主题
                   </div>
                   <div className="flex gap-2">
                     {([
@@ -295,85 +295,86 @@ export function Overlays() {
                       onChange={(e) => updateSettings({ fastMode: e.target.checked })}
                       className="h-4 w-4 accent-amber-500"
                     />
-                    <span style={{ color: 'var(--ink-soft)' }}>快速飘字与节奏模式</span>
+                    <span style={{ color: 'var(--ink-soft)' }}>快速模式</span>
                   </label>
                 </div>
 
                 <div
-                  className="rounded-xl p-3.5 space-y-2.5"
+                  className="rounded-xl p-3.5 space-y-3"
                   style={{ background: 'var(--glass-bg)', border: '1px solid var(--glass-border)' }}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}>
-                      纯非人声合成音效
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => updateSettings({ muted: !settings.muted })}
-                      className="pressable rounded-lg px-3 font-semibold cursor-pointer"
-                      style={{
-                        height: 'var(--ctrl-h)',
-                        fontSize: 'var(--text-caption)',
-                        background: settings.muted ? 'var(--debuff)' : 'var(--buff)',
-                        color: '#ffffff',
-                      }}
-                    >
-                      {settings.muted ? '已静音' : '已开启'}
-                    </button>
+                  {/* BGM */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}>
+                        背景音乐
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => updateSettings({ bgmMuted: !settings.bgmMuted })}
+                        className="pressable rounded-lg px-2.5 py-1 font-semibold cursor-pointer"
+                        style={{
+                          fontSize: 'var(--text-micro)',
+                          background: settings.bgmMuted ? 'var(--debuff)' : 'var(--buff)',
+                          color: '#ffffff',
+                        }}
+                      >
+                        {settings.bgmMuted ? '关' : '开'}
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        value={Math.round(settings.bgmVolume * 100)}
+                        onChange={(e) => updateSettings({ bgmVolume: Number(e.target.value) / 100, bgmMuted: false })}
+                        className="flex-1 accent-amber-500"
+                      />
+                      <span
+                        className="tabular-nums font-mono w-10 text-right"
+                        style={{ fontSize: 'var(--text-caption)', color: 'var(--ink)' }}
+                      >
+                        {Math.round(settings.bgmVolume * 100)}%
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2.5">
-                    <span style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>音效</span>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      value={Math.round(settings.volume * 100)}
-                      onChange={(e) => updateSettings({ volume: Number(e.target.value) / 100, muted: false })}
-                      className="flex-1 accent-amber-500"
-                    />
-                    <span
-                      className="tabular-nums font-mono w-10 text-right"
-                      style={{ fontSize: 'var(--text-caption)', color: 'var(--ink)' }}
-                    >
-                      {Math.round(settings.volume * 100)}%
-                    </span>
-                  </div>
-                  <div className="pt-1.5 border-t flex items-center justify-between gap-2" style={{ borderColor: 'var(--glass-border)' }}>
-                    <span className="font-bold" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink)' }}>
-                      四幕与事件动态氛围配乐（BGM）
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => updateSettings({ bgmMuted: !settings.bgmMuted })}
-                      className="pressable rounded-lg px-2.5 py-1 font-semibold cursor-pointer"
-                      style={{
-                        fontSize: 'var(--text-micro)',
-                        background: settings.bgmMuted ? 'var(--debuff)' : 'var(--buff)',
-                        color: '#ffffff',
-                      }}
-                    >
-                      {settings.bgmMuted ? '已静音' : '已开启'}
-                    </button>
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <span style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>配乐</span>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      value={Math.round(settings.bgmVolume * 100)}
-                      onChange={(e) => updateSettings({ bgmVolume: Number(e.target.value) / 100, bgmMuted: false })}
-                      className="flex-1 accent-amber-500"
-                    />
-                    <span
-                      className="tabular-nums font-mono w-10 text-right"
-                      style={{ fontSize: 'var(--text-caption)', color: 'var(--ink)' }}
-                    >
-                      {Math.round(settings.bgmVolume * 100)}%
-                    </span>
-                  </div>
-                  <div style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}>
-                    快捷键：E 结束回合 · Esc 取消选中/关闭弹窗 · M 地图 · D 牌组
+
+                  {/* SFX */}
+                  <div className="pt-2 border-t space-y-1.5" style={{ borderColor: 'var(--glass-border)' }}>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}>
+                        音效
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => updateSettings({ muted: !settings.muted })}
+                        className="pressable rounded-lg px-2.5 py-1 font-semibold cursor-pointer"
+                        style={{
+                          fontSize: 'var(--text-micro)',
+                          background: settings.muted ? 'var(--debuff)' : 'var(--buff)',
+                          color: '#ffffff',
+                        }}
+                      >
+                        {settings.muted ? '关' : '开'}
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        value={Math.round(settings.volume * 100)}
+                        onChange={(e) => updateSettings({ volume: Number(e.target.value) / 100, muted: false })}
+                        className="flex-1 accent-amber-500"
+                      />
+                      <span
+                        className="tabular-nums font-mono w-10 text-right"
+                        style={{ fontSize: 'var(--text-caption)', color: 'var(--ink)' }}
+                      >
+                        {Math.round(settings.volume * 100)}%
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -384,13 +385,8 @@ export function Overlays() {
                 style={{ background: 'var(--glass-bg)', border: '1px solid var(--glass-border)' }}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2.5">
-                  <div>
-                    <div className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}>
-                      存档码备份与恢复（防 iOS 清缓存）
-                    </div>
-                    <div style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
-                      存档码仅含种子与操作历史，可在任意设备离线恢复当前精确状态
-                    </div>
+                  <div className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}>
+                    存档码
                   </div>
                   <button
                     type="button"
@@ -414,7 +410,7 @@ export function Overlays() {
                       color: 'var(--accent-ink)',
                     }}
                   >
-                    生成 / 复制存档码
+                    复制存档码
                   </button>
                 </div>
 
@@ -809,7 +805,7 @@ function HeroInfoModal({
               style={{ fontSize: 'var(--text-body)', background: 'var(--glass-bg-strong)', color: 'var(--gold)' }}
             >
               <CoinIcon style={{ width: '15px', height: '15px' }} />
-              {state.gold}G
+              {state.gold}
             </span>
           </div>
         </div>

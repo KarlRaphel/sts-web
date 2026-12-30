@@ -188,15 +188,10 @@ export function CompendiumModal({ onClose }: { onClose: () => void }) {
         style={{ maxWidth: 'min(95cqw, 1080px)' }}
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 shrink-0 pb-2.5 border-b" style={{ borderColor: 'var(--glass-border)' }}>
-          <div className="min-w-0">
-            <h3 className="font-serif font-bold leading-snug" style={{ fontSize: 'var(--text-heading)', color: 'var(--ink)' }}>
-              尖塔图鉴 · 几何木刻收藏馆
-            </h3>
-            <p className="mt-0.5 truncate" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
-              全量 661 项本地预缓存素材 · 点选任意条目可查看完整规则说明
-            </p>
-          </div>
+        <div className="flex items-center justify-between gap-3 shrink-0 pb-2.5 border-b" style={{ borderColor: 'var(--glass-border)' }}>
+          <h3 className="font-serif font-bold leading-snug" style={{ fontSize: 'var(--text-heading)', color: 'var(--ink)' }}>
+            尖塔图鉴
+          </h3>
           <button
             type="button"
             onClick={onClose}
