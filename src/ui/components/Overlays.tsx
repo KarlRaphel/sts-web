@@ -12,9 +12,11 @@ import {
 import type { NonCombatOutcome } from '../../engine/outcomeAnalyzer.ts';
 import type { CardView, StsGameState } from '../../engine/types.ts';
 import { useGameStore } from '../../store/gameStore.ts';
+import { PotionArt, RelicArt } from './AtlasArt.tsx';
 import { CardTile } from './CardTile.tsx';
+import { CompendiumModal } from './CompendiumModal.tsx';
 import { HeroArt } from './EntityArt.tsx';
-import { BoltIcon, CoinIcon, HeartIcon, OrbGlyph, PotionIcon, ShieldIcon, SparkleIcon } from './Icons.tsx';
+import { BoltIcon, CoinIcon, HeartIcon, OrbGlyph, ShieldIcon, SparkleIcon } from './Icons.tsx';
 import { StatusBadge } from './StatusBadge.tsx';
 import { MapView } from '../screens/MapScreen.tsx';
 
@@ -73,6 +75,7 @@ export function Overlays() {
     <>
       {/* Layer 4 (z-50): Main Modal Overlays */}
       <AnimatePresence>
+        {activeModal === 'compendium' && <CompendiumModal onClose={closeModal} />}
         {activeModal === 'hero' && state && (
           <HeroInfoModal
             state={state}
@@ -319,7 +322,7 @@ export function Overlays() {
                     </button>
                   </div>
                   <div className="flex items-center gap-2.5">
-                    <span style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>音量</span>
+                    <span style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>音效</span>
                     <input
                       type="range"
                       min={0}
@@ -333,6 +336,40 @@ export function Overlays() {
                       style={{ fontSize: 'var(--text-caption)', color: 'var(--ink)' }}
                     >
                       {Math.round(settings.volume * 100)}%
+                    </span>
+                  </div>
+                  <div className="pt-1.5 border-t flex items-center justify-between gap-2" style={{ borderColor: 'var(--glass-border)' }}>
+                    <span className="font-bold" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink)' }}>
+                      四幕与事件动态氛围配乐（BGM）
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => updateSettings({ bgmMuted: !settings.bgmMuted })}
+                      className="pressable rounded-lg px-2.5 py-1 font-semibold cursor-pointer"
+                      style={{
+                        fontSize: 'var(--text-micro)',
+                        background: settings.bgmMuted ? 'var(--debuff)' : 'var(--buff)',
+                        color: '#ffffff',
+                      }}
+                    >
+                      {settings.bgmMuted ? '已静音' : '已开启'}
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <span style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>配乐</span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={Math.round(settings.bgmVolume * 100)}
+                      onChange={(e) => updateSettings({ bgmVolume: Number(e.target.value) / 100, bgmMuted: false })}
+                      className="flex-1 accent-amber-500"
+                    />
+                    <span
+                      className="tabular-nums font-mono w-10 text-right"
+                      style={{ fontSize: 'var(--text-caption)', color: 'var(--ink)' }}
+                    >
+                      {Math.round(settings.bgmVolume * 100)}%
                     </span>
                   </div>
                   <div style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}>
@@ -907,9 +944,16 @@ function HeroInfoModal({
                   style={{ background: 'var(--card-well)', border: '1px solid var(--glass-border)' }}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--accent-bright)' }}>
-                      {zh.name}
-                    </span>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <RelicArt
+                        enumName={rel.enumName}
+                        accent="var(--accent)"
+                        style={{ width: '26px', height: '26px', flexShrink: 0 }}
+                      />
+                      <span className="font-bold truncate" style={{ fontSize: 'var(--text-body)', color: 'var(--accent-bright)' }}>
+                        {zh.name}
+                      </span>
+                    </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       {rel.counter >= 0 && (
                         <span
@@ -1171,21 +1215,28 @@ function OutcomeRevealModal({
                   return (
                     <div
                       key={idx}
-                      className="rounded-xl p-3 flex flex-col gap-1"
+                      className="rounded-xl p-3 flex items-start gap-2.5"
                       style={{
                         background: 'var(--card-well)',
                         border: '1.5px solid var(--accent)',
                       }}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--accent-bright)' }}>
-                          获得遗物：{zh.name}
-                        </span>
-                        <span style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}>{rel.tier}</span>
+                      <RelicArt
+                        enumName={rel.enumName}
+                        accent="var(--accent)"
+                        style={{ width: '32px', height: '32px', flexShrink: 0, marginTop: '1px' }}
+                      />
+                      <div className="min-w-0 flex-1 flex flex-col gap-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--accent-bright)' }}>
+                            获得遗物：{zh.name}
+                          </span>
+                          <span style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}>{rel.tier}</span>
+                        </div>
+                        <p className="leading-relaxed" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
+                          {zh.desc || '无额外说明。'}
+                        </p>
                       </div>
-                      <p className="leading-relaxed" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
-                        {zh.desc || '无额外说明。'}
-                      </p>
                     </div>
                   );
                 })}
@@ -1221,7 +1272,7 @@ function OutcomeRevealModal({
                       className="rounded-xl p-3 flex items-start gap-2.5"
                       style={{ background: 'var(--card-well)', border: '1px solid var(--buff)' }}
                     >
-                      <PotionIcon style={{ width: '18px', height: '18px', color: 'var(--buff)', flexShrink: 0, marginTop: '2px' }} />
+                      <PotionArt name={pot.name} accent="var(--buff)" style={{ width: '28px', height: '28px', flexShrink: 0, marginTop: '1px' }} />
                       <div className="min-w-0">
                         <div className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}>
                           获得药水：{pz.name}

@@ -12,8 +12,10 @@ import {
 import { resolveBossRelicState } from '../../engine/outcomeAnalyzer.ts';
 import type { ChoiceView, StsGameState } from '../../engine/types.ts';
 import { useGameStore } from '../../store/gameStore.ts';
+import { PotionArt, RelicArt } from '../components/AtlasArt.tsx';
 import { CardTile } from '../components/CardTile.tsx';
-import { ChestIcon, CoinIcon, FlameIcon, PotionIcon, SparkleIcon } from '../components/Icons.tsx';
+import { EventArt } from '../components/EventArt.tsx';
+import { ChestIcon, CoinIcon, FlameIcon, SparkleIcon } from '../components/Icons.tsx';
 import { ActBackdrop } from '../components/TextureDefs.tsx';
 
 const CARD_GRID_STYLE = {
@@ -255,46 +257,57 @@ function EventView({ state, onStep }: { state: StsGameState; onStep: (a: number)
     );
   }
 
-  // Neow or Standard Event
+  // Neow or Standard Event — Two-column illustrated woodcut layout on landscape screens
   return (
     <div
       className="flex flex-1 items-center justify-center overflow-hidden"
       style={{ padding: 'clamp(10px, 1.8cqw, 28px)' }}
     >
       <div
-        className="glass-panel flex max-h-[92%] w-full flex-col rounded-2xl"
+        className="glass-panel flex max-h-[92%] w-full flex-col sm:flex-row rounded-2xl overflow-hidden"
         style={{
-          maxWidth: 'min(92cqw, 860px)',
-          padding: 'clamp(14px, 2cqw, 28px)',
-          gap: 'clamp(10px, 1.6cqh, 20px)',
+          maxWidth: 'min(94cqw, 940px)',
+          padding: 'clamp(14px, 2cqw, 26px)',
+          gap: 'clamp(12px, 1.8cqw, 24px)',
         }}
       >
-        <div className="shrink-0">
-          <div className="flex items-center gap-2">
-            <SparkleIcon
-              className="shrink-0"
-              style={{
-                width: 'clamp(18px, 1.6cqw, 24px)',
-                height: 'clamp(18px, 1.6cqw, 24px)',
-                color: 'var(--accent)',
-              }}
+        {/* Left Column: Woodcut Event Illustration + Title & Narrative */}
+        <div
+          className="flex flex-col shrink-0 sm:justify-between"
+          style={{ width: 'clamp(200px, 31cqw, 300px)', maxWidth: '100%' }}
+        >
+          <div>
+            <EventArt
+              eventKey={state.curEvent}
+              className="w-full"
             />
-            <h2
-              className="font-serif font-bold leading-snug"
-              style={{ fontSize: 'var(--text-heading)', color: 'var(--ink)' }}
+            <div className="mt-2.5 flex items-center gap-2">
+              <SparkleIcon
+                className="shrink-0"
+                style={{
+                  width: 'clamp(16px, 1.4cqw, 22px)',
+                  height: 'clamp(16px, 1.4cqw, 22px)',
+                  color: 'var(--accent)',
+                }}
+              />
+              <h2
+                className="font-serif font-bold leading-snug"
+                style={{ fontSize: 'var(--text-heading)', color: 'var(--ink)' }}
+              >
+                {ev.title}
+              </h2>
+            </div>
+            <p
+              className="mt-1.5 leading-relaxed"
+              style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
             >
-              {ev.title}
-            </h2>
+              {ev.summary}
+            </p>
           </div>
-          <p
-            className="mt-2 leading-relaxed"
-            style={{ fontSize: 'var(--text-body)', color: 'var(--ink-soft)' }}
-          >
-            {ev.summary}
-          </p>
         </div>
 
-        <div className="scroll-y flex flex-1 min-h-0 flex-col gap-2 pr-1">
+        {/* Right Column: Interactive Event Options */}
+        <div className="scroll-y flex flex-1 min-h-0 flex-col justify-center gap-2 pr-1">
           {state.choices.map((ch) => {
             if (ch.kind === 'NEOW_OPTION') {
               const nz = getNeowOptionZh(ch.bonusId, ch.drawbackId);
@@ -485,25 +498,33 @@ function RewardsView({
                     type="button"
                     disabled={!ch.valid}
                     onClick={() => onStep(ch.actionId)}
-                    className="pressable glass-panel-strong hover-lift flex flex-col justify-between rounded-xl p-3.5 text-left cursor-pointer disabled:opacity-45"
+                    className="pressable glass-panel-strong hover-lift flex items-start gap-3 rounded-xl p-3.5 text-left cursor-pointer disabled:opacity-45"
                   >
-                    <div className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--accent)' }}>
-                      遗物：{rz.name}
-                    </div>
-                    <div
-                      className="mt-1 leading-snug"
-                      style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
-                    >
-                      {rz.desc}
-                    </div>
-                    {hasSapphireKey && (
-                      <div
-                        className="mt-1.5 font-semibold"
-                        style={{ fontSize: 'var(--text-micro)', color: 'var(--debuff)' }}
-                      >
-                        注意：拿取此遗物将放弃蓝宝石钥匙
+                    <RelicArt
+                      enumName={ch.relic.enumName}
+                      accent="var(--accent)"
+                      className="shrink-0 mt-0.5"
+                      style={{ width: 'clamp(28px, 2.6cqw, 36px)', height: 'clamp(28px, 2.6cqw, 36px)' }}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--accent)' }}>
+                        遗物：{rz.name}
                       </div>
-                    )}
+                      <div
+                        className="mt-1 leading-snug"
+                        style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
+                      >
+                        {rz.desc}
+                      </div>
+                      {hasSapphireKey && (
+                        <div
+                          className="mt-1.5 font-semibold"
+                          style={{ fontSize: 'var(--text-micro)', color: 'var(--debuff)' }}
+                        >
+                          注意：拿取此遗物将放弃蓝宝石钥匙
+                        </div>
+                      )}
+                    </div>
                   </button>
                 );
               }
@@ -518,12 +539,13 @@ function RewardsView({
                     onClick={() => onStep(ch.actionId)}
                     className="pressable glass-panel-strong hover-lift flex items-start gap-2.5 rounded-xl p-3.5 text-left cursor-pointer disabled:opacity-75"
                   >
-                    <PotionIcon
+                    <PotionArt
+                      name={ch.potion.name}
+                      accent={isBagFull ? 'var(--ink-muted)' : 'var(--buff)'}
                       className="shrink-0 mt-0.5"
                       style={{
-                        width: 'clamp(20px, 1.8cqw, 26px)',
-                        height: 'clamp(20px, 1.8cqw, 26px)',
-                        color: isBagFull ? 'var(--ink-muted)' : 'var(--buff)',
+                        width: 'clamp(28px, 2.5cqw, 34px)',
+                        height: 'clamp(28px, 2.5cqw, 34px)',
                       }}
                     />
                     <div className="min-w-0 flex-1">
@@ -760,15 +782,33 @@ function BossRelicView({ state, onStep }: { state: StsGameState; onStep: (a: num
                   }}
                 >
                   <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <div
-                        className="font-serif font-bold leading-snug"
-                        style={{
-                          fontSize: 'var(--text-heading)',
-                          color: isClaimed ? 'var(--buff)' : isUnselected ? 'var(--ink-soft)' : 'var(--accent)',
-                        }}
-                      >
-                        {rz.name}
+                    <div className="flex items-center justify-between gap-2.5">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div
+                          className="flex items-center justify-center rounded-xl shrink-0"
+                          style={{
+                            width: 'clamp(38px, 3.6cqw, 52px)',
+                            height: 'clamp(38px, 3.6cqw, 52px)',
+                            background: 'var(--card-well)',
+                            border: `1px solid ${isClaimed ? 'var(--buff)' : 'var(--glass-border)'}`,
+                            padding: '4px',
+                          }}
+                        >
+                          <RelicArt
+                            enumName={ch.relic.enumName}
+                            accent={isClaimed ? 'var(--buff)' : 'var(--accent)'}
+                            className="w-full h-full"
+                          />
+                        </div>
+                        <div
+                          className="font-serif font-bold leading-snug"
+                          style={{
+                            fontSize: 'var(--text-heading)',
+                            color: isClaimed ? 'var(--buff)' : isUnselected ? 'var(--ink-soft)' : 'var(--accent)',
+                          }}
+                        >
+                          {rz.name}
+                        </div>
                       </div>
                       {isClaimed && (
                         <span
@@ -927,18 +967,25 @@ function ShopView({ state, onStep }: { state: StsGameState; onStep: (a: number) 
                     onClick={() => onStep(ch.actionId)}
                     className="pressable glass-panel-strong hover-lift flex items-start justify-between gap-2.5 rounded-xl p-2.5 text-left cursor-pointer disabled:opacity-45"
                   >
-                    <div className="min-w-0">
-                      <div
-                        className="font-bold leading-snug"
-                        style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}
-                      >
-                        {rz.name}
-                      </div>
-                      <div
-                        className="mt-0.5 leading-snug"
-                        style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-soft)' }}
-                      >
-                        {rz.desc}
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <RelicArt
+                        enumName={ch.relic.enumName}
+                        accent="var(--accent)"
+                        style={{ width: '30px', height: '30px', flexShrink: 0, marginTop: '1px' }}
+                      />
+                      <div className="min-w-0">
+                        <div
+                          className="font-bold leading-snug"
+                          style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}
+                        >
+                          {rz.name}
+                        </div>
+                        <div
+                          className="mt-0.5 leading-snug"
+                          style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-soft)' }}
+                        >
+                          {rz.desc}
+                        </div>
                       </div>
                     </div>
                     <span
@@ -975,36 +1022,43 @@ function ShopView({ state, onStep }: { state: StsGameState; onStep: (a: number) 
                     onClick={() => onStep(ch.actionId)}
                     className="pressable glass-panel-strong hover-lift flex items-start justify-between gap-2.5 rounded-xl p-2.5 text-left cursor-pointer disabled:opacity-65"
                   >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span
-                          className="font-bold leading-snug"
-                          style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <PotionArt
+                        name={ch.potion.name}
+                        accent={!ch.valid && potionsFull ? 'var(--ink-muted)' : 'var(--buff)'}
+                        style={{ width: '28px', height: '28px', flexShrink: 0, marginTop: '1px' }}
+                      />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span
+                            className="font-bold leading-snug"
+                            style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}
+                          >
+                            {pz.name}
+                          </span>
+                          {!ch.valid && potionsFull && (
+                            <span
+                              className="rounded px-1.5 py-0.2 font-semibold"
+                              style={{ fontSize: 'var(--text-micro)', background: 'var(--hp-soft)', color: 'var(--hp)' }}
+                            >
+                              药水栏满
+                            </span>
+                          )}
+                          {!ch.valid && !potionsFull && cantAfford && (
+                            <span
+                              className="rounded px-1.5 py-0.2 font-semibold"
+                              style={{ fontSize: 'var(--text-micro)', background: 'var(--card-well)', color: 'var(--ink-muted)' }}
+                            >
+                              金币不足
+                            </span>
+                          )}
+                        </div>
+                        <div
+                          className="mt-0.5 leading-snug"
+                          style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-soft)' }}
                         >
-                          {pz.name}
-                        </span>
-                        {!ch.valid && potionsFull && (
-                          <span
-                            className="rounded px-1.5 py-0.2 font-semibold"
-                            style={{ fontSize: 'var(--text-micro)', background: 'var(--hp-soft)', color: 'var(--hp)' }}
-                          >
-                            药水栏满
-                          </span>
-                        )}
-                        {!ch.valid && !potionsFull && cantAfford && (
-                          <span
-                            className="rounded px-1.5 py-0.2 font-semibold"
-                            style={{ fontSize: 'var(--text-micro)', background: 'var(--card-well)', color: 'var(--ink-muted)' }}
-                          >
-                            金币不足
-                          </span>
-                        )}
-                      </div>
-                      <div
-                        className="mt-0.5 leading-snug"
-                        style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-soft)' }}
-                      >
-                        {pz.desc}
+                          {pz.desc}
+                        </div>
                       </div>
                     </div>
                     <span

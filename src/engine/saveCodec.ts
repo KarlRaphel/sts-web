@@ -7,6 +7,8 @@ export interface StoredSettings {
   theme: 'system' | 'light' | 'dark';
   muted: boolean;
   volume: number;
+  bgmMuted: boolean;
+  bgmVolume: number;
   fastMode: boolean;
 }
 
@@ -14,6 +16,8 @@ export const DEFAULT_SETTINGS: StoredSettings = {
   theme: 'system',
   muted: false,
   volume: 0.65,
+  bgmMuted: false,
+  bgmVolume: 0.35,
   fastMode: false,
 };
 
@@ -114,6 +118,8 @@ export function loadSettings(): StoredSettings {
       theme: parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system' ? parsed.theme : 'system',
       muted: typeof parsed.muted === 'boolean' ? parsed.muted : DEFAULT_SETTINGS.muted,
       volume: typeof parsed.volume === 'number' && parsed.volume >= 0 && parsed.volume <= 1 ? parsed.volume : DEFAULT_SETTINGS.volume,
+      bgmMuted: typeof parsed.bgmMuted === 'boolean' ? parsed.bgmMuted : DEFAULT_SETTINGS.bgmMuted,
+      bgmVolume: typeof parsed.bgmVolume === 'number' && parsed.bgmVolume >= 0 && parsed.bgmVolume <= 1 ? parsed.bgmVolume : DEFAULT_SETTINGS.bgmVolume,
       fastMode: typeof parsed.fastMode === 'boolean' ? parsed.fastMode : DEFAULT_SETTINGS.fastMode,
     };
   } catch {

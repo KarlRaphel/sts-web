@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { bgm, resolveBgmTrack } from './audio/bgm.ts';
 import { sfx } from './audio/synth.ts';
 import PwaBanner from './pwa/PwaBanner.tsx';
 import { useGameStore } from './store/gameStore.ts';
@@ -33,11 +34,19 @@ export function App() {
     if (meta) meta.setAttribute('content', bg);
   }, [resolvedTheme]);
 
-  // Unlock Web Audio on first user interaction + recover iOS Safari interrupted AudioContext
+  // Unlock Web Audio (SFX + dynamic BGM) on first user gesture + pause cleanly in background
   useEffect(() => {
-    const unlock = () => sfx.resume();
+    const unlock = () => {
+      sfx.resume();
+      bgm.resume();
+    };
     const onVisible = () => {
-      if (document.visibilityState === 'visible') sfx.resume();
+      if (document.visibilityState === 'visible') {
+        sfx.resume();
+        bgm.resume();
+      } else {
+        bgm.pauseForBackground();
+      }
     };
     window.addEventListener('pointerdown', unlock, { passive: true });
     window.addEventListener('keydown', unlock, { passive: true });
@@ -48,6 +57,28 @@ export function App() {
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, []);
+
+  // Dynamically switch procedural BGM track by Act / Boss / Shop / Rest / Special Event
+  useEffect(() => {
+    const isBossBattle =
+      !!state?.inBattle &&
+      (state.battle?.monsters.some((m) =>
+        ['SLIME_BOSS', 'THE_GUARDIAN', 'HEXAGHOST', 'BRONZE_AUTOMATON', 'THE_CHAMP', 'THE_COLLECTOR', 'AWAKENED_ONE', 'TIME_EATER', 'DONU', 'DECA', 'CORRUPT_HEART'].includes(
+          m.enumName,
+        ),
+      ) ??
+        false);
+    const track = resolveBgmTrack({
+      view,
+      act: state?.act,
+      screen: state?.screen,
+      inBattle: state?.inBattle,
+      isBossBattle,
+      curEvent: state?.curEvent,
+      done: state?.done,
+    });
+    bgm.setTrack(track);
+  }, [view, state?.act, state?.screen, state?.inBattle, state?.curEvent, state?.done, state?.battle?.monsters.length]);
 
   // Desktop keyboard shortcuts (Esc / E / M / D)
   useEffect(() => {

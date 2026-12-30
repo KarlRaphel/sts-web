@@ -1,8 +1,14 @@
 import { getActAtmosphere } from '../theme/entityTheme.ts';
 
 /**
- * Architectural, low-contrast procedural SVG arena backdrop tailored to each Act.
- * Positioned behind combat entities so cards and intents keep maximum contrast.
+ * Hand-drawn geometric woodcut arena landscapes tailored to each of the 4 Acts:
+ *   Act 1 (Exordium)  — Ancient stone ruin pillars, hanging iron braziers & torches
+ *   Act 2 (The City)  — Gothic clockwork spires, flying buttresses & warm lit windows
+ *   Act 3 (Beyond)    — Floating shattered monoliths, astral rings & crystal spires
+ *   Act 4 (Ending)    — Obsidian heart sanctum with crimson arterial veins & shards
+ *
+ * Kept at low atmospheric opacity so foreground woodcut entities & cards stay crisp
+ * in both Dark and Light themes.
  */
 export function ActBackdrop({ act }: { act: number }) {
   const atmo = getActAtmosphere(act);
@@ -19,16 +25,16 @@ export function ActBackdrop({ act }: { act: number }) {
         overflow: 'hidden',
       }}
     >
-      {/* Subtle dual atmospheric glow */}
+      {/* Dual atmospheric radial glow */}
       <div
         style={{
           position: 'absolute',
           inset: 0,
-          background: `radial-gradient(ellipse 64% 52% at 50% 18%, ${atmo.primaryGlow} 0%, transparent 72%), radial-gradient(ellipse 56% 48% at 18% 82%, ${atmo.secondaryGlow} 0%, transparent 70%), radial-gradient(ellipse 52% 46% at 86% 78%, ${atmo.secondaryGlow} 0%, transparent 72%)`,
+          background: `radial-gradient(ellipse 68% 54% at 50% 16%, ${atmo.primaryGlow} 0%, transparent 72%), radial-gradient(ellipse 56% 48% at 16% 84%, ${atmo.secondaryGlow} 0%, transparent 70%), radial-gradient(ellipse 54% 48% at 86% 78%, ${atmo.secondaryGlow} 0%, transparent 72%)`,
         }}
       />
 
-      {/* Act-specific architectural SVG linework */}
+      {/* Hand-drawn geometric woodcut scenic layer */}
       <svg
         viewBox="0 0 1200 700"
         preserveAspectRatio="xMidYMid slice"
@@ -37,134 +43,139 @@ export function ActBackdrop({ act }: { act: number }) {
           inset: 0,
           width: '100%',
           height: '100%',
-          opacity: 0.18,
+          opacity: 0.24,
         }}
       >
         {atmo.act === 1 && (
-          /* Act 1 — Exordium: Gothic pointed stone arches & faint floor flagstones */
-          <g fill="none" stroke={c} strokeLinecap="round" strokeLinejoin="round">
-            {/* Outer cathedral vault arch */}
-            <path d="M120 690 V310 Q120 90 600 32 Q1080 90 1080 310 V690" strokeWidth="2.4" />
-            <path d="M165 690 V320 Q165 135 600 76 Q1035 135 1035 320 V690" strokeWidth="1.2" opacity="0.65" />
+          /* ACT 1 — EXORDIUM: Ancient stone ruin hall, hanging braziers & carved archway */
+          <g stroke={c} strokeLinecap="round" strokeLinejoin="round">
+            {/* Distant stepped sanctuary mountain & central archway */}
+            <polygon points="320,540 460,210 600,145 740,210 880,540" fill={c} fillOpacity="0.06" strokeWidth="1.4" />
+            <path d="M475 540 V310 L600 205 L725 310 V540 Z" fill={c} fillOpacity="0.1" strokeWidth="2.2" />
+            <path d="M510 540 V325 L600 248 L690 325 V540" fill="none" strokeWidth="1.4" opacity="0.7" />
+            {/* Keystone rune */}
+            <polygon points="600,162 620,190 600,216 580,190" fill={c} fillOpacity="0.22" strokeWidth="1.6" />
 
-            {/* Side pointed stone alcoves */}
-            <path d="M210 560 V330 Q210 215 320 175 Q430 215 430 330 V560" strokeWidth="1.6" opacity="0.7" />
-            <path d="M770 560 V330 Q770 215 880 175 Q990 215 990 330 V560" strokeWidth="1.6" opacity="0.7" />
+            {/* Left & Right weathered stone pillars with cracks */}
+            <g fill={c} fillOpacity="0.1" strokeWidth="2">
+              <polygon points="64,700 84,82 152,82 168,700" />
+              <polygon points="212,560 226,185 278,185 290,560" fillOpacity="0.07" />
+              <polygon points="1032,700 1048,82 1116,82 1136,700" />
+              <polygon points="910,560 922,185 974,185 988,560" fillOpacity="0.07" />
+            </g>
+            {/* Carved stone cracks & creeping ruin vines */}
+            <path d="M110 170 L126 218 L114 256 M1088 210 L1072 252 L1086 294" fill="none" strokeWidth="1.3" opacity="0.65" />
+            <path d="M226 240 L254 275 L236 320 M972 230 L944 268 L964 316" fill="none" strokeWidth="1.2" opacity="0.55" />
 
-            {/* Central keystone & vertical rib */}
-            <polygon points="600,48 618,74 600,98 582,74" strokeWidth="1.5" fill={c} fillOpacity="0.16" />
-            <path d="M470 520 V290 Q470 185 600 135 Q730 185 730 290 V520" strokeWidth="1.3" strokeDasharray="8 6" opacity="0.55" />
+            {/* Hanging iron torch braziers with woodcut flame tongues */}
+            <line x1="365" y1="0" x2="365" y2="215" strokeWidth="1.4" strokeDasharray="6 4" opacity="0.7" />
+            <polygon points="342,215 388,215 378,242 352,242" fill={c} fillOpacity="0.25" strokeWidth="1.8" />
+            <polygon points="365,176 378,202 365,214 352,202" fill="#f59e0b" fillOpacity="0.55" stroke="#fbbf24" strokeWidth="1.2" />
 
-            {/* Hanging iron torch chains */}
-            <path d="M320 60 V210 M880 60 V210" strokeWidth="1.2" strokeDasharray="4 4" opacity="0.6" />
-            <path d="M304 210 h32 l-6 18 h-20 z M864 210 h32 l-6 18 h-20 z" strokeWidth="1.4" fill={c} fillOpacity="0.14" />
+            <line x1="835" y1="0" x2="835" y2="215" strokeWidth="1.4" strokeDasharray="6 4" opacity="0.7" />
+            <polygon points="812,215 858,215 848,242 822,242" fill={c} fillOpacity="0.25" strokeWidth="1.8" />
+            <polygon points="835,176 848,202 835,214 822,202" fill="#f59e0b" fillOpacity="0.55" stroke="#fbbf24" strokeWidth="1.2" />
 
-            {/* Perspective stone floor grid */}
-            <line x1="60" y1="535" x2="1140" y2="535" strokeWidth="1.4" opacity="0.55" />
-            <line x1="20" y1="595" x2="1180" y2="595" strokeWidth="1.1" opacity="0.4" />
-            <line x1="0" y1="655" x2="1200" y2="655" strokeWidth="1.0" opacity="0.3" />
-            <line x1="360" y1="535" x2="180" y2="700" strokeWidth="1.1" opacity="0.42" />
-            <line x1="480" y1="535" x2="390" y2="700" strokeWidth="1.1" opacity="0.42" />
-            <line x1="600" y1="535" x2="600" y2="700" strokeWidth="1.1" opacity="0.45" />
-            <line x1="720" y1="535" x2="810" y2="700" strokeWidth="1.1" opacity="0.42" />
-            <line x1="840" y1="535" x2="1020" y2="700" strokeWidth="1.1" opacity="0.42" />
+            {/* Perspective flagstone floor */}
+            <line x1="40" y1="540" x2="1160" y2="540" strokeWidth="1.8" opacity="0.68" />
+            <line x1="10" y1="604" x2="1190" y2="604" strokeWidth="1.2" opacity="0.45" />
+            <path d="M360 540 L180 700 M480 540 L390 700 M600 540 L600 700 M720 540 L810 700 M840 540 L1020 700" fill="none" strokeWidth="1.2" opacity="0.48" />
           </g>
         )}
 
         {atmo.act === 2 && (
-          /* Act 2 — The City: Clockwork concentric rings & fluted cathedral pillars */
-          <g fill="none" stroke={c} strokeLinecap="round" strokeLinejoin="round">
-            {/* Grand clockwork astrolabe rings */}
-            <circle cx="600" cy="245" r="220" strokeWidth="2" opacity="0.65" />
-            <circle cx="600" cy="245" r="185" strokeWidth="1.3" strokeDasharray="10 7" opacity="0.7" />
-            <circle cx="600" cy="245" r="132" strokeWidth="1.6" opacity="0.55" />
-            <circle cx="600" cy="245" r="64" strokeWidth="1.2" strokeDasharray="4 5" opacity="0.6" />
+          /* ACT 2 — THE CITY: Gothic skyline spires, flying buttresses & brass clockwork */
+          <g stroke={c} strokeLinecap="round" strokeLinejoin="round">
+            {/* Layered distant gothic city skyline */}
+            <polygon
+              points="0,545 0,340 48,290 78,340 120,340 156,170 192,340 245,340 288,225 332,340 420,340 465,145 510,340 690,340 735,145 780,340 868,340 912,225 955,340 1008,340 1044,170 1080,340 1122,340 1152,290 1200,340 1200,545"
+              fill={c}
+              fillOpacity="0.09"
+              strokeWidth="1.6"
+            />
+            {/* Warm lit gothic lancet windows */}
+            <g fill="#f59e0b" fillOpacity="0.42" stroke="none">
+              <polygon points="156,230 163,246 163,276 149,276 149,246" />
+              <polygon points="288,266 294,280 294,306 282,306 282,280" />
+              <polygon points="465,205 472,222 472,256 458,256 458,222" />
+              <polygon points="735,205 742,222 742,256 728,256 728,222" />
+              <polygon points="912,266 918,280 918,306 906,306 906,280" />
+              <polygon points="1044,230 1051,246 1051,276 1037,276 1037,246" />
+            </g>
 
-            {/* Clockwork cardinal spokes & gear ticks */}
-            <line x1="600" y1="25" x2="600" y2="465" strokeWidth="1.1" opacity="0.42" />
-            <line x1="380" y1="245" x2="820" y2="245" strokeWidth="1.1" opacity="0.42" />
-            <line x1="444" y1="89" x2="756" y2="401" strokeWidth="1" opacity="0.32" />
-            <line x1="756" y1="89" x2="444" y2="401" strokeWidth="1" opacity="0.32" />
+            {/* Grand brass clockwork rose window in center */}
+            <circle cx="600" cy="248" r="176" fill={c} fillOpacity="0.07" strokeWidth="2.2" />
+            <circle cx="600" cy="248" r="144" fill="none" strokeWidth="1.5" strokeDasharray="12 8" />
+            <circle cx="600" cy="248" r="96" fill="none" strokeWidth="1.5" />
+            <polygon points="600,152 620,228 696,248 620,268 600,344 580,268 504,248 580,228" fill={c} fillOpacity="0.14" strokeWidth="1.4" />
 
-            {/* Secondary flanking bronze gears */}
-            <circle cx="290" cy="195" r="62" strokeWidth="1.5" strokeDasharray="8 6" opacity="0.52" />
-            <circle cx="290" cy="195" r="32" strokeWidth="1.2" opacity="0.48" />
-            <circle cx="910" cy="195" r="62" strokeWidth="1.5" strokeDasharray="8 6" opacity="0.52" />
-            <circle cx="910" cy="195" r="32" strokeWidth="1.2" opacity="0.48" />
+            {/* Foreground cathedral colonnade & flying buttresses */}
+            <path d="M90 700 V95 L138 95 V700 M138 220 L265 360 M138 290 L245 415" fill={c} fillOpacity="0.08" strokeWidth="2" />
+            <path d="M1110 700 V95 L1062 95 V700 M1062 220 L935 360 M1062 290 L955 415" fill={c} fillOpacity="0.08" strokeWidth="2" />
 
-            {/* Cathedral colonnade pillars */}
-            <rect x="86" y="70" width="44" height="580" strokeWidth="1.8" fill={c} fillOpacity="0.06" />
-            <line x1="100" y1="90" x2="100" y2="630" strokeWidth="1" opacity="0.5" />
-            <line x1="116" y1="90" x2="116" y2="630" strokeWidth="1" opacity="0.5" />
-            <rect x="74" y="54" width="68" height="16" strokeWidth="1.6" />
-
-            <rect x="1070" y="70" width="44" height="580" strokeWidth="1.8" fill={c} fillOpacity="0.06" />
-            <line x1="1084" y1="90" x2="1084" y2="630" strokeWidth="1" opacity="0.5" />
-            <line x1="1100" y1="90" x2="1100" y2="630" strokeWidth="1" opacity="0.5" />
-            <rect x="1058" y="54" width="68" height="16" strokeWidth="1.6" />
-
-            {/* Architectural balustrade horizon */}
-            <line x1="130" y1="538" x2="1070" y2="538" strokeWidth="1.6" opacity="0.55" />
-            <line x1="130" y1="556" x2="1070" y2="556" strokeWidth="1" opacity="0.38" />
+            {/* Balustrade horizon */}
+            <line x1="90" y1="544" x2="1110" y2="544" strokeWidth="2" opacity="0.72" />
+            <line x1="90" y1="564" x2="1110" y2="564" strokeWidth="1.2" opacity="0.45" />
           </g>
         )}
 
         {atmo.act === 3 && (
-          /* Act 3 — The Beyond: Floating monolith diamonds & astral orbital arcs */
-          <g fill="none" stroke={c} strokeLinecap="round" strokeLinejoin="round">
-            {/* Elliptical astral orbits */}
-            <ellipse cx="600" cy="310" rx="490" ry="165" transform="rotate(-8 600 310)" strokeWidth="1.5" opacity="0.58" />
-            <ellipse cx="600" cy="310" rx="410" ry="230" transform="rotate(12 600 310)" strokeWidth="1.2" strokeDasharray="9 7" opacity="0.55" />
-            <ellipse cx="600" cy="310" rx="280" ry="110" strokeWidth="1.3" opacity="0.48" />
+          /* ACT 3 — THE BEYOND: Floating monoliths, fractured void cliffs & astral rings */
+          <g stroke={c} strokeLinecap="round" strokeLinejoin="round">
+            {/* Swirling astral orbits */}
+            <ellipse cx="600" cy="295" rx="480" ry="158" transform="rotate(-9 600 295)" fill="none" strokeWidth="1.8" opacity="0.7" />
+            <ellipse cx="600" cy="295" rx="390" ry="215" transform="rotate(13 600 295)" fill="none" strokeWidth="1.4" strokeDasharray="10 8" opacity="0.62" />
+            <ellipse cx="600" cy="295" rx="240" ry="96" fill="none" strokeWidth="1.4" opacity="0.55" />
 
-            {/* Floating geometric monolith diamonds */}
-            <polygon points="600,66 646,162 600,258 554,162" strokeWidth="2" fill={c} fillOpacity="0.1" />
-            <polygon points="600,98 624,162 600,226 576,162" strokeWidth="1.1" opacity="0.65" />
+            {/* Central colossal floating geometric obelisk */}
+            <polygon points="600,48 656,164 600,292 544,164" fill={c} fillOpacity="0.16" strokeWidth="2.4" />
+            <polygon points="600,84 628,164 600,252 572,164" fill={c} fillOpacity="0.14" strokeWidth="1.3" />
+            <line x1="600" y1="48" x2="600" y2="292" strokeWidth="1.2" opacity="0.7" />
 
-            <polygon points="220,175 262,260 220,345 178,260" strokeWidth="1.7" fill={c} fillOpacity="0.08" />
-            <line x1="220" y1="175" x2="220" y2="345" strokeWidth="1" opacity="0.5" />
+            {/* Flanking levitating crystal shards */}
+            <polygon points="200,136 250,242 200,348 150,242" fill={c} fillOpacity="0.12" strokeWidth="2" />
+            <polygon points="200,166 226,242 200,318 174,242" fill="none" strokeWidth="1.1" />
+            <polygon points="1000,124 1052,232 1000,340 948,232" fill={c} fillOpacity="0.12" strokeWidth="2" />
+            <polygon points="1000,154 1026,232 1000,310 974,232" fill="none" strokeWidth="1.1" />
 
-            <polygon points="980,155 1024,246 980,337 936,246" strokeWidth="1.7" fill={c} fillOpacity="0.08" />
-            <line x1="980" y1="155" x2="980" y2="337" strokeWidth="1" opacity="0.5" />
+            <polygon points="365,372 396,434 365,496 334,434" fill={c} fillOpacity="0.1" strokeWidth="1.5" />
+            <polygon points="838,364 870,426 838,488 806,426" fill={c} fillOpacity="0.1" strokeWidth="1.5" />
 
-            <polygon points="370,415 392,462 370,509 348,462" strokeWidth="1.3" opacity="0.6" />
-            <polygon points="835,405 858,452 835,499 812,452" strokeWidth="1.3" opacity="0.6" />
-
-            {/* Orbital celestial nodes */}
-            <circle cx="332" cy="182" r="5" fill={c} fillOpacity="0.45" />
-            <circle cx="878" cy="212" r="6" fill={c} fillOpacity="0.45" />
-            <circle cx="482" cy="462" r="4" fill={c} fillOpacity="0.4" />
-            <circle cx="742" cy="116" r="4" fill={c} fillOpacity="0.4" />
-
-            {/* Fractured void horizon */}
-            <path d="M40 568 L260 546 L490 562 L730 540 L960 558 L1160 538" strokeWidth="1.3" opacity="0.48" />
+            {/* Shattered floating island cliffs along horizon */}
+            <polygon points="0,565 180,520 340,560 440,610 0,630" fill={c} fillOpacity="0.12" strokeWidth="1.8" />
+            <polygon points="760,555 960,512 1200,545 1200,630 820,610" fill={c} fillOpacity="0.12" strokeWidth="1.8" />
+            <polygon points="460,575 600,542 740,575 680,625 520,625" fill={c} fillOpacity="0.1" strokeWidth="1.6" />
           </g>
         )}
 
         {atmo.act >= 4 && (
-          /* Act 4 — The Ending: Fractured obsidian spire & crimson pulse rings */
-          <g fill="none" stroke={c} strokeLinecap="round" strokeLinejoin="round">
+          /* ACT 4 — THE ENDING: Obsidian Spire Heart sanctum with crimson arterial veins */
+          <g stroke={c} strokeLinecap="round" strokeLinejoin="round">
             {/* Concentric cardiac pulse rings */}
-            <circle cx="600" cy="260" r="92" strokeWidth="2.1" opacity="0.72" />
-            <circle cx="600" cy="260" r="158" strokeWidth="1.6" strokeDasharray="14 8" opacity="0.62" />
-            <circle cx="600" cy="260" r="236" strokeWidth="1.3" opacity="0.48" />
-            <circle cx="600" cy="260" r="326" strokeWidth="1.1" strokeDasharray="6 10" opacity="0.36" />
+            <circle cx="600" cy="255" r="98" fill={c} fillOpacity="0.12" strokeWidth="2.4" />
+            <circle cx="600" cy="255" r="168" fill="none" strokeWidth="1.8" strokeDasharray="16 8" opacity="0.72" />
+            <circle cx="600" cy="255" r="252" fill="none" strokeWidth="1.4" opacity="0.52" />
 
-            {/* Jagged obsidian spire shards */}
-            <polygon points="105,695 162,250 228,695" strokeWidth="1.8" fill={c} fillOpacity="0.09" />
-            <polygon points="205,695 248,370 296,695" strokeWidth="1.4" fill={c} fillOpacity="0.06" />
-            <polygon points="972,695 1038,240 1095,695" strokeWidth="1.8" fill={c} fillOpacity="0.09" />
-            <polygon points="904,695 952,368 996,695" strokeWidth="1.4" fill={c} fillOpacity="0.06" />
+            {/* Looming geometric Spire Heart silhouette */}
+            <polygon points="600,158 666,222 642,324 600,374 558,324 534,222" fill={c} fillOpacity="0.18" strokeWidth="2.4" />
+            <polygon points="600,192 636,238 600,334 564,238" fill={c} fillOpacity="0.2" strokeWidth="1.4" />
 
-            {/* Fractured crystal fault lines radiating from core */}
-            <path d="M600 45 L584 125 L608 168" strokeWidth="1.6" opacity="0.62" />
-            <path d="M310 110 L422 182 L478 196" strokeWidth="1.3" opacity="0.52" />
-            <path d="M890 110 L778 182 L722 196" strokeWidth="1.3" opacity="0.52" />
-            <path d="M340 490 L460 398 L512 362" strokeWidth="1.3" opacity="0.48" />
-            <path d="M860 490 L740 398 L688 362" strokeWidth="1.3" opacity="0.48" />
+            {/* Spreading arterial vein fissures */}
+            <path
+              d="M552 212 L420 140 L310 175 M648 212 L780 140 L890 175 M544 282 L390 340 L260 315 M656 282 L810 340 L940 315 M580 162 L540 60 M620 162 L660 60"
+              fill="none"
+              strokeWidth="2"
+              opacity="0.72"
+            />
 
-            {/* Central diamond seal */}
-            <polygon points="600,192 644,260 600,328 556,260" strokeWidth="1.6" fill={c} fillOpacity="0.1" />
+            {/* Jagged obsidian sanctuary shards */}
+            <polygon points="64,700 132,200 214,700" fill={c} fillOpacity="0.14" strokeWidth="2.2" />
+            <polygon points="184,700 238,340 296,700" fill={c} fillOpacity="0.09" strokeWidth="1.6" />
+            <polygon points="986,700 1068,200 1136,700" fill={c} fillOpacity="0.14" strokeWidth="2.2" />
+            <polygon points="904,700 962,340 1016,700" fill={c} fillOpacity="0.09" strokeWidth="1.6" />
+
+            {/* Obsidian floor line */}
+            <path d="M60 558 L410 538 L600 552 L790 538 L1140 558" fill="none" strokeWidth="1.8" opacity="0.65" />
           </g>
         )}
       </svg>

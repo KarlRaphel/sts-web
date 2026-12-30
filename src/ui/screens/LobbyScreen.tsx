@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CHARACTERS, getCharacterMeta, getRelicZh } from '../../data/zh/index.ts';
 import { useGameStore } from '../../store/gameStore.ts';
+import { RelicArt } from '../components/AtlasArt.tsx';
 import { HeroArt } from '../components/EntityArt.tsx';
 import { HeartIcon } from '../components/Icons.tsx';
 import { ActBackdrop } from '../components/TextureDefs.tsx';
@@ -72,6 +73,14 @@ export function LobbyScreen() {
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setActiveModal('compendium')}
+            className="pressable glass-panel inline-flex items-center justify-center rounded-lg px-3 font-semibold whitespace-nowrap cursor-pointer"
+            style={{ height: 'var(--ctrl-h)', fontSize: 'var(--text-caption)', color: 'var(--accent-bright)' }}
+          >
+            图鉴
+          </button>
           <button
             type="button"
             onClick={() => setActiveModal('glossary')}
@@ -259,20 +268,27 @@ export function LobbyScreen() {
 
                     {/* Starter Relic Well */}
                     <div
-                      className="relative z-10 mt-2.5 rounded-xl px-2.5 py-2"
+                      className="relative z-10 mt-2.5 flex items-start gap-2 rounded-xl px-2.5 py-2"
                       style={{ background: 'var(--card-well)', border: '1px solid var(--glass-border)' }}
                     >
-                      <div
-                        className="font-semibold leading-snug"
-                        style={{ fontSize: 'var(--text-caption)', color: c.accent }}
-                      >
-                        初始遗物：{relic.name}
-                      </div>
-                      <div
-                        className="mt-0.5 leading-snug"
-                        style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-soft)' }}
-                      >
-                        {relic.desc}
+                      <RelicArt
+                        enumName={c.starterRelicEnum}
+                        accent={c.accent}
+                        style={{ width: '28px', height: '28px', flexShrink: 0, marginTop: '1px' }}
+                      />
+                      <div className="min-w-0">
+                        <div
+                          className="font-semibold leading-snug"
+                          style={{ fontSize: 'var(--text-caption)', color: c.accent }}
+                        >
+                          初始遗物：{relic.name}
+                        </div>
+                        <div
+                          className="mt-0.5 leading-snug"
+                          style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-soft)' }}
+                        >
+                          {relic.desc}
+                        </div>
                       </div>
                     </div>
                   </button>

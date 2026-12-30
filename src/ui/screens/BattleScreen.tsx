@@ -448,7 +448,9 @@ export function BattleScreen() {
 
       {/* LAYER 1B: Main Battlefield Stage — Adaptive Vertical Centering (floats up on tall Duo, compacts cleanly on short phones!) */}
       <div
-        className="relative z-10 flex flex-1 flex-col justify-center min-h-0"
+        className={`relative z-10 flex flex-1 flex-col justify-center min-h-0 ${
+          choreo.playerReact === 'hit' || monsterHitSlots.length > 0 ? 'arena-shake' : ''
+        }`}
         style={{ paddingBottom: 'var(--stage-lift-pb)' }}
       >
         <div className="relative grid grid-cols-12 items-end gap-[clamp(10px,1.6cqw,22px)] px-[clamp(2px,0.5cqw,8px)] pb-[clamp(6px,1cqh,14px)]">
@@ -508,7 +510,9 @@ export function BattleScreen() {
                   ? 'hero-hit-highlight'
                   : choreo.playerReact === 'blocked'
                     ? 'hero-block-highlight'
-                    : ''
+                    : cardPlayVfx && (cardPlayVfx.kind === 'attack' || cardPlayVfx.kind === 'attack-aoe')
+                      ? 'hero-attack-lunge'
+                      : ''
               }`}
               style={{
                 borderLeft: `4px solid ${charMeta.accent}`,

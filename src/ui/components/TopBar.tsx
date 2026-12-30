@@ -512,6 +512,14 @@ export function TopBar() {
               }}
             />
             <MenuActionRow
+              label="尖塔图鉴收藏"
+              badge="661"
+              onClick={() => {
+                setOpenPopover('none');
+                setActiveModal('compendium');
+              }}
+            />
+            <MenuActionRow
               label="官方词条速查"
               onClick={() => {
                 setOpenPopover('none');

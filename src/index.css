@@ -543,17 +543,71 @@ html[data-standalone='1'] .stage-shell {
 .target-reticle {
   animation: target-reticle 1.15s ease-in-out infinite;
 }
+@keyframes enemy-lunge {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  22% { transform: translate3d(8px, -2px, 0) scale(1.015); }
+  48% { transform: translate3d(-16px, 0, 0) scale(1.035); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes hero-lunge {
+  0% { transform: translate3d(0, 0, 0); }
+  35% { transform: translate3d(12px, -2px, 0) scale(1.02); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes hit-recoil-right {
+  0% { transform: translate3d(0, 0, 0); }
+  18% { transform: translate3d(10px, -2px, 0) scale(0.985); }
+  42% { transform: translate3d(-5px, 1px, 0); }
+  68% { transform: translate3d(3px, 0, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes hit-recoil-left {
+  0% { transform: translate3d(0, 0, 0); }
+  18% { transform: translate3d(-10px, -2px, 0) scale(0.985); }
+  42% { transform: translate3d(5px, 1px, 0); }
+  68% { transform: translate3d(-3px, 0, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes block-clang {
+  0% { transform: scale(1); }
+  26% { transform: scale(1.028); }
+  60% { transform: scale(0.992); }
+  100% { transform: scale(1); }
+}
+
+@keyframes arena-shake {
+  0% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-4px, 2px, 0); }
+  45% { transform: translate3d(4px, -2px, 0); }
+  70% { transform: translate3d(-2px, 1px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
 .enemy-acting {
   box-shadow: 0 0 0 2px var(--hp), 0 0 28px rgba(229, 72, 77, 0.38), 0 10px 24px rgba(0, 0, 0, 0.28);
+  animation: enemy-lunge 340ms var(--ease-out);
 }
 .enemy-hit-highlight {
-  box-shadow: 0 0 0 2px var(--hp), 0 0 22px rgba(229, 72, 77, 0.45);
+  box-shadow: 0 0 0 2px var(--hp), 0 0 24px rgba(229, 72, 77, 0.52);
+  animation: hit-recoil-right 260ms var(--ease-out);
 }
 .hero-hit-highlight {
-  box-shadow: 0 0 0 2px var(--hp), 0 0 24px rgba(229, 72, 77, 0.42);
+  box-shadow: 0 0 0 2px var(--hp), 0 0 26px rgba(229, 72, 77, 0.5);
+  animation: hit-recoil-left 280ms var(--ease-out);
 }
 .hero-block-highlight {
-  box-shadow: 0 0 0 2px var(--block), 0 0 24px rgba(56, 189, 248, 0.42);
+  box-shadow: 0 0 0 2px var(--block), 0 0 26px rgba(56, 189, 248, 0.48);
+  animation: block-clang 260ms var(--ease-out);
+}
+.hero-attack-lunge {
+  animation: hero-lunge 240ms var(--ease-out);
+}
+.arena-shake {
+  animation: arena-shake 220ms var(--ease-out);
 }
 .poison-aura {
   animation: poison-breathe 2.2s ease-in-out infinite;
@@ -674,7 +728,13 @@ html[data-standalone='1'] .stage-shell {
   .targeting-dash,
   .card-upgrade-sheen,
   .card-rare-sheen,
-  .card-upgraded-aura::before {
+  .card-upgraded-aura::before,
+  .enemy-acting,
+  .enemy-hit-highlight,
+  .hero-hit-highlight,
+  .hero-block-highlight,
+  .hero-attack-lunge,
+  .arena-shake {
     animation: none !important;
   }
   .sts-card {

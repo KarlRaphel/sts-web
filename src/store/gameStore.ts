@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { bgm } from '../audio/bgm.ts';
 import { sfx } from '../audio/synth.ts';
 import {
   getCardZh,
@@ -37,7 +38,8 @@ export type ModalKind =
   | 'map'
   | 'log'
   | 'settings'
-  | 'glossary';
+  | 'glossary'
+  | 'compendium';
 
 export interface InspectInfo {
   title: string;
@@ -206,6 +208,7 @@ const initialSettings = loadSettings();
 const initialResolved = resolveTheme(initialSettings.theme);
 applyTheme(initialResolved);
 sfx.configure({ muted: initialSettings.muted, volume: initialSettings.volume });
+bgm.configure({ muted: initialSettings.bgmMuted, volume: initialSettings.bgmVolume });
 
 const initialAutosave = loadAutosave();
 
@@ -787,6 +790,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const resolved = resolveTheme(next.theme);
     applyTheme(resolved);
     sfx.configure({ muted: next.muted, volume: next.volume });
+    bgm.configure({ muted: next.bgmMuted, volume: next.bgmVolume });
     set({ settings: next, resolvedTheme: resolved });
   },
 
