@@ -164,7 +164,7 @@ export function BattleScreen() {
     return validTargets[0] ?? null;
   })();
 
-  const selectedCardAccent = selectedCard ? getCardVisualTheme(selectedCard).accent : '#f4c66c';
+  const selectedCardAccent = selectedCard ? getCardVisualTheme(selectedCard).artAccent : '#f4c66c';
 
   const recomputeArrow = () => {
     const arenaEl = arenaRef.current;

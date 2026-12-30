@@ -16,8 +16,10 @@ export interface CardVisualTheme {
   kind: CardFunctionalKind;
   /** Official Slay the Spire card type label (攻击 / 技能 / 能力 / 状态 / 诅咒) */
   typeLabel: string;
-  /** Card color accent (Red / Green / Blue / Purple / Colorless / Curse / Status) */
+  /** Card frame/header/energy color (official class color: Red / Green / Blue / Purple / Colorless / Curse / Status) */
   accent: string;
+  /** Illustration & combat-telegraph theme color (functional/elemental palette) */
+  artAccent: string;
   accentSoft: string;
   border: string;
   headerBg: string;
@@ -37,12 +39,12 @@ export const RARITY_META: Record<string, { color: string; label: string }> = {
 };
 
 const CLASS_META: Record<string, { dot: string; name: string; colorZh: string }> = {
-  RED: { dot: '#e04843', name: '铁甲战士', colorZh: '红' },
-  GREEN: { dot: '#27b86f', name: '静默猎手', colorZh: '绿' },
-  BLUE: { dot: '#2e94ea', name: '故障机器人', colorZh: '蓝' },
-  PURPLE: { dot: '#9b5de5', name: '观者', colorZh: '紫' },
+  RED: { dot: '#d64545', name: '铁甲战士', colorZh: '红' },
+  GREEN: { dot: '#28a86b', name: '静默猎手', colorZh: '绿' },
+  BLUE: { dot: '#3288db', name: '故障机器人', colorZh: '蓝' },
+  PURPLE: { dot: '#9456de', name: '观者', colorZh: '紫' },
   COLORLESS: { dot: '#94a3b8', name: '无色', colorZh: '无色' },
-  CURSE: { dot: '#9333ea', name: '诅咒', colorZh: '诅咒' },
+  CURSE: { dot: '#8b3fd9', name: '诅咒', colorZh: '诅咒' },
 };
 
 const TYPE_LABEL_MAP: Record<string, string> = {
@@ -51,6 +53,19 @@ const TYPE_LABEL_MAP: Record<string, string> = {
   POWER: '能力',
   STATUS: '状态',
   CURSE: '诅咒',
+};
+
+const KIND_ART_PALETTE: Record<CardFunctionalKind, string> = {
+  attack: '#e64944',
+  'attack-aoe': '#f06423',
+  block: '#339af0',
+  poison: '#2ecc71',
+  orb: '#06b6d4',
+  stance: '#9775fa',
+  tactics: '#20c997',
+  power: '#ebb02d',
+  status: '#7c8696',
+  curse: '#a855f7',
 };
 
 const POISON_SKILL_SET = new Set<string>([
@@ -140,6 +155,54 @@ function resolveCardKind(card: CardView): CardFunctionalKind {
   return 'tactics';
 }
 
+function resolveArtAccent(card: CardView, kind: CardFunctionalKind): string {
+  const e = card.enumName;
+  if (card.type === 'CURSE') return KIND_ART_PALETTE.curse;
+  if (card.type === 'STATUS') return KIND_ART_PALETTE.status;
+
+  // Elemental art accents for richer silhouette readability
+  if (
+    e.includes('FROST') ||
+    e.includes('GLACIER') ||
+    e.includes('CHILL') ||
+    e.includes('BLIZZARD') ||
+    e.includes('COOLHEADED') ||
+    e.includes('COLD_SNAP')
+  ) {
+    return '#38bdf8';
+  }
+  if (
+    e.includes('LIGHTNING') ||
+    e.includes('ZAP') ||
+    e.includes('THUNDER') ||
+    e.includes('TEMPEST') ||
+    e.includes('ELECTRO') ||
+    e.includes('BALL_LIGHTNING')
+  ) {
+    return '#facc15';
+  }
+  if (e.includes('DARKNESS') || e.includes('DOOM_AND_GLOOM')) {
+    return '#a855f7';
+  }
+  if (e.includes('PLASMA') || e.includes('FUSION') || e.includes('METEOR')) {
+    return '#fb923c';
+  }
+  if (e.includes('POISON') || e.includes('VENOM') || e.includes('CATALYST') || e.includes('NOXIOUS') || e.includes('CORPSE_EXPLOSION')) {
+    return '#2ecc71';
+  }
+  if (e.includes('WRATH') || e.includes('ERUPTION') || e.includes('TANTRUM') || e.includes('IMMOLATE') || e.includes('FLAME')) {
+    return '#f97316';
+  }
+  if (e.includes('CALM') || e.includes('VIGILANCE') || e.includes('TRANQUILITY') || e.includes('INNER_PEACE')) {
+    return '#38bdf8';
+  }
+  if (e.includes('PRAY') || e.includes('WORSHIP') || e.includes('DEVOTION') || e.includes('BRILLIANCE') || e.includes('BLASPHEMY')) {
+    return '#facc15';
+  }
+
+  return KIND_ART_PALETTE[kind];
+}
+
 export function getCardVisualTheme(card: CardView): CardVisualTheme {
   const kind = resolveCardKind(card);
   const typeLabel = TYPE_LABEL_MAP[card.type] ?? '技能';
@@ -150,15 +213,17 @@ export function getCardVisualTheme(card: CardView): CardVisualTheme {
         ? { dot: '#7c8696', name: '状态', colorZh: '状态' }
         : (CLASS_META[card.color] ?? CLASS_META.COLORLESS);
   const accent = cls.dot;
+  const artAccent = resolveArtAccent(card, kind);
 
   return {
     kind,
     typeLabel,
     accent,
-    accentSoft: `color-mix(in srgb, ${accent} 18%, transparent)`,
-    border: `color-mix(in srgb, ${accent} 58%, transparent)`,
-    headerBg: `linear-gradient(135deg, color-mix(in srgb, ${accent} 28%, transparent) 0%, color-mix(in srgb, ${accent} 10%, transparent) 100%)`,
-    artBg: `radial-gradient(ellipse at 50% 44%, color-mix(in srgb, ${accent} 26%, transparent) 0%, color-mix(in srgb, ${accent} 10%, transparent) 66%, transparent 100%)`,
+    artAccent,
+    accentSoft: `color-mix(in srgb, ${accent} 16%, transparent)`,
+    border: `color-mix(in srgb, ${accent} 52%, transparent)`,
+    headerBg: `linear-gradient(135deg, color-mix(in srgb, ${accent} 24%, transparent) 0%, color-mix(in srgb, ${accent} 8%, transparent) 100%)`,
+    artBg: `radial-gradient(ellipse at 50% 44%, color-mix(in srgb, ${artAccent} 26%, transparent) 0%, color-mix(in srgb, ${artAccent} 9%, transparent) 66%, transparent 100%)`,
     classDot: cls.dot,
     className: cls.name,
     colorZh: cls.colorZh,

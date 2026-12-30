@@ -251,14 +251,14 @@ export function CardTile({
         </span>
       </div>
 
-      {/* ZONE 2: Pure Recessed Woodcut Art Frame (unobstructed full-bleed showcase) */}
+      {/* ZONE 2: Pure Recessed Woodcut Art Frame (functional/elemental palette isolated from class frame) */}
       <div
         className="relative flex shrink-0 items-center justify-center rounded-[clamp(5px,calc(0.55*var(--u)),8px)] overflow-hidden"
         style={{
           height: artHeight,
           background: 'var(--art-plate-bg)',
-          border: `1px solid color-mix(in srgb, ${theme.accent} 42%, var(--glass-border))`,
-          boxShadow: 'inset 0 1px 6px rgba(0, 0, 0, 0.4)',
+          border: '1px solid color-mix(in srgb, var(--glass-border-strong) 82%, transparent)',
+          boxShadow: 'inset 0 1px 6px rgba(0, 0, 0, 0.48)',
         }}
       >
         <div
@@ -267,7 +267,7 @@ export function CardTile({
             background: theme.artBg,
           }}
         >
-          <CardEmblem card={card} accent={theme.accent} />
+          <CardEmblem card={card} accent={theme.artAccent} />
         </div>
         {onSale && (
           <span
