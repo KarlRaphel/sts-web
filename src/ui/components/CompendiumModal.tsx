@@ -8,6 +8,7 @@ import {
   ZH_POTIONS,
   ZH_RELICS,
 } from '../../data/zh/index.ts';
+import type { CatalogPayload } from '../../engine/types.ts';
 import { useGameStore } from '../../store/gameStore.ts';
 import { getMonsterVisualTheme, type MonsterSpecies } from '../theme/entityTheme.ts';
 import { getCardArtLayers, PotionArt, RelicArt, WoodcutCardSvg } from './AtlasArt.tsx';
@@ -76,24 +77,59 @@ const SPECIES_FILTERS: Array<{ id: 'all' | MonsterSpecies; label: string }> = [
   { id: 'spectral', label: '魔灵' },
 ];
 
+type CatalogCardMeta = CatalogPayload['cards'][number];
+
+function formatCompendiumCardDesc(
+  template: string,
+  meta: CatalogCardMeta | undefined,
+  upgraded: boolean,
+): string {
+  const idx = upgraded ? 1 : 0;
+  return template
+    .replace(/\{D\}/g, meta ? String(meta.baseDamage[idx]) : '—')
+    .replace(/\{B\}/g, meta ? String(meta.baseBlock[idx]) : '—');
+}
+
+function formatCardCostLabel(meta: CatalogCardMeta | undefined, upgraded: boolean): string {
+  if (!meta) return '';
+  const c = meta.cost[upgraded ? 1 : 0];
+  if (c === -1) return 'X';
+  if (c < -1) return '—';
+  return String(c);
+}
+
 export function CompendiumModal({ onClose }: { onClose: () => void }) {
   const setInspectInfo = useGameStore((s) => s.setInspectInfo);
+  const catalog = useGameStore((s) => s.catalog);
   const [tab, setTab] = useState<CompendiumTab>('cards');
   const [query, setQuery] = useState('');
   const [speciesFilter, setSpeciesFilter] = useState<'all' | MonsterSpecies>('all');
+
+  const cardMetaMap = useMemo(() => {
+    const map = new Map<string, CatalogCardMeta>();
+    if (catalog) {
+      for (const c of catalog.cards) {
+        map.set(c.enumName, c);
+      }
+    }
+    return map;
+  }, [catalog]);
 
   const q = query.trim().toLowerCase();
 
   const cardEntries = useMemo(() => {
     const all = Object.entries(ZH_CARDS);
     if (!q) return all;
-    return all.filter(
-      ([k, v]) =>
+    return all.filter(([k, v]) => {
+      const meta = cardMetaMap.get(k);
+      const rendered = formatCompendiumCardDesc(v.desc, meta, false).toLowerCase();
+      return (
         k.toLowerCase().includes(q) ||
         v.name.toLowerCase().includes(q) ||
-        v.desc.toLowerCase().includes(q),
-    );
-  }, [q]);
+        rendered.includes(q)
+      );
+    });
+  }, [q, cardMetaMap]);
 
   const monsterEntries = useMemo(() => {
     return Object.entries(ZH_MONSTERS).filter(([k, zh]) => {
@@ -257,6 +293,14 @@ export function CompendiumModal({ onClose }: { onClose: () => void }) {
               {cardEntries.map(([enumName, zh]) => {
                 const accent = CARD_ACCENT_BY_HINT(enumName);
                 const layers = getCardArtLayers(enumName);
+                const meta = cardMetaMap.get(enumName);
+                const baseDesc = formatCompendiumCardDesc(zh.desc, meta, false);
+                const upgTemplate = zh.upgDesc ?? zh.desc;
+                const upgDesc = formatCompendiumCardDesc(upgTemplate, meta, true);
+                const costBase = formatCardCostLabel(meta, false);
+                const costUpg = formatCardCostLabel(meta, true);
+                const hasUpgradeDiff =
+                  upgDesc !== baseDesc || (costBase !== '' && costUpg !== '' && costUpg !== costBase);
                 return (
                   <button
                     key={enumName}
@@ -264,10 +308,12 @@ export function CompendiumModal({ onClose }: { onClose: () => void }) {
                     onClick={() =>
                       setInspectInfo({
                         title: zh.name,
-                        subtitle: enumName,
-                        body: zh.upgDesc
-                          ? `${zh.desc}\n\n【升级后】\n${zh.upgDesc}`
-                          : zh.desc,
+                        subtitle: costBase
+                          ? `耗能 ${costBase}${costUpg && costUpg !== costBase ? ` → ${costUpg}` : ''} · ${enumName}`
+                          : enumName,
+                        body: hasUpgradeDiff
+                          ? `${baseDesc}\n\n【升级后】${costUpg && costUpg !== costBase ? `（耗能 ${costUpg}）` : ''}\n${upgDesc}`
+                          : baseDesc,
                       })
                     }
                     className="pressable hover-lift flex flex-col gap-1.5 rounded-xl p-2 text-left cursor-pointer"
@@ -277,7 +323,7 @@ export function CompendiumModal({ onClose }: { onClose: () => void }) {
                     }}
                   >
                     <div
-                      className="w-full rounded-lg overflow-hidden"
+                      className="relative w-full rounded-lg overflow-hidden"
                       style={{
                         aspectRatio: '16 / 10',
                         background: 'var(--art-plate-bg)',
@@ -287,6 +333,21 @@ export function CompendiumModal({ onClose }: { onClose: () => void }) {
                       {layers ? (
                         <WoodcutCardSvg layers={layers} accent={accent} className="w-full h-full" />
                       ) : null}
+                      {costBase && (
+                        <span
+                          className="tabular-nums absolute top-1 left-1 inline-flex items-center justify-center rounded-full font-mono font-extrabold leading-none"
+                          style={{
+                            width: '20px',
+                            height: '20px',
+                            fontSize: '11px',
+                            background: 'rgba(14, 16, 22, 0.84)',
+                            border: `1px solid ${accent}`,
+                            color: '#ffffff',
+                          }}
+                        >
+                          {costBase}
+                        </span>
+                      )}
                     </div>
                     <div className="font-bold truncate leading-tight" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink)' }}>
                       {zh.name}
@@ -295,7 +356,7 @@ export function CompendiumModal({ onClose }: { onClose: () => void }) {
                       className="leading-snug line-clamp-2"
                       style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-soft)' }}
                     >
-                      {zh.desc}
+                      {baseDesc}
                     </div>
                   </button>
                 );

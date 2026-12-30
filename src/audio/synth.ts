@@ -1,5 +1,7 @@
 // Pure Web Audio API non-human sound synthesis for Slay the Spire PWA.
 // Zero audio files, zero voices. Unlocks cleanly on first user gesture.
+import { syncIosAudioSession } from './iosAudioSession.ts';
+
 export interface SynthSettings {
   muted: boolean;
   volume: number; // 0..1
@@ -37,6 +39,9 @@ class SpireSynth {
 
   resume(): void {
     try {
+      if (!this.settings.muted) {
+        syncIosAudioSession(true);
+      }
       if (!this.ctx) {
         const AC: typeof AudioContext | undefined =
           window.AudioContext ??

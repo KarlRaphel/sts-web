@@ -139,10 +139,11 @@ export function diffStates(
       sfxList.push('orb');
     }
 
-    // Monster HP / Block / Death diffs
+    // Monster HP / Block / Death diffs (skip unused INVALID slots e.g. Slime Boss split)
     for (const nm of next.battle.monsters) {
+      if (nm.id === 0 || nm.enumName.startsWith('INVALID')) continue;
       const pm = prev.battle.monsters[nm.slot];
-      if (!pm) continue;
+      if (!pm || pm.id === 0 || pm.enumName.startsWith('INVALID')) continue;
       const mName = monsterLabel(nm.enumName);
       const mHpDiff = nm.hp - pm.hp;
       if (mHpDiff < 0) {

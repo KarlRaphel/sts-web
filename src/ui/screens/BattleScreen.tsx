@@ -25,6 +25,10 @@ import { VfxLayer, type ArrowCoords } from '../components/VfxLayer.tsx';
 import { getCardVisualTheme } from '../theme/cardTheme.ts';
 import { getMonsterVisualTheme } from '../theme/entityTheme.ts';
 
+function isValidMonster(m: MonsterView): boolean {
+  return m.id !== 0 && !m.enumName.startsWith('INVALID');
+}
+
 function computeStableHandKeys(hand: HandCardView[], epoch: number): string[] {
   const counts = new Map<number, number>();
   return hand.map((card) => {
@@ -59,6 +63,20 @@ export function BattleScreen() {
   const [arrow, setArrow] = useState<ArrowCoords | null>(null);
   const [hoveredHandIdx, setHoveredHandIdx] = useState<number | null>(null);
   const [handTrackW, setHandTrackW] = useState<number>(0);
+
+  // Only enable hover elevation on true mouse/trackpad devices (prevents sticky hover z-index on iOS touch)
+  const canHover = useMemo(
+    () =>
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(hover: hover) and (pointer: fine)').matches,
+    [],
+  );
+
+  // Clear hover whenever hand composition, turn, or selected card changes so z-index never sticks
+  useEffect(() => {
+    setHoveredHandIdx(null);
+  }, [battleEpoch, realState?.battle?.turn, realState?.battle?.hand.length, selectedHandIndex]);
 
   useEffect(() => {
     const el = handTrackRef.current;
@@ -206,7 +224,9 @@ export function BattleScreen() {
   const shownBlock = isChoreoFrozen && choreo.simPlayerBlock !== null ? choreo.simPlayerBlock : player.block;
   const charMeta = getCharacterMeta(state.character);
 
-  const totalIncomingDamage = battle.monsters.reduce((sum, m) => {
+  const visibleMonsters = battle.monsters.filter(isValidMonster);
+
+  const totalIncomingDamage = visibleMonsters.reduce((sum, m) => {
     if (m.gone || !m.intent.startsWith('ATTACK') || m.intentDamage <= 0) return sum;
     return sum + m.intentDamage * Math.max(1, m.intentHits);
   }, 0);
@@ -705,7 +725,7 @@ export function BattleScreen() {
 
           {/* RIGHT: Monsters Formation (8 cols, species-colored & bottom-aligned) */}
           <div className="col-span-8 flex items-end justify-center gap-[clamp(8px,1.2cqw,16px)]">
-            {battle.monsters.map((m) => {
+            {visibleMonsters.map((m) => {
               const mTheme = getMonsterVisualTheme(m.enumName);
               const isValidCardTarget = isTargetingCard && selectedCard?.validTargets.includes(m.slot);
               const isValidPotionTarget = isTargetingPotion && selectedPotion?.validTargets.includes(m.slot);
@@ -730,7 +750,7 @@ export function BattleScreen() {
                 !m.gone &&
                 previewDmg * Math.max(1, selectedCard?.hits ?? 1) >= m.hp + m.block;
 
-              const livingCount = battle.monsters.length;
+              const livingCount = visibleMonsters.length;
               const maxCardW = livingCount === 1 ? '310px' : livingCount === 2 ? '265px' : '220px';
 
               return (
@@ -1157,10 +1177,11 @@ export function BattleScreen() {
                 const delayIdx = isNew ? dealOrdinal++ : 0;
                 const mid = (handCount - 1) / 2;
                 const delta = i - mid;
-                const fanRotate = handCount >= 3 ? Math.max(-4.5, Math.min(4.5, delta * 1.35)) : 0;
-                const fanOffsetY = handCount >= 3 ? Math.abs(delta) * Math.abs(delta) * 1.15 : 0;
+                const norm = mid > 0 ? delta / mid : 0;
+                const fanRotate = handCount >= 3 ? norm * Math.min(4.0, handCount * 0.62) : 0;
+                const fanOffsetY = handCount >= 3 ? norm * norm * Math.min(8, handCount * 1.05) : 0;
                 const isSel = selectedHandIndex === card.handIndex;
-                const isHov = hoveredHandIdx === card.handIndex;
+                const isHov = canHover && hoveredHandIdx === card.handIndex;
 
                 return (
                   <div
@@ -1186,7 +1207,7 @@ export function BattleScreen() {
                       dealDelay={delayIdx * 0.038}
                       discarding={isChoreoFrozen}
                       onClick={() => handleCardClick(card)}
-                      onHoverChange={(h) => setHoveredHandIdx(h ? card.handIndex : null)}
+                      onHoverChange={canHover ? (h) => setHoveredHandIdx(h ? card.handIndex : null) : undefined}
                     />
                   </div>
                 );

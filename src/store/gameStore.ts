@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { bgm } from '../audio/bgm.ts';
+import { syncIosAudioSession } from '../audio/iosAudioSession.ts';
 import { sfx } from '../audio/synth.ts';
 import {
   getCardZh,
@@ -20,7 +21,7 @@ import {
   saveSettings,
   type StoredSettings,
 } from '../engine/saveCodec.ts';
-import type { HandCardView, RunSavePayload, StsGameState } from '../engine/types.ts';
+import type { CatalogPayload, HandCardView, RunSavePayload, StsGameState } from '../engine/types.ts';
 import {
   createStsEngineFromFactory,
   type StsEngine,
@@ -87,6 +88,7 @@ const IDLE_CHOREO: TurnChoreography = {
 interface GameStoreState {
   engineStatus: 'idle' | 'loading' | 'ready' | 'error';
   engineError: string;
+  catalog: CatalogPayload | null;
   view: 'lobby' | 'run';
   state: StsGameState | null;
   hasAutosave: boolean;
@@ -215,6 +217,7 @@ const initialAutosave = loadAutosave();
 export const useGameStore = create<GameStoreState>((set, get) => ({
   engineStatus: 'idle',
   engineError: '',
+  catalog: null,
   view: 'lobby',
   state: null,
   hasAutosave: initialAutosave !== null,
@@ -254,7 +257,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
           default: WasmModuleFactory;
         };
         engineInstance = await createStsEngineFromFactory(mod.default, `${base}wasm/sts_engine.wasm`);
-        set({ engineStatus: 'ready' });
+        const catalog = engineInstance.getCatalog();
+        set({ engineStatus: 'ready', catalog });
       } catch (err) {
         initPromise = null;
         set({
@@ -791,6 +795,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     applyTheme(resolved);
     sfx.configure({ muted: next.muted, volume: next.volume });
     bgm.configure({ muted: next.bgmMuted, volume: next.bgmVolume });
+    syncIosAudioSession(!next.muted || !next.bgmMuted);
     set({ settings: next, resolvedTheme: resolved });
   },
 

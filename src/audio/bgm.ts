@@ -5,6 +5,8 @@
 // Uses a soft filtered delay reverb bus + smooth gain crossfades + iOS Safari
 // gesture unlock & background pause.
 
+import { syncIosAudioSession } from './iosAudioSession.ts';
+
 export type BgmTrack =
   | 'lobby'
   | 'act1'
@@ -301,6 +303,9 @@ class SpireBgm {
 
   resume(): void {
     try {
+      if (!this.settings.muted) {
+        syncIosAudioSession(true);
+      }
       if (!this.ctx) {
         const AC: typeof AudioContext | undefined =
           window.AudioContext ??
