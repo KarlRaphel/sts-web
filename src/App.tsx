@@ -60,14 +60,28 @@ export function App() {
 
   // Dynamically switch procedural BGM track by Act / Boss / Shop / Rest / Special Event
   useEffect(() => {
+    const enc = (state?.battle?.encounter ?? '').toUpperCase();
+    const isBossEncounter = [
+      'SLIME_BOSS',
+      'THE_GUARDIAN',
+      'HEXAGHOST',
+      'AUTOMATON',
+      'CHAMP',
+      'COLLECTOR',
+      'AWAKENED_ONE',
+      'TIME_EATER',
+      'DONU_AND_DECA',
+      'THE_HEART',
+    ].some((b) => enc.includes(b));
     const isBossBattle =
       !!state?.inBattle &&
-      (state.battle?.monsters.some((m) =>
-        ['SLIME_BOSS', 'THE_GUARDIAN', 'HEXAGHOST', 'BRONZE_AUTOMATON', 'THE_CHAMP', 'THE_COLLECTOR', 'AWAKENED_ONE', 'TIME_EATER', 'DONU', 'DECA', 'CORRUPT_HEART'].includes(
-          m.enumName,
-        ),
-      ) ??
-        false);
+      (isBossEncounter ||
+        (state.battle?.monsters.some((m) =>
+          ['SLIME_BOSS', 'THE_GUARDIAN', 'HEXAGHOST', 'BRONZE_AUTOMATON', 'THE_CHAMP', 'THE_COLLECTOR', 'AWAKENED_ONE', 'TIME_EATER', 'DONU', 'DECA', 'CORRUPT_HEART'].includes(
+            m.enumName,
+          ),
+        ) ??
+          false));
     const track = resolveBgmTrack({
       view,
       act: state?.act,
@@ -78,7 +92,7 @@ export function App() {
       done: state?.done,
     });
     bgm.setTrack(track);
-  }, [view, state?.act, state?.screen, state?.inBattle, state?.curEvent, state?.done, state?.battle?.monsters.length]);
+  }, [view, state?.act, state?.screen, state?.inBattle, state?.curEvent, state?.done, state?.battle?.encounter]);
 
   // Desktop keyboard shortcuts (Esc / E / M / D)
   useEffect(() => {
@@ -156,7 +170,7 @@ export function App() {
         </svg>
         <div className="text-lg font-bold">请横屏握持设备游玩</div>
         <p className="max-w-xs text-sm" style={{ color: 'var(--ink-soft)' }}>
-          极简杀戮尖塔采用全屏自适应横屏牌桌布局，横屏或展开 iPhone Duo 内屏即可获得最佳卡牌排版与触控体验。
+          杀戮尖塔WEB采用横屏牌桌布局，横屏即可正常游玩。
         </p>
       </div>
     </div>

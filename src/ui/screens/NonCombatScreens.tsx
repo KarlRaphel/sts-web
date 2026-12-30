@@ -646,7 +646,7 @@ function RewardsView({
                 </button>
               )}
             </div>
-            <div className="grid p-1" style={CARD_GRID_STYLE}>
+            <div className="grid pt-3.5 pb-2 px-2.5" style={CARD_GRID_STYLE}>
               {group.cards.map((ch) =>
                 ch.card ? (
                   <CardTile
@@ -925,7 +925,7 @@ function ShopView({ state, onStep }: { state: StsGameState; onStep: (a: number) 
 
       <div className="scroll-y flex-1 min-h-0 space-y-3.5 pr-1">
         {/* Responsive Shop Cards Grid (never crushes into 7 slivers on phones) */}
-        <div className="grid p-1" style={CARD_GRID_STYLE}>
+        <div className="grid pt-3.5 pb-2 px-2.5" style={CARD_GRID_STYLE}>
           {cards.map((ch) =>
             ch.card ? (
               <CardTile
@@ -1309,7 +1309,7 @@ function DeckCardSelectView({ state, onStep }: { state: StsGameState; onStep: (a
       </div>
 
       <div
-        className="scroll-y grid content-start flex-1 min-h-0 p-1"
+        className="scroll-y grid content-start flex-1 min-h-0 pt-4 pb-2 px-3"
         style={CARD_GRID_STYLE}
       >
         {state.choices.map((ch) =>

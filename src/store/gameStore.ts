@@ -413,7 +413,9 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const isEndTurn = Boolean(prev?.inBattle && prev.battle && actionId === 80 && typeof window !== 'undefined');
     if (isEndTurn && prev && prev.battle) {
       sfx.play('endTurn');
-      const livingEnemies = prev.battle.monsters.filter((m) => !m.gone);
+      const livingEnemies = prev.battle.monsters.filter(
+        (m) => !m.gone && m.id !== 0 && !m.enumName.startsWith('INVALID'),
+      );
       const speedMul = get().settings.fastMode ? 0.58 : 1;
 
       const enemyTurnLogs: RunLogEntry[] = [];
@@ -564,8 +566,11 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       const played = prev.battle.hand[h];
       if (played) {
         const { kind, accent } = classifyCardPlayVfx(played);
-        const target: CardPlayVfx['target'] =
-          played.type === 'ATTACK' ? (played.aoe ? 'aoe' : t) : 'player';
+        const target: CardPlayVfx['target'] = played.needsTarget
+          ? t
+          : played.type === 'ATTACK' || kind === 'poison'
+            ? 'aoe'
+            : 'player';
         playVfx = {
           id: vfxSeq++,
           cardName: getCardZh(played.enumName, played.upgraded).name,
@@ -578,8 +583,9 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     if (prev?.inBattle && next.inBattle && prev.battle && next.battle) {
       hitSlots = next.battle.monsters
         .filter((nm) => {
+          if (nm.id === 0 || nm.enumName.startsWith('INVALID')) return false;
           const pm = prev.battle!.monsters[nm.slot];
-          return pm && (nm.hp < pm.hp || nm.block < pm.block || (!pm.gone && nm.gone));
+          return pm && pm.id !== 0 && (nm.hp < pm.hp || nm.block < pm.block || (!pm.gone && nm.gone));
         })
         .map((m) => m.slot);
     }

@@ -241,7 +241,11 @@ export function BattleScreen() {
       return;
     }
     if (cardPlayVfx.target === 'aoe') {
-      const rects = Object.values(monsterRefs.current)
+      const liveSlots = (realState?.battle?.monsters ?? [])
+        .filter((m) => isValidMonster(m) && !m.gone)
+        .map((m) => m.slot);
+      const rects = liveSlots
+        .map((slot) => monsterRefs.current[slot])
         .filter((el): el is HTMLButtonElement => el !== null)
         .map((el) => el.getBoundingClientRect());
       if (rects.length > 0) {
@@ -1057,7 +1061,7 @@ export function BattleScreen() {
           </div>
 
           <div
-            className="scroll-y my-3 grid gap-3 p-1.5 flex-1"
+            className="scroll-y my-2 grid content-start gap-3 pt-4 pb-2 px-3 flex-1"
             style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(clamp(124px, 14.5cqw, 168px), 1fr))' }}
           >
             {state.choices.map((ch) => {

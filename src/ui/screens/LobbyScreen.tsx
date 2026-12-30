@@ -275,56 +275,56 @@ export function LobbyScreen() {
                 );
               })}
             </div>
-
-            {/* Clean Floating Action Row (No full-width footer bar!) */}
-            <div className="flex items-center justify-between gap-3 pt-1 shrink-0">
-              {/* Compact Single Button for Difficulty & Seed Popover */}
-              <button
-                type="button"
-                onClick={() => setRunOptsOpen(true)}
-                className="pressable glass-panel inline-flex items-center gap-2 rounded-xl px-3.5 font-semibold cursor-pointer whitespace-nowrap"
-                style={{
-                  height: 'clamp(40px, 5.2cqh, 50px)',
-                  fontSize: 'var(--text-body)',
-                  color: 'var(--ink)',
-                  border: '1px solid var(--glass-border-strong)',
-                }}
-              >
-                <span>难度与种子</span>
-                <span
-                  className="tabular-nums rounded-full px-2 py-0.5 font-mono font-bold"
-                  style={{
-                    fontSize: 'var(--text-micro)',
-                    background: 'var(--card-well)',
-                    color: ascension > 0 || seedInput.trim() ? 'var(--accent-bright)' : 'var(--ink-soft)',
-                  }}
-                >
-                  {runSummaryParts.join(' · ')}
-                </span>
-              </button>
-
-              {/* Enlarged Primary Embark Button */}
-              <button
-                type="button"
-                disabled={!ready}
-                onClick={() => startRun({ character: selectedChar, ascension, finalAct, seed: seedInput })}
-                className="pressable inline-flex items-center justify-center rounded-2xl font-serif font-extrabold tracking-wide cursor-pointer disabled:opacity-40 shadow-xl whitespace-nowrap"
-                style={{
-                  minHeight: 'clamp(46px, 6.2cqh, 58px)',
-                  padding: '0 clamp(26px, 3.6cqw, 48px)',
-                  fontSize: 'clamp(16px, calc(1.55 * var(--u)), 21px)',
-                  background: `linear-gradient(180deg, color-mix(in srgb, ${activeChar.accent} 86%, #ffffff 14%), ${activeChar.accent})`,
-                  color: '#ffffff',
-                  border: '1.5px solid rgba(255,255,255,0.3)',
-                  boxShadow: `0 10px 26px color-mix(in srgb, ${activeChar.accent} 42%, rgba(0,0,0,0.45))`,
-                }}
-              >
-                以「{activeChar.name}」启程
-              </button>
-            </div>
           </div>
         </div>
       )}
+
+      {/* Bottom-Anchored Floating Action Row (No heavy footer bar box) */}
+      <div className="relative z-10 flex items-center justify-between gap-3 shrink-0">
+        {/* Compact Single Button for Difficulty & Seed Popover */}
+        <button
+          type="button"
+          onClick={() => setRunOptsOpen(true)}
+          className="pressable glass-panel inline-flex items-center gap-2 rounded-xl px-3.5 font-semibold cursor-pointer whitespace-nowrap"
+          style={{
+            height: 'clamp(42px, 5.4cqh, 52px)',
+            fontSize: 'var(--text-body)',
+            color: 'var(--ink)',
+            border: '1px solid var(--glass-border-strong)',
+          }}
+        >
+          <span>难度与种子</span>
+          <span
+            className="tabular-nums rounded-full px-2 py-0.5 font-mono font-bold"
+            style={{
+              fontSize: 'var(--text-micro)',
+              background: 'var(--card-well)',
+              color: ascension > 0 || seedInput.trim() ? 'var(--accent-bright)' : 'var(--ink-soft)',
+            }}
+          >
+            {runSummaryParts.join(' · ')}
+          </span>
+        </button>
+
+        {/* Enlarged Primary Embark Button */}
+        <button
+          type="button"
+          disabled={!ready}
+          onClick={() => startRun({ character: selectedChar, ascension, finalAct, seed: seedInput })}
+          className="pressable inline-flex items-center justify-center rounded-2xl font-serif font-extrabold tracking-wide cursor-pointer disabled:opacity-40 shadow-xl whitespace-nowrap"
+          style={{
+            minHeight: 'clamp(46px, 6.2cqh, 58px)',
+            padding: '0 clamp(26px, 3.6cqw, 48px)',
+            fontSize: 'clamp(16px, calc(1.55 * var(--u)), 21px)',
+            background: `linear-gradient(180deg, color-mix(in srgb, ${activeChar.accent} 86%, #ffffff 14%), ${activeChar.accent})`,
+            color: '#ffffff',
+            border: '1.5px solid rgba(255,255,255,0.3)',
+            boxShadow: `0 10px 26px color-mix(in srgb, ${activeChar.accent} 42%, rgba(0,0,0,0.45))`,
+          }}
+        >
+          以「{activeChar.name}」启程
+        </button>
+      </div>
 
       {/* Floating Secondary Popover Modal for Ascension / Final Act / Seed */}
       <AnimatePresence>

@@ -57,7 +57,7 @@ export function Overlays() {
         </div>
       ) : (
         <div
-          className="grid p-1"
+          className="grid pt-4 pb-2 px-3"
           style={{
             gridTemplateColumns: 'repeat(auto-fill, minmax(clamp(124px, 15cqw, 168px), 1fr))',
             gap: 'clamp(10px, 1cqw, 16px)',
@@ -1128,7 +1128,7 @@ function OutcomeRevealModal({
                       <div className="mb-1 text-center font-bold" style={{ fontSize: 'var(--text-micro)', color: 'var(--buff)' }}>
                         升级后
                       </div>
-                      <div className="fx-outcome-upgrade-halo rounded-2xl p-1">
+                      <div className="fx-outcome-upgrade-halo rounded-2xl pt-3 pb-1.5 px-2">
                         <CardTile card={pair.after} picked size="grid" />
                       </div>
                     </div>
@@ -1163,7 +1163,7 @@ function OutcomeRevealModal({
                       <div className="mb-1 text-center font-bold" style={{ fontSize: 'var(--text-micro)', color: '#c084fc' }}>
                         新卡牌
                       </div>
-                      <div className="fx-outcome-transform-halo rounded-2xl p-1">
+                      <div className="fx-outcome-transform-halo rounded-2xl pt-4 pb-1.5 px-2">
                         <CardTile card={pair.after} selected size="grid" />
                       </div>
                     </div>
@@ -1194,7 +1194,7 @@ function OutcomeRevealModal({
                   已从牌组永久移除：
                 </div>
                 <div
-                  className="grid gap-2.5 p-1 opacity-75"
+                  className="grid gap-2.5 pt-3 pb-2 px-2.5 opacity-75"
                   style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(clamp(128px, 18cqw, 164px), 1fr))' }}
                 >
                   {outcome.removedCards.map((c, idx) => (
