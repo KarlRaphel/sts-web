@@ -47,12 +47,13 @@ export function MapView({ interactive = true, onAfterSelect }: MapViewProps) {
 
   if (!state) return null;
 
-  // Build SVG coordinate space: width 700, 16 rows (y=15 boss at top, y=0 at bottom)
+  // Build SVG coordinate space: width 700, 15 floor rows + elevated Boss room at top
   const SVG_W = 700;
   const ROW_H = 56;
-  const PAD_TOP = 64;
+  const BOSS_Y = 38;
+  const PAD_TOP = 124; // 86px vertical gap between F15 and Boss for clean converging lines
   const PAD_BOT = 44;
-  const SVG_H = PAD_TOP + 15 * ROW_H + PAD_BOT;
+  const SVG_H = PAD_TOP + 14 * ROW_H + PAD_BOT;
 
   const nodeX = (x: number) => 65 + x * 95;
   const nodeY = (y: number) => PAD_TOP + (14 - y) * ROW_H;
@@ -110,7 +111,7 @@ export function MapView({ interactive = true, onAfterSelect }: MapViewProps) {
                   x1={nodeX(n.x)}
                   y1={nodeY(n.y)}
                   x2={SVG_W / 2}
-                  y2={28}
+                  y2={BOSS_Y}
                   stroke="var(--glass-border-strong)"
                   strokeWidth="2.5"
                   strokeDasharray="6 5"
@@ -152,7 +153,7 @@ export function MapView({ interactive = true, onAfterSelect }: MapViewProps) {
               {bossActionId !== null && (
                 <circle
                   cx={SVG_W / 2}
-                  cy={28}
+                  cy={BOSS_Y}
                   r={31}
                   fill="var(--accent)"
                   className="map-node-breathe"
@@ -160,21 +161,21 @@ export function MapView({ interactive = true, onAfterSelect }: MapViewProps) {
               )}
               <circle
                 cx={SVG_W / 2}
-                cy={28}
+                cy={BOSS_Y}
                 r={bossActionId !== null ? 24 : 20}
                 fill={bossActionId !== null ? 'var(--accent)' : 'var(--glass-bg-strong)'}
                 stroke={bossActionId !== null ? '#ffffff' : 'var(--hp)'}
                 strokeWidth="3"
               />
               <g
-                transform={`translate(${SVG_W / 2 - 11}, 17)`}
+                transform={`translate(${SVG_W / 2 - 11}, ${BOSS_Y - 11})`}
                 style={{ color: bossActionId !== null ? '#0f1419' : 'var(--hp)' }}
               >
                 <CrownIcon width="22" height="22" />
               </g>
               <text
                 x={SVG_W / 2 + 34}
-                y={33}
+                y={BOSS_Y + 5}
                 fill="var(--ink)"
                 fontSize="15"
                 fontWeight="700"
