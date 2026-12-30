@@ -235,6 +235,19 @@ export function getCardRarityZh(rarity: string): string {
   }
 }
 
+export function getRelicTierZh(tier: string): string {
+  switch (tier.toUpperCase()) {
+    case 'STARTER': return '初始';
+    case 'COMMON': return '普通';
+    case 'UNCOMMON': return '罕见';
+    case 'RARE': return '稀有';
+    case 'BOSS': return '首领';
+    case 'SHOP': return '商店';
+    case 'SPECIAL': return '特殊';
+    default: return tier;
+  }
+}
+
 export function getStanceZh(stance: string): { name: string; desc: string; color: string } {
   switch (stance) {
     case 'CALM':

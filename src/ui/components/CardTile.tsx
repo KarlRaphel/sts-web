@@ -304,7 +304,7 @@ export function CardTile({
           {segments.map((seg, idx) => (
             <span
               key={idx}
-              className={seg.tone && seg.tone !== 'normal' ? 'tabular-nums font-bold font-mono' : undefined}
+              className={seg.tone && seg.tone !== 'normal' ? 'tabular-nums font-bold' : undefined}
               style={
                 seg.tone === 'buff'
                   ? { color: 'var(--buff)' }

@@ -54,7 +54,7 @@ export function LobbyScreen() {
           className="font-serif font-extrabold tracking-wide leading-none truncate"
           style={{ fontSize: 'var(--text-display)', color: 'var(--ink)' }}
         >
-          杀戮尖塔WEB
+          杀戮尖塔·Web
         </h1>
 
         <div className="flex items-center gap-1.5 shrink-0">
@@ -215,12 +215,6 @@ export function LobbyScreen() {
                               style={{ fontSize: 'var(--text-heading)', color: 'var(--ink)' }}
                             >
                               {c.name}
-                            </div>
-                            <div
-                              className="font-mono leading-tight truncate"
-                              style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}
-                            >
-                              {c.subtitle}
                             </div>
                           </div>
                         </div>

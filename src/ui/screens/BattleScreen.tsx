@@ -248,7 +248,7 @@ export function BattleScreen() {
         .map((m) => m.slot);
       const rects = liveSlots
         .map((slot) => monsterRefs.current[slot])
-        .filter((el): el is HTMLButtonElement => el !== null)
+        .filter((el): el is HTMLButtonElement => Boolean(el))
         .map((el) => el.getBoundingClientRect());
       if (rects.length > 0) {
         const minL = Math.min(...rects.map((r) => r.left));
@@ -732,12 +732,9 @@ export function BattleScreen() {
                         </button>
                       )}
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <span style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}>
-                        {charMeta.subtitle}
-                      </span>
+                    <div className="mt-0.5 flex items-center gap-1.5">
                       <span
-                        className="rounded px-1 py-0.2 font-semibold"
+                        className="rounded px-1.5 py-0.2 font-semibold"
                         style={{
                           fontSize: '9.5px',
                           background: 'var(--card-well)',

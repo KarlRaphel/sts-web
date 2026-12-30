@@ -170,7 +170,7 @@ export function App() {
         </svg>
         <div className="text-lg font-bold">请横屏握持设备游玩</div>
         <p className="max-w-xs text-sm" style={{ color: 'var(--ink-soft)' }}>
-          杀戮尖塔WEB采用横屏牌桌布局，横屏即可正常游玩。
+          杀戮尖塔·Web采用横屏牌桌布局，横屏即可正常游玩。
         </p>
       </div>
     </div>

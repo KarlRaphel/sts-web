@@ -5,6 +5,7 @@ import {
   getOrbZh,
   getPlayerStatusZh,
   getPotionZh,
+  getRelicTierZh,
   getRelicZh,
   getStanceZh,
   ZH_KEYWORDS,
@@ -746,7 +747,7 @@ function HeroInfoModal({
   return (
     <ModalFrame
       title={`${charMeta.name} · 英雄档案`}
-      subtitle={`${charMeta.subtitle} · 第 ${state.act} 幕第 ${state.floor} 层 · 进阶 A${state.ascension} · 种子 ${state.seedString}`}
+      subtitle={`第 ${state.act} 幕第 ${state.floor} 层 · 进阶 A${state.ascension} · 种子 ${state.seedString}`}
       onClose={onClose}
     >
       <div className="space-y-4">
@@ -965,7 +966,7 @@ function HeroInfoModal({
                           计数 {rel.counter}
                         </span>
                       )}
-                      <span style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}>{rel.tier}</span>
+                      <span style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}>{getRelicTierZh(rel.tier)}</span>
                     </div>
                   </div>
                   <p className="leading-snug" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
@@ -1233,7 +1234,7 @@ function OutcomeRevealModal({
                           <span className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--accent-bright)' }}>
                             获得遗物：{zh.name}
                           </span>
-                          <span style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}>{rel.tier}</span>
+                          <span style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}>{getRelicTierZh(rel.tier)}</span>
                         </div>
                         <p className="leading-relaxed" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
                           {zh.desc || '无额外说明。'}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   formatEventChoice,
   getCardSelectScreenTitleZh,
@@ -1311,6 +1311,9 @@ function TreasureView({ state, onStep }: { state: StsGameState; onStep: (a: numb
 
 function DeckCardSelectView({ state, onStep }: { state: StsGameState; onStep: (a: number) => boolean }) {
   const [pendingUpgrade, setPendingUpgrade] = useState<ChoiceView | null>(null);
+  useEffect(() => {
+    setPendingUpgrade(null);
+  }, [state.steps, state.screen]);
   const selectType = typeof state.screenMeta.selectType === 'string' ? state.screenMeta.selectType : '';
   const total = typeof state.screenMeta.toSelectCount === 'number' ? state.screenMeta.toSelectCount : 1;
   const done = typeof state.screenMeta.haveSelectedCount === 'number' ? state.screenMeta.haveSelectedCount : 0;

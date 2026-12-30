@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { getCharacterMeta, getPotionZh, getRelicZh } from '../../data/zh/index.ts';
+import { getCharacterMeta, getPotionZh, getRelicTierZh, getRelicZh } from '../../data/zh/index.ts';
 import { useGameStore } from '../../store/gameStore.ts';
 import { PotionArt, RelicArt } from './AtlasArt.tsx';
 import { BagIcon, CoinIcon, HeartIcon, PotionIcon, SparkleIcon } from './Icons.tsx';
@@ -213,7 +213,7 @@ export function TopBar() {
               {state.relics.length}
             </span>
           </span>
-          <span style={{ fontSize: '10px', opacity: 0.8 }}>{openPopover === 'bag' ? '▴' : '▾'}</span>
+          <ChevronIcon open={openPopover === 'bag'} />
         </button>
 
         <button
@@ -267,7 +267,7 @@ export function TopBar() {
           }}
         >
           <span>菜单</span>
-          <span style={{ fontSize: '10px', opacity: 0.85 }}>{openPopover === 'menu' ? '▴' : '▾'}</span>
+          <ChevronIcon open={openPopover === 'menu'} />
         </button>
       </div>
 
@@ -439,7 +439,7 @@ export function TopBar() {
                                 计数 {rel.counter}
                               </span>
                             )}
-                            <span style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}>{rel.tier}</span>
+                            <span style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}>{getRelicTierZh(rel.tier)}</span>
                           </div>
                         </div>
                         <p className="leading-snug" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
@@ -554,6 +554,30 @@ export function TopBar() {
         )}
       </AnimatePresence>
     </header>
+  );
+}
+
+function ChevronIcon({ open }: { open: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 12 12"
+      width="11"
+      height="11"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      style={{
+        flexShrink: 0,
+        opacity: 0.82,
+        transform: open ? 'rotate(180deg)' : 'rotate(0deg)',
+        transition: 'transform 160ms var(--ease-out)',
+      }}
+    >
+      <path d="M2.5 4.25L6 7.75L9.5 4.25" />
+    </svg>
   );
 }
 

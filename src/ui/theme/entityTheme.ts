@@ -146,8 +146,8 @@ export function getMonsterVisualTheme(enumName: string): MonsterVisualTheme {
     speciesLabel,
     accent,
     accentSoft: `color-mix(in srgb, ${accent} 16%, transparent)`,
-    border: `color-mix(in srgb, ${accent} 42%, transparent)`,
-    bgTint: `linear-gradient(165deg, color-mix(in srgb, ${accent} 15%, transparent) 0%, color-mix(in srgb, ${accent} 4%, transparent) 62%, transparent 100%)`,
+    border: `color-mix(in srgb, ${accent} 44%, var(--glass-border))`,
+    bgTint: `linear-gradient(168deg, color-mix(in srgb, ${accent} 9%, var(--glass-bg-strong)) 0%, var(--glass-bg-strong) 52%, var(--glass-bg-strong) 100%)`,
   };
 }
 
@@ -155,29 +155,29 @@ const ACT_ATMOSPHERES: Record<number, ActAtmosphere> = {
   1: {
     act: 1,
     name: '塔底',
-    primaryGlow: 'rgba(217, 119, 6, 0.22)',
-    secondaryGlow: 'rgba(34, 150, 98, 0.16)',
+    primaryGlow: 'rgba(217, 119, 6, 0.13)',
+    secondaryGlow: 'rgba(34, 150, 98, 0.09)',
     archColor: '#a89474',
   },
   2: {
     act: 2,
     name: '城市',
-    primaryGlow: 'rgba(212, 162, 68, 0.22)',
-    secondaryGlow: 'rgba(56, 130, 184, 0.16)',
+    primaryGlow: 'rgba(212, 162, 68, 0.13)',
+    secondaryGlow: 'rgba(56, 130, 184, 0.09)',
     archColor: '#c49a52',
   },
   3: {
     act: 3,
     name: '深处',
-    primaryGlow: 'rgba(139, 92, 246, 0.22)',
-    secondaryGlow: 'rgba(6, 182, 212, 0.16)',
+    primaryGlow: 'rgba(139, 92, 246, 0.13)',
+    secondaryGlow: 'rgba(6, 182, 212, 0.09)',
     archColor: '#8b7cc8',
   },
   4: {
     act: 4,
     name: '终幕',
-    primaryGlow: 'rgba(225, 29, 72, 0.24)',
-    secondaryGlow: 'rgba(147, 51, 234, 0.16)',
+    primaryGlow: 'rgba(225, 29, 72, 0.14)',
+    secondaryGlow: 'rgba(147, 51, 234, 0.09)',
     archColor: '#c84b64',
   },
 };
