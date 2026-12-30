@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analyzeNonCombatOutcome } from '../outcomeAnalyzer.ts';
+import { analyzeNonCombatOutcome, resolveBossRelicState } from '../outcomeAnalyzer.ts';
 import type { DeckCardView, StsGameState } from '../types.ts';
 
 const STRIKE: DeckCardView = {
@@ -116,5 +116,83 @@ describe('analyzeNonCombatOutcome', () => {
     const rewPrev = makeState({ screen: 'REWARDS', gold: 99 });
     const rewNext = makeState({ screen: 'REWARDS', gold: 120 });
     expect(analyzeNonCombatOutcome(rewPrev, rewNext, 81)).toBeNull();
+  });
+});
+
+describe('resolveBossRelicState', () => {
+  const bossChoices = (relicsValid: boolean) => [
+    {
+      index: 0,
+      actionId: 81,
+      kind: 'RELIC' as const,
+      valid: relicsValid,
+      relic: { id: 101, enumName: 'SLAVERS_COLLAR', name: "Slaver's Collar" },
+    },
+    {
+      index: 1,
+      actionId: 82,
+      kind: 'RELIC' as const,
+      valid: relicsValid,
+      relic: { id: 102, enumName: 'SNECKO_EYE', name: 'Snecko Eye' },
+    },
+    {
+      index: 2,
+      actionId: 83,
+      kind: 'RELIC' as const,
+      valid: relicsValid,
+      relic: { id: 103, enumName: 'COFFEE_DRIPPER', name: 'Coffee Dripper' },
+    },
+    {
+      index: 3,
+      actionId: 84,
+      kind: 'SKIP' as const,
+      valid: true,
+    },
+  ];
+
+  it('keeps pre-selection state in skip-optional mode when boss relics are valid', () => {
+    const st = makeState({
+      screen: 'BOSS_RELIC_REWARDS',
+      act: 1,
+      floor: 17,
+      choices: bossChoices(true),
+    });
+    const model = resolveBossRelicState(st);
+    expect(model.relicTaken).toBe(false);
+    expect(model.claimedRelicEnum).toBeNull();
+    expect(model.proceedChoice?.actionId).toBe(84);
+    expect(model.nextActLabel).toBe('进入第 2 幕');
+  });
+
+  it('identifies claimed boss relic and switches proceed label after picking a relic', () => {
+    const st = makeState({
+      screen: 'BOSS_RELIC_REWARDS',
+      act: 1,
+      floor: 17,
+      relics: [
+        { id: 0, enumName: 'RING_OF_THE_SNAKE', name: 'Ring of the Snake', tier: 'Starter', counter: -1 },
+        { id: 102, enumName: 'SNECKO_EYE', name: 'Snecko Eye', tier: 'Boss', counter: -1 },
+      ],
+      choices: bossChoices(false),
+    });
+    const model = resolveBossRelicState(st);
+    expect(model.relicTaken).toBe(true);
+    expect(model.claimedRelicEnum).toBe('SNECKO_EYE');
+    expect(model.proceedChoice?.valid).toBe(true);
+    expect(model.nextActLabel).toBe('进入第 2 幕');
+  });
+
+  it('formats Act 2 -> Act 3 proceed label accurately', () => {
+    const st = makeState({
+      screen: 'BOSS_RELIC_REWARDS',
+      act: 2,
+      floor: 34,
+      relics: [{ id: 103, enumName: 'COFFEE_DRIPPER', name: 'Coffee Dripper', tier: 'Boss', counter: -1 }],
+      choices: bossChoices(false),
+    });
+    const model = resolveBossRelicState(st);
+    expect(model.relicTaken).toBe(true);
+    expect(model.claimedRelicEnum).toBe('COFFEE_DRIPPER');
+    expect(model.nextActLabel).toBe('进入第 3 幕');
   });
 });

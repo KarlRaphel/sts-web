@@ -9,6 +9,7 @@ import {
   getRelicZh,
   getRestOptionZh,
 } from '../../data/zh/index.ts';
+import { resolveBossRelicState } from '../../engine/outcomeAnalyzer.ts';
 import type { ChoiceView, StsGameState } from '../../engine/types.ts';
 import { useGameStore } from '../../store/gameStore.ts';
 import { CardTile } from '../components/CardTile.tsx';
@@ -644,86 +645,191 @@ function RewardsView({
 }
 
 function BossRelicView({ state, onStep }: { state: StsGameState; onStep: (a: number) => boolean }) {
-  const relics = state.choices.filter((c) => c.kind === 'RELIC');
-  const skip = state.choices.find((c) => c.kind === 'SKIP');
+  const { relics, proceedChoice, relicTaken, claimedRelicEnum, nextActLabel } = resolveBossRelicState(state);
+  const claimedChoice = claimedRelicEnum
+    ? relics.find((c) => c.relic?.enumName === claimedRelicEnum)
+    : undefined;
+  const claimedName = claimedChoice?.relic
+    ? getRelicZh(claimedChoice.relic.enumName, claimedChoice.relic.name).name
+    : null;
+
   return (
     <div
-      className="flex flex-1 flex-col gap-4 overflow-hidden"
+      className="flex flex-1 flex-col gap-3 sm:gap-4 overflow-hidden"
       style={{ padding: 'clamp(14px, 2cqw, 30px)' }}
     >
       <div className="flex items-center justify-between gap-3 shrink-0">
         <div className="min-w-0">
-          <h2
-            className="font-serif font-bold leading-snug"
-            style={{ fontSize: 'var(--text-heading)', color: 'var(--ink)' }}
-          >
-            首领遗物宝箱
-          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2
+              className="font-serif font-bold leading-snug"
+              style={{ fontSize: 'var(--text-heading)', color: 'var(--ink)' }}
+            >
+              {relicTaken ? '首领遗物已领取' : '首领遗物宝箱'}
+            </h2>
+            {relicTaken && (
+              <span
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold"
+                style={{
+                  fontSize: 'var(--text-micro)',
+                  background: 'color-mix(in srgb, var(--buff) 16%, transparent)',
+                  color: 'var(--buff)',
+                  border: '1px solid color-mix(in srgb, var(--buff) 55%, transparent)',
+                }}
+              >
+                ✓ {claimedName ? `已获得「${claimedName}」` : '已收入行囊'}
+              </span>
+            )}
+          </div>
           <p
             className="mt-0.5 leading-snug"
             style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
           >
-            从以下 3 件强力首领遗物中任选 1 件（留意部分遗物的负面代价），然后进入下一幕
+            {relicTaken
+              ? `已将${claimedName ? `「${claimedName}」` : '所选首领遗物'}收入行囊，可先整理药水，准备就绪后点击「${nextActLabel}」`
+              : '从以下 3 件强力首领遗物中任选 1 件（留意部分遗物的负面代价），然后进入下一幕'}
           </p>
         </div>
-        {skip && (
+        {proceedChoice && (
           <button
             type="button"
-            onClick={() => onStep(skip.actionId)}
-            className="pressable glass-panel rounded-xl px-4 py-2 font-semibold cursor-pointer shrink-0 whitespace-nowrap"
-            style={{ fontSize: 'var(--text-caption)', color: 'var(--ink)' }}
+            disabled={!proceedChoice.valid}
+            onClick={() => onStep(proceedChoice.actionId)}
+            className={
+              relicTaken
+                ? 'pressable inline-flex items-center justify-center rounded-xl px-4 sm:px-5 font-bold cursor-pointer shrink-0 whitespace-nowrap'
+                : 'pressable glass-panel rounded-xl px-4 py-2 font-semibold cursor-pointer shrink-0 whitespace-nowrap'
+            }
+            style={
+              relicTaken
+                ? {
+                    minHeight: 'var(--ctrl-h)',
+                    paddingTop: '6px',
+                    paddingBottom: '6px',
+                    fontSize: 'var(--text-body)',
+                    background: 'var(--accent)',
+                    color: 'var(--accent-ink)',
+                    boxShadow: '0 6px 20px color-mix(in srgb, var(--accent) 34%, transparent)',
+                  }
+                : { fontSize: 'var(--text-caption)', color: 'var(--ink)' }
+            }
           >
-            跳过并进入下一幕 →
+            {relicTaken ? `${nextActLabel} →` : '跳过并进入下一幕 →'}
           </button>
         )}
       </div>
 
-      <div className="scroll-y flex-1 min-h-0 flex flex-col justify-center">
-        <div
-          className="grid my-auto"
-          style={{
-            gridTemplateColumns: 'repeat(auto-fit, minmax(clamp(210px, 26cqw, 320px), 1fr))',
-            gap: 'clamp(10px, 1.4cqw, 20px)',
-          }}
-        >
-          {relics.map((ch) => {
-            if (!ch.relic) return null;
-            const rz = getRelicZh(ch.relic.enumName, ch.relic.name);
-            return (
+      <div className="scroll-y flex-1 min-h-0 flex flex-col">
+        <div className="my-auto flex flex-col gap-4">
+          <div
+            className="grid"
+            style={{
+              gridTemplateColumns: 'repeat(auto-fit, minmax(clamp(210px, 26cqw, 320px), 1fr))',
+              gap: 'clamp(10px, 1.4cqw, 20px)',
+            }}
+          >
+            {relics.map((ch) => {
+              if (!ch.relic) return null;
+              const rz = getRelicZh(ch.relic.enumName, ch.relic.name);
+              const isClaimed = relicTaken && ch.relic.enumName === claimedRelicEnum;
+              const isUnselected = relicTaken && !isClaimed;
+
+              return (
+                <button
+                  key={ch.actionId}
+                  type="button"
+                  disabled={!ch.valid}
+                  onClick={() => ch.valid && onStep(ch.actionId)}
+                  className={`glass-panel-strong flex flex-col justify-between rounded-2xl p-4 sm:p-5 text-left transition-all ${
+                    ch.valid ? 'pressable hover-lift cursor-pointer' : 'cursor-default'
+                  }`}
+                  style={{
+                    minHeight: 'clamp(138px, 30cqh, 268px)',
+                    opacity: isUnselected ? 0.45 : 1,
+                    border: isClaimed
+                      ? '2px solid var(--buff)'
+                      : '1px solid var(--glass-border)',
+                    borderTop: isClaimed
+                      ? '4px solid var(--buff)'
+                      : isUnselected
+                        ? '4px solid var(--glass-border)'
+                        : '4px solid var(--accent)',
+                    boxShadow: isClaimed
+                      ? '0 0 0 1px color-mix(in srgb, var(--buff) 22%, transparent), 0 14px 30px -10px color-mix(in srgb, var(--buff) 36%, transparent)'
+                      : undefined,
+                  }}
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div
+                        className="font-serif font-bold leading-snug"
+                        style={{
+                          fontSize: 'var(--text-heading)',
+                          color: isClaimed ? 'var(--buff)' : isUnselected ? 'var(--ink-soft)' : 'var(--accent)',
+                        }}
+                      >
+                        {rz.name}
+                      </div>
+                      {isClaimed && (
+                        <span
+                          className="rounded-full px-2.5 py-0.5 font-bold shrink-0 whitespace-nowrap"
+                          style={{
+                            fontSize: 'var(--text-micro)',
+                            background: 'var(--buff)',
+                            color: '#ffffff',
+                          }}
+                        >
+                          ✓ 已领取
+                        </span>
+                      )}
+                    </div>
+                    <p
+                      className="mt-2.5 leading-relaxed"
+                      style={{
+                        fontSize: 'var(--text-body)',
+                        color: isClaimed ? 'var(--ink)' : 'var(--ink-soft)',
+                      }}
+                    >
+                      {rz.desc}
+                    </p>
+                  </div>
+                  <div
+                    className="mt-3 font-bold"
+                    style={{
+                      fontSize: 'var(--text-caption)',
+                      color: isClaimed
+                        ? 'var(--buff)'
+                        : isUnselected
+                          ? 'var(--ink-muted)'
+                          : 'var(--accent)',
+                    }}
+                  >
+                    {isClaimed ? '✓ 已收入行囊' : isUnselected ? '未选择' : '选择此遗物 →'}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {relicTaken && proceedChoice?.valid && (
+            <div className="flex justify-center shrink-0 pt-1 pb-1">
               <button
-                key={ch.actionId}
                 type="button"
-                disabled={!ch.valid}
-                onClick={() => onStep(ch.actionId)}
-                className="pressable glass-panel-strong hover-lift flex flex-col justify-between rounded-2xl p-4 sm:p-5 text-left cursor-pointer disabled:opacity-40"
+                onClick={() => onStep(proceedChoice.actionId)}
+                className="pressable inline-flex items-center justify-center gap-2 rounded-2xl px-7 sm:px-9 font-bold cursor-pointer"
                 style={{
-                  minHeight: 'clamp(138px, 32cqh, 280px)',
-                  borderTop: '4px solid var(--accent)',
+                  minHeight: 'clamp(42px, 5.4cqh, 52px)',
+                  fontSize: 'var(--text-body)',
+                  background: 'var(--accent)',
+                  color: 'var(--accent-ink)',
+                  boxShadow: '0 8px 24px color-mix(in srgb, var(--accent) 38%, transparent)',
                 }}
               >
-                <div>
-                  <div
-                    className="font-serif font-bold leading-snug"
-                    style={{ fontSize: 'var(--text-heading)', color: 'var(--accent)' }}
-                  >
-                    {rz.name}
-                  </div>
-                  <p
-                    className="mt-2.5 leading-relaxed"
-                    style={{ fontSize: 'var(--text-body)', color: 'var(--ink-soft)' }}
-                  >
-                    {rz.desc}
-                  </p>
-                </div>
-                <div
-                  className="mt-3 font-bold"
-                  style={{ fontSize: 'var(--text-caption)', color: 'var(--accent)' }}
-                >
-                  选择此遗物 →
-                </div>
+                <span>{nextActLabel}</span>
+                <span aria-hidden="true">→</span>
               </button>
-            );
-          })}
+            </div>
+          )}
         </div>
       </div>
     </div>

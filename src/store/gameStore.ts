@@ -583,6 +583,19 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       ? [{ id: Date.now() + vfxSeq++, floor: next.floor, text: outcome.logSummary, tone: outcome.tone === 'danger' ? 'danger' : 'reward' }]
       : [];
 
+    // When claiming a standard Boss Relic (no modal side-effects), confirm via toast so the transition to Proceed is unmistakable
+    if (
+      !outcome &&
+      prev?.screen === 'BOSS_RELIC_REWARDS' &&
+      next.screen === 'BOSS_RELIC_REWARDS' &&
+      next.relics.length > prev.relics.length
+    ) {
+      const gained = next.relics[next.relics.length - 1];
+      const rn = getRelicZh(gained.enumName, gained.name).name;
+      const nextActText = next.act < 3 ? `进入第 ${next.act + 1} 幕` : '继续前进';
+      get().showToast(`已领取首领遗物「${rn}」，点击「${nextActText}」继续`);
+    }
+
     const popupIds = new Set(diff.popups.map((p) => p.id));
     set((cur) => ({
       state: next,

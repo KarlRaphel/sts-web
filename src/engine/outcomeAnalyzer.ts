@@ -4,7 +4,35 @@ import {
   getPotionZh,
   getRelicZh,
 } from '../data/zh/index.ts';
-import type { CardView, PotionView, RelicView, StsGameState } from './types.ts';
+import type { CardView, ChoiceView, PotionView, RelicView, StsGameState } from './types.ts';
+
+export interface BossRelicScreenModel {
+  relics: ChoiceView[];
+  proceedChoice: ChoiceView | undefined;
+  relicTaken: boolean;
+  claimedRelicEnum: string | null;
+  nextActLabel: string;
+}
+
+/**
+ * Derives UI presentation state for ScreenState::BOSS_RELIC_REWARDS.
+ * In STS1 (and sts_lightspeed), picking a Boss Relic grants it immediately,
+ * disables relic slots 0..2, and stays on BOSS_RELIC_REWARDS until action idx=3
+ * (encoded as kind='SKIP') is triggered to enter the next Act.
+ */
+export function resolveBossRelicState(state: StsGameState): BossRelicScreenModel {
+  const relics = state.choices.filter((c) => c.kind === 'RELIC');
+  const proceedChoice = state.choices.find((c) => c.kind === 'SKIP');
+  const relicTaken = relics.length > 0 && relics.every((r) => !r.valid);
+  let claimedRelicEnum: string | null = null;
+  if (relicTaken) {
+    const owned = new Set(state.relics.map((r) => r.enumName));
+    const matched = relics.find((r) => r.relic && owned.has(r.relic.enumName));
+    claimedRelicEnum = matched?.relic?.enumName ?? null;
+  }
+  const nextActLabel = state.act < 3 ? `进入第 ${state.act + 1} 幕` : '继续前进';
+  return { relics, proceedChoice, relicTaken, claimedRelicEnum, nextActLabel };
+}
 
 export interface CardChangePair {
   before: CardView;
