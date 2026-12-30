@@ -247,21 +247,20 @@ export function CardTile({
         </span>
       </div>
 
-      {/* ZONE 2: Pure Recessed Emblem Art Frame (unobstructed showcase) */}
+      {/* ZONE 2: Pure Recessed Woodcut Art Frame (unobstructed full-bleed showcase) */}
       <div
         className="relative flex shrink-0 items-center justify-center rounded-[clamp(5px,calc(0.55*var(--u)),8px)] overflow-hidden"
         style={{
           height: artHeight,
-          background: theme.artBg,
-          border: `1px solid color-mix(in srgb, ${theme.accent} 32%, var(--glass-border))`,
-          boxShadow: 'inset 0 1px 4px rgba(0, 0, 0, 0.25)',
+          background: 'var(--art-plate-bg)',
+          border: `1px solid color-mix(in srgb, ${theme.accent} 42%, var(--glass-border))`,
+          boxShadow: 'inset 0 1px 6px rgba(0, 0, 0, 0.4)',
         }}
       >
         <div
-          className="flex items-center justify-center"
+          className="relative w-full h-full flex items-center justify-center"
           style={{
-            height: '86%',
-            aspectRatio: '16 / 10',
+            background: theme.artBg,
           }}
         >
           <CardEmblem card={card} accent={theme.accent} />

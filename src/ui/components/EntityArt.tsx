@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { getMonsterArtLayers, WoodcutEntitySvg } from './AtlasArt.tsx';
 
 export interface HeroArtProps {
   character: number;
@@ -14,113 +15,296 @@ export interface MonsterArtProps {
 }
 
 /**
- * Bespoke crisp geometric-illustrative SVG busts/crests for all 4 playable heroes.
+ * Hand-crafted geometric woodcut portraits for all 4 playable protagonists
+ * (viewBox 0 0 128 128). Every hero shares identical framing, shoulder width,
+ * head center (~64, 38), and ground baseline (y=114) so they stand as a
+ * cohesive set in Lobby, Battle, and Inspect views across both themes.
+ *
  * 0 = Ironclad, 1 = Silent, 2 = Defect, 3 = Watcher.
  */
 export function HeroArt({ character, className, style }: HeroArtProps) {
+  const base = 'var(--art-entity-base, #10131c)';
+  const hi = 'var(--art-hi, #fff7e6)';
+
   if (character === 0) {
-    // Ironclad: horned demon-iron mask + fiery claymore hilt (crimson & ember gold)
+    // Ironclad — horned demon-iron mask, heavy pauldrons, tattered crimson cape, greatsword
+    const ac = '#e04843';
+    const gold = '#f59e0b';
     return (
-      <svg viewBox="0 0 64 64" className={className} style={style} aria-hidden="true">
-        {/* Background crest aura */}
-        <circle cx="32" cy="34" r="24" fill="#dc3b3e" fillOpacity="0.14" stroke="#dc3b3e" strokeOpacity="0.45" strokeWidth="1.2" />
-        {/* Fiery claymore hilt rising behind right shoulder */}
-        <path d="M46 10 L52 14 L38 40 L32 36 Z" fill="#f59e0b" fillOpacity="0.28" stroke="#fbbf24" strokeWidth="1.5" strokeLinejoin="round" />
-        <path d="M41 13 L53 20" stroke="#fbbf24" strokeWidth="2.4" strokeLinecap="round" />
-        <circle cx="51" cy="11" r="2.2" fill="#f59e0b" />
-        {/* Armored pauldrons */}
-        <path d="M12 56 C14 45 21 41 32 41 C43 41 50 45 52 56 Z" fill="#7f1d1d" fillOpacity="0.72" stroke="#dc3b3e" strokeWidth="1.6" strokeLinejoin="round" />
-        <path d="M19 45 L32 50 L45 45" fill="none" stroke="#fbbf24" strokeOpacity="0.65" strokeWidth="1.2" />
+      <svg viewBox="0 0 128 128" className={className} style={style} aria-hidden="true">
+        {/* Ground contact shadow & crest halo */}
+        <ellipse cx="64" cy="115" rx="38" ry="6" fill={base} fillOpacity="0.45" />
+        <polygon points="64,8 106,32 106,82 64,106 22,82 22,32" fill={ac} fillOpacity="0.08" stroke={ac} strokeOpacity="0.32" strokeWidth="1.2" />
+        {/* Ember sparks */}
+        <polygon points="22,28 25,22 28,28 25,33" fill={gold} fillOpacity="0.85" />
+        <polygon points="103,46 106,41 109,46 106,50" fill={gold} fillOpacity="0.72" />
+        <polygon points="18,66 20,62 22,66 20,70" fill={ac} fillOpacity="0.85" />
+        {/* Forged greatsword angled behind shoulder */}
+        <g strokeLinejoin="round">
+          <polygon points="97,10 108,16 62,82 51,75" fill={base} stroke={gold} strokeWidth="2" />
+          <polygon points="99,14 105,17 65,73 59,69" fill="#94a3b8" fillOpacity="0.58" />
+          <polygon points="101,15 104,17 82,48 79,46" fill={hi} fillOpacity="0.88" />
+          {/* Crossguard & hilt */}
+          <polygon points="82,24 107,38 104,44 79,30" fill={gold} stroke={base} strokeWidth="1.4" />
+          <polygon points="94,10 103,5 110,12 105,18" fill={ac} stroke={gold} strokeWidth="1.4" />
+        </g>
+        {/* Billowing tattered cape */}
+        <path
+          d="M28 54 L16 106 L30 98 L40 112 L52 102 L76 102 L88 112 L98 98 L112 106 L100 54 Z"
+          fill={base}
+          stroke={ac}
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        <path d="M32 58 L23 98 L33 93 L40 104 L46 66 Z M96 58 L105 98 L95 93 L88 104 L82 66 Z" fill={ac} fillOpacity="0.48" />
+        {/* Armored torso & breastplate */}
+        <path
+          d="M36 52 L64 46 L92 52 L96 86 L80 112 H48 L32 86 Z"
+          fill={base}
+          stroke={ac}
+          strokeWidth="2.2"
+          strokeLinejoin="round"
+        />
+        {/* Chest facet plates */}
+        <polygon points="40,56 64,51 64,84 42,78" fill={ac} fillOpacity="0.62" />
+        <polygon points="64,51 88,56 86,78 64,84" fill={ac} fillOpacity="0.34" />
+        {/* Burning blood diamond sigil on chest */}
+        <polygon points="64,59 72,68 64,77 56,68" fill={gold} stroke={base} strokeWidth="1.5" />
+        <polygon points="64,62 68,68 64,74 60,68" fill={hi} fillOpacity="0.9" />
+        {/* Belt & tassets */}
+        <polygon points="42,80 86,80 84,88 44,88" fill={gold} fillOpacity="0.85" stroke={base} strokeWidth="1.4" />
+        <polygon points="48,88 62,88 58,108 48,106" fill={ac} fillOpacity="0.52" />
+        <polygon points="66,88 80,88 80,106 70,108" fill={ac} fillOpacity="0.36" />
+        {/* Heavy horned pauldrons */}
+        <polygon points="20,56 36,42 50,52 44,68 24,66" fill={base} stroke={ac} strokeWidth="2.2" strokeLinejoin="round" />
+        <polygon points="24,56 36,46 46,53 40,62 28,61" fill={ac} fillOpacity="0.68" />
+        <polygon points="26,50 32,42 36,48" fill={hi} fillOpacity="0.8" />
+        <polygon points="108,56 92,42 78,52 84,68 104,66" fill={base} stroke={ac} strokeWidth="2.2" strokeLinejoin="round" />
+        <polygon points="104,56 92,46 82,53 88,62 100,61" fill={ac} fillOpacity="0.52" />
+        <polygon points="102,50 96,42 92,48" fill={hi} fillOpacity="0.72" />
         {/* Curved demon horns */}
-        <path d="M21 24 C13 19 11 11 16 7 C17 13 21 16 25 18 Z" fill="#e5e7eb" fillOpacity="0.88" stroke="#991b1b" strokeWidth="1.4" strokeLinejoin="round" />
-        <path d="M43 24 C51 19 53 11 48 7 C47 13 43 16 39 18 Z" fill="#e5e7eb" fillOpacity="0.88" stroke="#991b1b" strokeWidth="1.4" strokeLinejoin="round" />
-        {/* Iron demon mask */}
-        <path d="M21 20 L32 15 L43 20 L41 36 L32 44 L23 36 Z" fill="#271418" stroke="#ef4444" strokeWidth="1.8" strokeLinejoin="round" />
-        {/* Forged brow ridge & chin crease */}
-        <path d="M22 25 L32 29 L42 25" fill="none" stroke="#f87171" strokeWidth="1.4" strokeLinecap="round" />
-        <path d="M32 16 V42" stroke="#dc3b3e" strokeOpacity="0.45" strokeWidth="1.1" />
+        <path d="M47 34 L28 24 L30 10 L42 20 L51 24 Z" fill={hi} fillOpacity="0.92" stroke={base} strokeWidth="2" strokeLinejoin="round" />
+        <path d="M81 34 L100 24 L98 10 L86 20 L77 24 Z" fill={hi} fillOpacity="0.82" stroke={base} strokeWidth="2" strokeLinejoin="round" />
+        {/* Iron demon war-mask */}
+        <polygon points="44,24 64,15 84,24 81,46 64,56 47,46" fill={base} stroke={ac} strokeWidth="2.4" strokeLinejoin="round" />
+        <polygon points="47,26 64,18 64,52 50,44" fill={ac} fillOpacity="0.34" />
+        {/* Brow ridge & center crease */}
+        <path d="M46 31 L64 38 L82 31" fill="none" stroke={gold} strokeWidth="2" strokeLinejoin="round" />
+        <line x1="64" y1="18" x2="64" y2="52" stroke={ac} strokeOpacity="0.55" strokeWidth="1.4" />
         {/* Glowing ember slit eyes */}
-        <polygon points="24,28 30,30 25,32" fill="#fbbf24" />
-        <polygon points="40,28 34,30 39,32" fill="#fbbf24" />
-        {/* Jaw fangs */}
-        <path d="M27 37 L29 34 L32 38 L35 34 L37 37" fill="none" stroke="#fca5a5" strokeWidth="1.2" strokeLinejoin="round" />
+        <polygon points="49,35 60,39 51,42" fill={gold} />
+        <polygon points="79,35 68,39 77,42" fill={gold} />
+        <polygon points="52,37 57,39 53,40" fill={hi} />
+        <polygon points="76,37 71,39 75,40" fill={hi} />
+        {/* Iron jaw teeth */}
+        <path d="M54 47 L58 43 L64 49 L70 43 L74 47" fill="none" stroke={hi} strokeOpacity="0.85" strokeWidth="1.7" strokeLinejoin="round" />
       </svg>
     );
   }
 
   if (character === 1) {
-    // Silent: hooded hunter skull-mask + crossed jade daggers (emerald & bone)
+    // Silent — pointed emerald hood, pale bone skull mask, crossed jade daggers, scarf
+    const ac = '#24ad69';
+    const bone = '#ece6d8';
+    const jade = '#6ee7b7';
     return (
-      <svg viewBox="0 0 64 64" className={className} style={style} aria-hidden="true">
-        <circle cx="32" cy="34" r="24" fill="#24ad69" fillOpacity="0.14" stroke="#24ad69" strokeOpacity="0.45" strokeWidth="1.2" />
-        {/* Crossed jade daggers behind */}
-        <path d="M12 14 L52 50 M52 14 L12 50" stroke="#34d399" strokeWidth="2.2" strokeLinecap="round" opacity="0.72" />
-        <path d="M11 13 L21 16 L15 23 Z M53 13 L43 16 L49 23 Z" fill="#6ee7b7" stroke="#059669" strokeWidth="1.1" strokeLinejoin="round" />
-        {/* Hunter cloak & pointed hood */}
-        <path d="M14 56 L19 24 L32 10 L45 24 L50 56 Z" fill="#0d291e" stroke="#24ad69" strokeWidth="1.7" strokeLinejoin="round" />
-        <path d="M21 54 L24 41 L32 45 L40 41 L43 54" fill="none" stroke="#34d399" strokeOpacity="0.55" strokeWidth="1.3" />
-        {/* Pale bone skull mask */}
-        <path d="M23 23 C23 17 41 17 41 23 L39 36 L35 40 H29 L25 36 Z" fill="#ece8df" stroke="#14532d" strokeWidth="1.5" strokeLinejoin="round" />
-        {/* Skull brow antlers / crest */}
-        <path d="M26 19 L22 12 M38 19 L42 12" stroke="#d6d3cb" strokeWidth="1.7" strokeLinecap="round" />
+      <svg viewBox="0 0 128 128" className={className} style={style} aria-hidden="true">
+        <ellipse cx="64" cy="115" rx="38" ry="6" fill={base} fillOpacity="0.45" />
+        <polygon points="64,8 106,32 106,82 64,106 22,82 22,32" fill={ac} fillOpacity="0.08" stroke={ac} strokeOpacity="0.32" strokeWidth="1.2" />
+        {/* Poison mote accents */}
+        <polygon points="21,36 24,31 27,36 24,41" fill={jade} fillOpacity="0.8" />
+        <polygon points="102,28 105,23 108,28 105,33" fill={jade} fillOpacity="0.7" />
+        {/* Crossed twin curved jade daggers behind */}
+        <g strokeLinejoin="round">
+          <polygon points="14,18 32,20 100,88 94,96 24,28" fill={base} stroke={ac} strokeWidth="1.8" />
+          <polygon points="18,21 30,22 50,42 44,46" fill={jade} fillOpacity="0.88" />
+          <polygon points="114,18 96,20 28,88 34,96 104,28" fill={base} stroke={ac} strokeWidth="1.8" />
+          <polygon points="110,21 98,22 78,42 84,46" fill={jade} fillOpacity="0.78" />
+        </g>
+        {/* Layered ragged hunter cloak & pointed hood */}
+        <path
+          d="M64 10 L90 32 L102 68 L108 106 L88 100 L76 112 L64 102 L52 112 L40 100 L20 106 L26 68 L38 32 Z"
+          fill={base}
+          stroke={ac}
+          strokeWidth="2.3"
+          strokeLinejoin="round"
+        />
+        {/* Left/right lit cloak facets */}
+        <polygon points="64,14 41,34 30,68 25,100 42,95 48,54" fill={ac} fillOpacity="0.56" />
+        <polygon points="64,14 87,34 98,68 103,100 86,95 80,54" fill={ac} fillOpacity="0.28" />
+        {/* Layered cowl scarf */}
+        <path
+          d="M36 52 L64 64 L92 52 L96 68 L64 80 L32 68 Z"
+          fill={ac}
+          fillOpacity="0.76"
+          stroke={base}
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+        <polygon points="40,56 64,66 64,76 36,66" fill={jade} fillOpacity="0.35" />
+        {/* Strapped chest shivs */}
+        <line x1="44" y1="74" x2="84" y2="96" stroke={bone} strokeOpacity="0.5" strokeWidth="2.4" />
+        <polygon points="56,79 62,74 64,84" fill={jade} />
+        <polygon points="67,85 73,80 75,90" fill={jade} />
+        {/* Inner dark hood recess */}
+        <polygon points="42,32 64,18 86,32 82,56 64,64 46,56" fill={base} stroke={ac} strokeWidth="1.5" strokeLinejoin="round" />
+        {/* Stag/hunter skull brow spikes */}
+        <polygon points="49,26 38,14 46,28" fill={bone} stroke={base} strokeWidth="1.2" />
+        <polygon points="79,26 90,14 82,28" fill={bone} stroke={base} strokeWidth="1.2" />
+        {/* Iconic pale bone skull mask */}
+        <path
+          d="M46 30 L64 23 L82 30 L79 49 L71 57 H57 L49 49 Z"
+          fill={bone}
+          stroke={base}
+          strokeWidth="2.1"
+          strokeLinejoin="round"
+        />
+        {/* Mask facet shadow for woodcut depth */}
+        <polygon points="64,24 81,31 78,48 70,56 64,56" fill="#9ca3af" fillOpacity="0.28" />
         {/* Piercing jade eye sockets */}
-        <ellipse cx="28" cy="28" rx="2.6" ry="2" fill="#064e3b" />
-        <ellipse cx="36" cy="28" rx="2.6" ry="2" fill="#064e3b" />
-        <circle cx="28" cy="28" r="1.2" fill="#4ade80" />
-        <circle cx="36" cy="28" r="1.2" fill="#4ade80" />
-        {/* Nasal & teeth slits */}
-        <path d="M32 31 L30.8 34 H33.2 Z" fill="#14532d" />
-        <path d="M29 37 V40 M32 37 V40 M35 37 V40" stroke="#14532d" strokeWidth="1.1" />
+        <polygon points="50,36 61,39 58,45 50,43" fill={base} />
+        <polygon points="78,36 67,39 70,45 78,43" fill={base} />
+        <polygon points="53,39 58,40 56,43 53,42" fill={jade} />
+        <polygon points="75,39 70,40 72,43 75,42" fill={jade} />
+        {/* Nasal slit & teeth marks */}
+        <polygon points="64,44 61,50 67,50" fill={base} />
+        <path d="M58 53 V57 M64 53 V57 M70 53 V57" stroke={base} strokeWidth="1.5" />
       </svg>
     );
   }
 
   if (character === 2) {
-    // Defect: faceted cracked automaton core + glowing cyan eye + orbiting mini-orbs
+    // Defect — cracked faceted automaton head, cyan optic core, bronze-blue chassis, 3 orbiting orbs
+    const ac = '#2e86de';
+    const cyan = '#38bdf8';
+    const gold = '#fbbf24';
+    const purple = '#a855f7';
     return (
-      <svg viewBox="0 0 64 64" className={className} style={style} aria-hidden="true">
-        {/* Orbital ring */}
-        <ellipse cx="32" cy="32" rx="26" ry="11" transform="rotate(-18 32 32)" fill="none" stroke="#38bdf8" strokeOpacity="0.45" strokeWidth="1.2" strokeDasharray="4 3" />
-        {/* Shoulders / bronze-blue chassis */}
-        <path d="M16 55 L21 43 H43 L48 55 Z" fill="#172554" fillOpacity="0.8" stroke="#38bdf8" strokeWidth="1.5" strokeLinejoin="round" />
-        <line x1="25" y1="47" x2="39" y2="47" stroke="#60a5fa" strokeWidth="1.2" opacity="0.7" />
+      <svg viewBox="0 0 128 128" className={className} style={style} aria-hidden="true">
+        <ellipse cx="64" cy="115" rx="38" ry="6" fill={base} fillOpacity="0.45" />
+        <polygon points="64,8 106,32 106,82 64,106 22,82 22,32" fill={ac} fillOpacity="0.08" stroke={ac} strokeOpacity="0.32" strokeWidth="1.2" />
+        {/* Back orbital ring */}
+        <ellipse
+          cx="64"
+          cy="56"
+          rx="48"
+          ry="18"
+          transform="rotate(-18 64 56)"
+          fill="none"
+          stroke={cyan}
+          strokeOpacity="0.5"
+          strokeWidth="1.4"
+          strokeDasharray="6 4"
+        />
+        {/* Armored angular chassis & mechanical shoulders */}
+        <path
+          d="M32 62 L44 52 H84 L96 62 L92 92 L78 112 H50 L36 92 Z"
+          fill={base}
+          stroke={ac}
+          strokeWidth="2.3"
+          strokeLinejoin="round"
+        />
+        <polygon points="36,64 64,56 64,108 50,108 39,90" fill={ac} fillOpacity="0.58" />
+        <polygon points="64,56 92,64 89,90 78,108 64,108" fill={ac} fillOpacity="0.30" />
+        {/* Exposed mechanical collar & core conduit */}
+        <polygon points="48,60 80,60 76,74 52,74" fill={base} stroke={cyan} strokeWidth="1.6" />
+        <polygon points="64,76 74,86 64,96 54,86" fill={cyan} fillOpacity="0.36" stroke={cyan} strokeWidth="1.6" />
+        <polygon points="64,80 69,86 64,92 59,86" fill={hi} fillOpacity="0.92" />
+        {/* Shoulder armor vents */}
+        <polygon points="22,68 38,54 46,66 36,80 22,78" fill={base} stroke={cyan} strokeWidth="2" strokeLinejoin="round" />
+        <polygon points="26,69 37,59 42,66 34,75" fill={cyan} fillOpacity="0.45" />
+        <polygon points="106,68 90,54 82,66 92,80 106,78" fill={base} stroke={cyan} strokeWidth="2" strokeLinejoin="round" />
+        <polygon points="102,69 91,59 86,66 94,75" fill={cyan} fillOpacity="0.28" />
+        {/* Neck pistons */}
+        <rect x="54" y="48" width="6" height="10" fill={gold} fillOpacity="0.65" />
+        <rect x="68" y="48" width="6" height="10" fill={gold} fillOpacity="0.5" />
         {/* Faceted octagonal automaton head */}
-        <polygon points="24,14 40,14 47,23 45,38 38,44 26,44 19,38 17,23" fill="#1e293b" stroke="#38bdf8" strokeWidth="1.8" strokeLinejoin="round" />
-        {/* Inner armor facet lines & signature forehead crack */}
-        <path d="M24 14 L27 24 M40 14 L37 24" stroke="#60a5fa" strokeOpacity="0.5" strokeWidth="1.1" />
-        <path d="M36 14 L33 20 L36 23 L34 26" fill="none" stroke="#fbbf24" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-        {/* Glowing blue-cyan optic core */}
-        <circle cx="32" cy="30" r="7.2" fill="#0ea5e9" fillOpacity="0.28" stroke="#38bdf8" strokeWidth="1.5" />
-        <circle cx="32" cy="30" r="4" fill="#38bdf8" />
-        <circle cx="30.8" cy="28.6" r="1.4" fill="#e0f2fe" />
-        {/* 3 orbiting elemental mini-orbs: Lightning, Frost, Dark */}
-        <circle cx="11" cy="27" r="4" fill="#facc15" fillOpacity="0.9" stroke="#fef08a" strokeWidth="1" />
-        <circle cx="53" cy="22" r="4" fill="#22d3ee" fillOpacity="0.9" stroke="#cffafe" strokeWidth="1" />
-        <circle cx="50" cy="42" r="3.6" fill="#a855f7" fillOpacity="0.9" stroke="#e9d5ff" strokeWidth="1" />
+        <polygon
+          points="48,16 80,16 92,29 89,50 78,58 50,58 39,50 36,29"
+          fill={base}
+          stroke={cyan}
+          strokeWidth="2.4"
+          strokeLinejoin="round"
+        />
+        <polygon points="49,18 64,18 64,56 51,56 41,49 38,30" fill={ac} fillOpacity="0.42" />
+        {/* Signature jagged forehead crack glowing gold */}
+        <path d="M74 16 L68 25 L75 29 L69 36" fill="none" stroke={gold} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        {/* Large glowing optic eye core */}
+        <polygon points="64,25 76,32 76,46 64,53 52,46 52,32" fill={base} stroke={cyan} strokeWidth="2" />
+        <circle cx="64" cy="39" r="9.5" fill={cyan} fillOpacity="0.34" />
+        <circle cx="64" cy="39" r="5.6" fill={cyan} />
+        <polygon points="61,35 65,36 62,40" fill={hi} />
+        {/* 3 Orbiting elemental orbs */}
+        {/* Lightning orb (top-left) */}
+        <g transform="translate(20 48)">
+          <circle r="9.5" fill={base} stroke={gold} strokeWidth="2" />
+          <polygon points="2,-6 -4,1 1,1 -2,6 5,-1 0,-1" fill={gold} />
+        </g>
+        {/* Frost orb (top-right) */}
+        <g transform="translate(107 38)">
+          <polygon points="0,-10 9,-5 9,5 0,10 -9,5 -9,-5" fill={base} stroke={cyan} strokeWidth="2" />
+          <polygon points="0,-5 5,-2.5 5,2.5 0,5 -5,2.5 -5,-2.5" fill={hi} fillOpacity="0.9" />
+        </g>
+        {/* Dark orb (bottom-right) */}
+        <g transform="translate(102 82)">
+          <circle r="8.5" fill={base} stroke={purple} strokeWidth="2" />
+          <circle r="4.2" fill={purple} />
+          <circle cx="-1.5" cy="-1.5" r="1.5" fill={hi} />
+        </g>
       </svg>
     );
   }
 
-  // Watcher (character === 3): blindfolded monk + radiant lotus halo + crescent staff
+  // Watcher (character === 3) — radiant lotus halo, gilded blindfold, monk mantle, crescent staff
+  const ac = '#9855ea';
+  const violet = '#c084fc';
+  const gold = '#fbbf24';
   return (
-    <svg viewBox="0 0 64 64" className={className} style={style} aria-hidden="true">
-      {/* Radiant golden lotus halo */}
-      <circle cx="32" cy="27" r="19" fill="#9855ea" fillOpacity="0.14" stroke="#fbbf24" strokeOpacity="0.62" strokeWidth="1.2" strokeDasharray="3 2.5" />
-      <path d="M32 6 L35 14 L32 18 L29 14 Z" fill="#fbbf24" fillOpacity="0.8" />
-      <path d="M14 21 L21 23 L22 27 L16 26 Z M50 21 L43 23 L42 27 L48 26 Z" fill="#fbbf24" fillOpacity="0.58" />
-      {/* Crescent staff angled behind */}
-      <line x1="49" y1="12" x2="45" y2="56" stroke="#e5a124" strokeWidth="1.8" strokeLinecap="round" />
-      <path d="M44 10 A6 6 0 1 1 54 15 A4.2 4.2 0 1 0 44 10 Z" fill="#fbbf24" />
-      {/* Monk mantle & lotus robe collar */}
-      <path d="M14 56 C16 44 23 40 32 40 C41 40 48 44 50 56 Z" fill="#2e1065" stroke="#a855f7" strokeWidth="1.6" strokeLinejoin="round" />
-      <path d="M24 42 L32 52 L40 42" fill="none" stroke="#fbbf24" strokeWidth="1.4" strokeLinejoin="round" />
-      {/* Serene head silhouette */}
-      <ellipse cx="32" cy="28" rx="9.5" ry="11.5" fill="#1e1b4b" stroke="#c084fc" strokeWidth="1.6" />
-      {/* Gilded blindfold sash with flowing ribbon ends */}
-      <path d="M21 25 Q32 23 43 25 L42 30 Q32 28 22 30 Z" fill="#f3e8ff" stroke="#a855f7" strokeWidth="1.2" />
-      <path d="M21 27 L12 32 M43 27 L52 31" stroke="#e9d5ff" strokeWidth="1.5" strokeLinecap="round" opacity="0.85" />
-      {/* Third-eye lotus diamond mark */}
-      <polygon points="32,20.5 34.4,24 32,27.5 29.6,24" fill="#fbbf24" />
+    <svg viewBox="0 0 128 128" className={className} style={style} aria-hidden="true">
+      <ellipse cx="64" cy="115" rx="38" ry="6" fill={base} fillOpacity="0.45" />
+      <polygon points="64,8 106,32 106,82 64,106 22,82 22,32" fill={ac} fillOpacity="0.08" stroke={ac} strokeOpacity="0.32" strokeWidth="1.2" />
+      {/* Radiant geometric lotus halo */}
+      <circle cx="64" cy="40" r="32" fill={ac} fillOpacity="0.14" stroke={gold} strokeOpacity="0.72" strokeWidth="1.5" strokeDasharray="5 3" />
+      <polygon points="64,3 69,16 64,22 59,16" fill={gold} />
+      <polygon points="28,36 40,34 42,40 34,44" fill={gold} fillOpacity="0.8" />
+      <polygon points="100,36 88,34 86,40 94,44" fill={gold} fillOpacity="0.8" />
+      <polygon points="38,16 48,22 44,28 38,24" fill={violet} fillOpacity="0.7" />
+      <polygon points="90,16 80,22 84,28 90,24" fill={violet} fillOpacity="0.7" />
+      {/* Crescent-moon monk staff held upright on right */}
+      <g strokeLinejoin="round">
+        <line x1="99" y1="22" x2="95" y2="112" stroke={gold} strokeWidth="3.6" strokeLinecap="round" />
+        <line x1="99" y1="22" x2="95" y2="112" stroke={base} strokeWidth="1.2" strokeLinecap="round" opacity="0.4" />
+        <path d="M90 12 A11 11 0 1 1 108 22 A7.5 7.5 0 1 0 90 12 Z" fill={gold} stroke={base} strokeWidth="1.4" />
+        <polygon points="99,22 103,26 99,32 95,26" fill={hi} />
+      </g>
+      {/* Flowing monk mantle & wide pleated sleeves */}
+      <path
+        d="M34 56 L64 48 L94 56 L104 94 L86 112 H42 L24 94 Z"
+        fill={base}
+        stroke={ac}
+        strokeWidth="2.3"
+        strokeLinejoin="round"
+      />
+      <polygon points="36,58 64,51 64,110 44,110 28,92" fill={ac} fillOpacity="0.54" />
+      <polygon points="64,51 92,58 100,92 84,110 64,110" fill={ac} fillOpacity="0.28" />
+      {/* Gold-trimmed lotus stole & waist sash */}
+      <polygon points="48,54 64,74 80,54 74,52 64,65 54,52" fill={gold} stroke={base} strokeWidth="1.3" />
+      <polygon points="42,84 86,84 82,92 46,92" fill={gold} fillOpacity="0.9" stroke={base} strokeWidth="1.3" />
+      <polygon points="56,92 72,92 74,112 54,112" fill={violet} fillOpacity="0.42" stroke={gold} strokeWidth="1.2" />
+      {/* Raised monk collar */}
+      <polygon points="44,48 54,56 74,56 84,48 80,62 64,68 48,62" fill={base} stroke={violet} strokeWidth="1.8" strokeLinejoin="round" />
+      {/* Serene head & flowing hair bun */}
+      <polygon points="54,16 74,16 72,26 56,26" fill={base} stroke={violet} strokeWidth="1.6" />
+      <polygon points="47,26 64,18 81,26 78,48 64,56 50,48" fill={base} stroke={violet} strokeWidth="2.2" strokeLinejoin="round" />
+      <polygon points="49,28 64,20 64,53 52,47" fill={ac} fillOpacity="0.34" />
+      {/* Flowing blindfold sash ribbons */}
+      <path d="M44 35 L20 46 L26 52 L46 42 Z" fill={hi} fillOpacity="0.88" stroke={ac} strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M84 35 L108 44 L104 51 L82 42 Z" fill={hi} fillOpacity="0.78" stroke={ac} strokeWidth="1.4" strokeLinejoin="round" />
+      {/* Gilded blindfold band across eyes */}
+      <polygon points="45,32 64,30 83,32 82,41 64,39 46,41" fill={hi} stroke={ac} strokeWidth="1.7" strokeLinejoin="round" />
+      {/* Luminous golden third-eye diamond */}
+      <polygon points="64,22 69,29 64,36 59,29" fill={gold} stroke={base} strokeWidth="1.3" />
+      <polygon points="64,25 66.5,29 64,33 61.5,29" fill={hi} />
     </svg>
   );
 }
@@ -130,6 +314,20 @@ export function HeroArt({ character, className, style }: HeroArtProps) {
  * all 65 Slay the Spire monsters grouped into distinct iconic families.
  */
 export function MonsterArt({ enumName, accent, className, style }: MonsterArtProps) {
+  const monsterLayers = getMonsterArtLayers(enumName);
+  if (monsterLayers && monsterLayers.length > 0) {
+    return (
+      <WoodcutEntitySvg
+        layers={monsterLayers}
+        viewBox="0 0 128 128"
+        accent={accent}
+        strokeWidth={1.9}
+        className={className}
+        style={style}
+      />
+    );
+  }
+
   const e = enumName;
   const ink = 'rgba(10, 14, 22, 0.62)';
 

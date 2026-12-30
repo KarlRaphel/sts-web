@@ -1,12 +1,17 @@
 import type { CardView } from '../../engine/types.ts';
+import { getCardArtLayers, WoodcutCardSvg } from './AtlasArt.tsx';
 
 /**
- * Multi-layered geometric tarot-style SVG emblem rendered inside each card's
- * recessed art frame (viewBox 0 0 64 40). Pairs a subtle background halo/geometry
- * with crisp foreground iconography and luminous highlight accents across 19 archetypes.
+ * Renders the card's bespoke geometric woodcut SVG illustration from the
+ * precached local atlas (`artAtlas.json`). Falls back to the 19-archetype
+ * tarot emblem if an enum is missing.
  */
 export function CardEmblem({ card, accent }: { card: CardView; accent: string }) {
   const e = card.enumName;
+  const woodcutLayers = getCardArtLayers(e);
+  if (woodcutLayers && woodcutLayers.length > 0) {
+    return <WoodcutCardSvg layers={woodcutLayers} accent={accent} className="w-full h-full" />;
+  }
 
   // Shared subtle tarot backdrop frame
   const halo = (

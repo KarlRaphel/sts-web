@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { getCharacterMeta, getPotionZh, getRelicZh } from '../../data/zh/index.ts';
 import { useGameStore } from '../../store/gameStore.ts';
+import { PotionArt, RelicArt } from './AtlasArt.tsx';
 import { BagIcon, CoinIcon, HeartIcon, PotionIcon, SparkleIcon } from './Icons.tsx';
 
 const POPOVER_EASE = [0.23, 1, 0.32, 1] as const;
@@ -343,7 +344,11 @@ export function TopBar() {
                         style={{ background: 'var(--card-well)', border: '1px solid var(--glass-border-strong)' }}
                       >
                         <div className="flex items-start gap-2">
-                          <PotionIcon style={{ width: '16px', height: '16px', color: 'var(--buff)', flexShrink: 0, marginTop: '2px' }} />
+                          <PotionArt
+                            name={pot.name}
+                            accent="var(--buff)"
+                            style={{ width: '28px', height: '28px', flexShrink: 0 }}
+                          />
                           <div className="min-w-0">
                             <div className="font-bold leading-snug" style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}>
                               {zh.name}
@@ -421,9 +426,16 @@ export function TopBar() {
                         style={{ background: 'var(--card-well)', border: '1px solid var(--glass-border)' }}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--accent-bright)' }}>
-                            {zh.name}
-                          </span>
+                          <div className="flex items-center gap-2 min-w-0">
+                            <RelicArt
+                              enumName={rel.enumName}
+                              accent="var(--accent)"
+                              style={{ width: '24px', height: '24px', flexShrink: 0 }}
+                            />
+                            <span className="font-bold truncate" style={{ fontSize: 'var(--text-body)', color: 'var(--accent-bright)' }}>
+                              {zh.name}
+                            </span>
+                          </div>
                           <div className="flex items-center gap-1.5 shrink-0">
                             {rel.counter >= 0 && (
                               <span
