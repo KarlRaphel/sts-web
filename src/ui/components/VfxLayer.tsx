@@ -17,22 +17,19 @@ export interface VfxLayerProps {
 
 /**
  * Layer 3 Combat VFX Overlay (pointer-events: none, zero layout impact).
- * Renders an adaptive cubic-Bezier targeting curve from the selected card's top-center
- * to the target monster's bottom-center (graceful even at very close range) with
- * flowing dashes and luminous pulse beads, plus brief GPU-only cast bursts.
+ * Renders a sleek, arrowhead-free adaptive cubic-Bezier curve from the selected card's
+ * top-center to the target monster's bottom-center with flowing dashes and luminous pulse beads,
+ * plus brief GPU-only cast bursts.
  */
 export function VfxLayer({ arrow, cardPlayVfx }: VfxLayerProps) {
   return (
     <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
-      {/* Adaptive Cubic Bezier Targeting Curve (Card Top -> Monster Bottom) */}
+      {/* Pure Adaptive Cubic Bezier Targeting Curve (No Arrowhead) */}
       {arrow && (
         <svg className="absolute inset-0 h-full w-full overflow-visible">
           <defs>
-            <marker id="sts-arrowhead" markerWidth="11" markerHeight="11" refX="7.2" refY="5.5" orient="auto">
-              <path d="M0,1.2 L9.6,5.5 L0,9.8 L2.6,5.5 Z" fill={arrow.accent} />
-            </marker>
-            <filter id="sts-arrow-glow" x="-30%" y="-30%" width="160%" height="160%">
-              <feGaussianBlur stdDeviation="2.6" result="blur" />
+            <filter id="sts-curve-glow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="2.5" result="blur" />
               <feMerge>
                 <feMergeNode in="blur" />
                 <feMergeNode in="SourceGraphic" />
@@ -42,8 +39,7 @@ export function VfxLayer({ arrow, cardPlayVfx }: VfxLayerProps) {
           {(() => {
             const dx = arrow.x2 - arrow.x1;
             const dy = arrow.fromTop ? Math.max(12, arrow.y2 - arrow.y1) : Math.max(10, arrow.y1 - arrow.y2);
-            // Adaptive S-curve handle length: stays taut & clean even when card and monster are close!
-            const handleY = Math.max(16, Math.min(72, dy * 0.56 + Math.abs(dx) * 0.08));
+            const handleY = Math.max(16, Math.min(76, dy * 0.56 + Math.abs(dx) * 0.08));
             const cp1x = arrow.x1 + dx * 0.14;
             const cp1y = arrow.fromTop ? arrow.y1 + handleY : arrow.y1 - handleY;
             const cp2x = arrow.x2 - dx * 0.16;
@@ -52,16 +48,16 @@ export function VfxLayer({ arrow, cardPlayVfx }: VfxLayerProps) {
 
             return (
               <>
-                {/* Origin anchor ring at card top-center */}
-                <circle cx={arrow.x1} cy={arrow.y1} r="6.5" fill={arrow.accent} opacity="0.22" />
-                <circle cx={arrow.x1} cy={arrow.y1} r="3.4" fill={arrow.accent} />
+                {/* Origin anchor node at card top-center */}
+                <circle cx={arrow.x1} cy={arrow.y1} r="6" fill={arrow.accent} opacity="0.22" />
+                <circle cx={arrow.x1} cy={arrow.y1} r="3" fill={arrow.accent} />
 
-                {/* Soft atmospheric outer glow */}
+                {/* Soft outer luminous ribbon */}
                 <path
                   d={d}
                   fill="none"
                   stroke={arrow.accent}
-                  strokeWidth="8.5"
+                  strokeWidth="8"
                   strokeLinecap="round"
                   opacity="0.18"
                 />
@@ -70,41 +66,33 @@ export function VfxLayer({ arrow, cardPlayVfx }: VfxLayerProps) {
                 <path
                   d={d}
                   fill="none"
-                  stroke="rgba(0,0,0,0.36)"
-                  strokeWidth="5"
+                  stroke="rgba(0,0,0,0.34)"
+                  strokeWidth="4.6"
                   strokeLinecap="round"
                 />
 
-                {/* Animated marching dashed core */}
+                {/* Pure animated marching dashed curve (no arrowhead) */}
                 <path
-                  id="sts-target-curve"
                   d={d}
                   fill="none"
                   stroke={arrow.accent}
-                  strokeWidth="2.8"
-                  strokeDasharray="9 6"
+                  strokeWidth="2.6"
+                  strokeDasharray="8 6"
                   strokeLinecap="round"
-                  markerEnd="url(#sts-arrowhead)"
                   className="targeting-dash"
                 />
 
-                {/* Flowing luminous energy beads traveling from card -> monster */}
-                <circle r="3.3" fill="#ffffff" filter="url(#sts-arrow-glow)" opacity="0.92">
+                {/* Flowing luminous pulse beads along curve */}
+                <circle r="3.2" fill="#ffffff" filter="url(#sts-curve-glow)" opacity="0.95">
                   <animateMotion dur="1.05s" repeatCount="indefinite" path={d} />
                 </circle>
-                <circle r="2.6" fill={arrow.accent} opacity="0.88">
+                <circle r="2.5" fill={arrow.accent} opacity="0.9">
                   <animateMotion dur="1.05s" begin="0.52s" repeatCount="indefinite" path={d} />
                 </circle>
 
-                {/* Subtle target anchor glow right at monster bottom edge */}
-                <ellipse
-                  cx={arrow.x2}
-                  cy={arrow.y2}
-                  rx="11"
-                  ry="4"
-                  fill={arrow.accent}
-                  opacity="0.28"
-                />
+                {/* Crisp luminous contact point at monster bottom-center */}
+                <circle cx={arrow.x2} cy={arrow.y2} r="7.5" fill={arrow.accent} opacity="0.24" />
+                <circle cx={arrow.x2} cy={arrow.y2} r="3.5" fill={arrow.accent} />
               </>
             );
           })()}

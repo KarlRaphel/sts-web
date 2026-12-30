@@ -15,9 +15,10 @@ import {
 import type { HandCardView, MonsterView } from '../../engine/types.ts';
 import { useGameStore } from '../../store/gameStore.ts';
 import { CardTile } from '../components/CardTile.tsx';
+import { EnergyMeter } from '../components/EnergyMeter.tsx';
 import { HeroArt, MonsterArt } from '../components/EntityArt.tsx';
 import { HpBlockBar } from '../components/HpBlockBar.tsx';
-import { BoltIcon, IntentGlyph, OrbGlyph } from '../components/Icons.tsx';
+import { IntentGlyph, OrbGlyph } from '../components/Icons.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
 import { ActBackdrop } from '../components/TextureDefs.tsx';
 import { VfxLayer, type ArrowCoords } from '../components/VfxLayer.tsx';
@@ -348,7 +349,7 @@ export function BattleScreen() {
         )}
       </AnimatePresence>
 
-      {/* LAYER 3: Targeting Hint Pill at Top-Center (keeps center Bezier arrow 100% unobstructed, 0px layout shift!) */}
+      {/* LAYER 3: Targeting Hint Pill anchored to empty top-right of Meta Row (never overlaps Threat Pill or Monster Intent on narrow phones!) */}
       <AnimatePresence>
         {isTargeting && (
           <motion.div
@@ -357,8 +358,9 @@ export function BattleScreen() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.96 }}
             transition={{ duration: 0.14, ease: [0.23, 1, 0.32, 1] }}
-            className="pointer-events-auto absolute top-[clamp(4px,0.7cqh,10px)] left-1/2 -translate-x-1/2 z-35 flex items-center gap-2 rounded-full px-3 py-1 shadow-xl"
+            className="pointer-events-auto absolute top-[clamp(3px,0.55cqh,8px)] z-35 flex items-center gap-2 rounded-full px-3 py-0.5 shadow-xl"
             style={{
+              right: 'calc(clamp(8px, 1.4cqw, 20px) + var(--safe-right, 0px))',
               background: 'var(--glass-bg-strong)',
               border: `1.5px solid ${isTargetingCard ? selectedCardAccent : '#34d399'}`,
             }}
@@ -391,7 +393,7 @@ export function BattleScreen() {
       {/* LAYER 1A: Fixed-Height Battle Meta Row (clean & uncluttered; Restart Battle lives in TopBar Menu) */}
       <div
         className="relative z-10 flex items-center justify-between gap-2 shrink-0"
-        style={{ height: 'clamp(28px, 3.6cqh, 36px)' }}
+        style={{ height: 'var(--meta-row-h)' }}
       >
         <div className="flex items-center gap-2 min-w-0">
           <span
@@ -444,9 +446,12 @@ export function BattleScreen() {
         </div>
       </div>
 
-      {/* LAYER 1B: Main Battlefield Stage — Unified Groundline (NEVER jumps vertically!) */}
-      <div className="relative z-10 flex flex-1 flex-col justify-end min-h-0 py-[clamp(4px,0.8cqh,12px)]">
-        <div className="relative grid grid-cols-12 items-end gap-[clamp(10px,1.6cqw,22px)] px-[clamp(2px,0.5cqw,8px)] pb-[clamp(6px,1.1cqh,14px)]">
+      {/* LAYER 1B: Main Battlefield Stage — Adaptive Vertical Centering (floats up on tall Duo, compacts cleanly on short phones!) */}
+      <div
+        className="relative z-10 flex flex-1 flex-col justify-center min-h-0"
+        style={{ paddingBottom: 'var(--stage-lift-pb)' }}
+      >
+        <div className="relative grid grid-cols-12 items-end gap-[clamp(10px,1.6cqw,22px)] px-[clamp(2px,0.5cqw,8px)] pb-[clamp(6px,1cqh,14px)]">
           {/* LEFT: Hero Pedestal (4 cols) */}
           <div className="col-span-4 relative flex flex-col">
             {/* Floating Popups over Player */}
@@ -552,14 +557,14 @@ export function BattleScreen() {
                 )}
               </AnimatePresence>
 
-              {/* Hero Portrait Crest + Identity + Sculpted Energy Orb */}
+              {/* Hero Portrait Crest + Identity + Architectural Energy Meter */}
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex items-center gap-2 min-w-0">
                   <div
                     className="flex items-center justify-center rounded-xl shrink-0"
                     style={{
-                      width: 'clamp(38px, 4.8cqh, 54px)',
-                      height: 'clamp(38px, 4.8cqh, 54px)',
+                      width: 'var(--portrait-sz)',
+                      height: 'var(--portrait-sz)',
                       background: `radial-gradient(circle at 50% 42%, color-mix(in srgb, ${charMeta.accent} 28%, transparent), var(--card-well) 82%)`,
                       border: `1px solid color-mix(in srgb, ${charMeta.accent} 45%, var(--glass-border))`,
                     }}
@@ -614,29 +619,8 @@ export function BattleScreen() {
                   </div>
                 </div>
 
-                {/* Persistent Sculpted Energy Orb (no button remount on energy change!) */}
-                <div
-                  className="tabular-nums flex flex-col items-center justify-center rounded-full font-mono font-extrabold shrink-0"
-                  style={{
-                    width: 'clamp(44px, 5.8cqh, 60px)',
-                    height: 'clamp(44px, 5.8cqh, 60px)',
-                    background: `radial-gradient(circle at 34% 26%, #f59e0b, #92400e 68%, #1c1309 100%)`,
-                    border: '2px solid rgba(254, 240, 138, 0.62)',
-                    color: '#ffffff',
-                    boxShadow: '0 6px 16px rgba(0,0,0,0.42), inset 0 2px 3px rgba(255,255,255,0.34)',
-                  }}
-                  title="当前可用能量"
-                >
-                  <span
-                    key={`${battle.turn}-${player.energy}`}
-                    className="num-pop flex items-center gap-0.5 leading-none"
-                    style={{ fontSize: 'clamp(15px, 2.2cqh, 22px)' }}
-                  >
-                    <BoltIcon style={{ width: 'clamp(12px, 1.5cqh, 16px)', height: 'clamp(12px, 1.5cqh, 16px)', color: '#fef08a' }} />
-                    {player.energy}
-                  </span>
-                  <span style={{ fontSize: '9.5px', opacity: 0.88, letterSpacing: '0.04em' }}>能量</span>
-                </div>
+                {/* Cohesive Architectural Energy Meter (numeric + luminous pips, scales to high energy) */}
+                <EnergyMeter energy={player.energy} accent={charMeta.accent} turn={battle.turn} />
               </div>
 
               {/* Reusable HP / Block / Incoming Threat Preview Bar */}
@@ -847,7 +831,7 @@ export function BattleScreen() {
                               : ''
                     }`}
                     style={{
-                      minHeight: 'clamp(112px, 18cqh, 178px)',
+                      minHeight: 'var(--monster-min-h)',
                       opacity: m.gone
                         ? 0.34
                         : isChoreoFrozen && choreo.activeEnemySlot !== null && !isActiveAttacker
@@ -903,8 +887,8 @@ export function BattleScreen() {
                         <div
                           className="flex items-center justify-center rounded-xl shrink-0"
                           style={{
-                            width: 'clamp(34px, 4.4cqh, 50px)',
-                            height: 'clamp(34px, 4.4cqh, 50px)',
+                            width: 'calc(var(--portrait-sz) * 0.9)',
+                            height: 'calc(var(--portrait-sz) * 0.9)',
                             background: mTheme.accentSoft,
                             border: `1px solid ${mTheme.border}`,
                           }}

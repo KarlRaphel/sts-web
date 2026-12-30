@@ -13,6 +13,7 @@ export function TopBar() {
   const stepAction = useGameStore((s) => s.stepAction);
   const undoLastStep = useGameStore((s) => s.undoLastStep);
   const restartBattle = useGameStore((s) => s.restartBattle);
+  const goLobby = useGameStore((s) => s.goLobby);
   const setActiveModal = useGameStore((s) => s.setActiveModal);
   const toggleTheme = useGameStore((s) => s.toggleTheme);
   const resolvedTheme = useGameStore((s) => s.resolvedTheme);
@@ -517,6 +518,22 @@ export function TopBar() {
               onClick={() => {
                 setOpenPopover('none');
                 setActiveModal('settings');
+              }}
+            />
+            <div className="my-0.5 h-[1px]" style={{ background: 'var(--glass-border)' }} />
+            <MenuActionRow
+              label="保存并返回主菜单"
+              onClick={() => {
+                setOpenPopover('none');
+                goLobby();
+              }}
+            />
+            <MenuActionRow
+              label="放弃本局并退出"
+              tone="warn"
+              onClick={() => {
+                setOpenPopover('none');
+                setActiveModal('abandon_confirm');
               }}
             />
           </motion.div>

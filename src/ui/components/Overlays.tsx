@@ -80,6 +80,78 @@ export function Overlays() {
             onOpenDeck={() => setActiveModal('deck')}
           />
         )}
+        {activeModal === 'abandon_confirm' && state && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16, ease: MODAL_EASE }}
+            onClick={closeModal}
+            className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          >
+            <motion.div
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              transition={MODAL_TRANSITION}
+              onClick={(e) => e.stopPropagation()}
+              className="glass-panel-strong w-full max-w-md rounded-2xl p-5 space-y-4 shadow-2xl"
+              style={{ border: '1.5px solid var(--hp)' }}
+            >
+              <div>
+                <h3 className="font-serif font-extrabold" style={{ fontSize: 'var(--text-heading)', color: 'var(--hp)' }}>
+                  确认放弃当前征程？
+                </h3>
+                <p className="mt-2 leading-relaxed" style={{ fontSize: 'var(--text-body)', color: 'var(--ink-soft)' }}>
+                  当前进度（{getCharacterMeta(state.character).name} · 第 {state.act} 幕第 {state.floor} 层）将被永久放弃并清除自动存档，无法恢复。如果只是暂时离开，可以选择「保存并返回主菜单」。
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  className="pressable rounded-xl px-4 font-semibold cursor-pointer"
+                  style={{
+                    height: 'var(--ctrl-h)',
+                    fontSize: 'var(--text-body)',
+                    background: 'var(--card-well)',
+                    color: 'var(--ink)',
+                    border: '1px solid var(--glass-border)',
+                  }}
+                >
+                  继续游玩
+                </button>
+                <button
+                  type="button"
+                  onClick={() => goLobby()}
+                  className="pressable rounded-xl px-4 font-semibold cursor-pointer"
+                  style={{
+                    height: 'var(--ctrl-h)',
+                    fontSize: 'var(--text-body)',
+                    background: 'var(--glass-bg)',
+                    color: 'var(--ink)',
+                    border: '1px solid var(--glass-border-strong)',
+                  }}
+                >
+                  保存并返回主菜单
+                </button>
+                <button
+                  type="button"
+                  onClick={() => abandonRun()}
+                  className="pressable rounded-xl px-4 font-bold cursor-pointer"
+                  style={{
+                    height: 'var(--ctrl-h)',
+                    fontSize: 'var(--text-body)',
+                    background: 'var(--hp)',
+                    color: '#ffffff',
+                  }}
+                >
+                  确认放弃
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
         {activeModal === 'deck' && state && renderPile('当前牌组', '整局持有的全部卡牌（已按顺序排列）', state.deck)}
         {activeModal === 'draw' && state?.battle && renderPile('抽牌堆', '已按牌名排序显示（不泄露真实抽牌顺序）', state.battle.drawPile)}
         {activeModal === 'discard' && state?.battle && renderPile('弃牌堆', '本场战斗中已打出的卡牌', state.battle.discardPile)}
@@ -398,7 +470,7 @@ export function Overlays() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => abandonRun()}
+                      onClick={() => setActiveModal('abandon_confirm')}
                       className="pressable rounded-lg px-3.5 font-bold cursor-pointer"
                       style={{
                         height: 'var(--ctrl-h)',

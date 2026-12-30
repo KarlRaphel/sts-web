@@ -232,6 +232,10 @@ html[data-standalone='1'] .stage-shell {
   --hand-card-w: clamp(114px, calc(13.6 * var(--u)), 174px);
   --hand-card-h: clamp(152px, calc(19.6 * var(--u)), 244px);
   --hand-art-h: clamp(40px, calc(4.8 * var(--u)), 58px);
+  --stage-lift-pb: clamp(14px, 4.2cqh, 46px);
+  --monster-min-h: clamp(128px, 20cqh, 192px);
+  --portrait-sz: clamp(40px, 5.2cqh, 58px);
+  --meta-row-h: clamp(28px, 3.6cqh, 36px);
 
   background: var(--bg-stage);
   overflow: hidden;
@@ -239,14 +243,18 @@ html[data-standalone='1'] .stage-shell {
   flex-direction: column;
 }
 
-/* Compact-vertical landscape profile (phones like 812x373): trim chrome while preserving readable text floors */
+/* Compact-vertical landscape profile (phones like Xiaomi 18 812x373): scale chrome & cards cleanly so stage breathes */
 @media (max-height: 460px) {
   .stage-frame {
-    --topbar-h: 42px;
-    --ctrl-h: 30px;
-    --hand-card-w: clamp(112px, 14.4vw, 134px);
-    --hand-card-h: clamp(142px, 39cqh, 162px);
-    --hand-art-h: 34px;
+    --topbar-h: 38px;
+    --ctrl-h: 27px;
+    --hand-card-w: clamp(106px, 13.6vw, 128px);
+    --hand-card-h: clamp(126px, 35cqh, 144px);
+    --hand-art-h: 27px;
+    --stage-lift-pb: 4px;
+    --monster-min-h: 92px;
+    --portrait-sz: 32px;
+    --meta-row-h: 24px;
   }
 }
 

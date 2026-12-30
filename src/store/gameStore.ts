@@ -29,6 +29,7 @@ import {
 export type ModalKind =
   | null
   | 'hero'
+  | 'abandon_confirm'
   | 'deck'
   | 'draw'
   | 'discard'
