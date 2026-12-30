@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { getCharacterMeta, getPotionZh, getRelicZh } from '../../data/zh/index.ts';
 import { useGameStore } from '../../store/gameStore.ts';
@@ -18,6 +18,7 @@ export function TopBar() {
   const resolvedTheme = useGameStore((s) => s.resolvedTheme);
 
   const [openPopover, setOpenPopover] = useState<'none' | 'bag' | 'menu'>('none');
+  const headerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (selectedPotionSlot !== null) setOpenPopover('none');
@@ -28,8 +29,18 @@ export function TopBar() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpenPopover('none');
     };
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (headerRef.current && target && !headerRef.current.contains(target)) {
+        setOpenPopover('none');
+      }
+    };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onPointerDown, true);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerdown', onPointerDown, true);
+    };
   }, [openPopover]);
 
   if (!state) return null;
@@ -45,6 +56,7 @@ export function TopBar() {
 
   return (
     <header
+      ref={headerRef}
       className="glass-panel relative z-30 flex items-center justify-between shrink-0"
       style={{
         minHeight: 'calc(var(--topbar-h) + var(--safe-top, 0px))',
@@ -58,15 +70,6 @@ export function TopBar() {
         borderRight: 'none',
       }}
     >
-      {/* Click-outside backdrop when any floating submenu is open */}
-      {openPopover !== 'none' && (
-        <div
-          className="fixed inset-0 z-30"
-          onClick={() => setOpenPopover('none')}
-          aria-hidden
-        />
-      )}
-
       {/* LEFT: Spacious Core Vitals Only (Hero Pill, HP, Gold, Floor, Keys) */}
       <div
         className="flex items-center min-w-0"

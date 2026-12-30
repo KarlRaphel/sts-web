@@ -751,10 +751,11 @@ function ShopView({ state, onStep }: { state: StsGameState; onStep: (a: number) 
             商人商店
           </h2>
           <span
-            className="tabular-nums font-mono font-bold"
+            className="tabular-nums inline-flex items-center gap-1 font-mono font-bold"
             style={{ fontSize: 'var(--text-body)', color: 'var(--gold)' }}
           >
-            持有 {state.gold}G
+            <CoinIcon style={{ width: '15px', height: '15px' }} />
+            {state.gold}
           </span>
         </div>
         {leave && (
@@ -835,10 +836,11 @@ function ShopView({ state, onStep }: { state: StsGameState; onStep: (a: number) 
                       </div>
                     </div>
                     <span
-                      className="tabular-nums font-mono font-bold shrink-0"
+                      className="tabular-nums inline-flex items-center gap-0.5 font-mono font-bold shrink-0"
                       style={{ fontSize: 'var(--text-caption)', color: 'var(--gold)' }}
                     >
-                      {ch.price}G
+                      <CoinIcon style={{ width: '13px', height: '13px' }} />
+                      {ch.price}
                     </span>
                   </button>
                 );
@@ -900,10 +902,11 @@ function ShopView({ state, onStep }: { state: StsGameState; onStep: (a: number) 
                       </div>
                     </div>
                     <span
-                      className="tabular-nums font-mono font-bold shrink-0"
+                      className="tabular-nums inline-flex items-center gap-0.5 font-mono font-bold shrink-0"
                       style={{ fontSize: 'var(--text-caption)', color: 'var(--gold)' }}
                     >
-                      {ch.price}G
+                      <CoinIcon style={{ width: '13px', height: '13px' }} />
+                      {ch.price}
                     </span>
                   </button>
                 );
@@ -931,14 +934,18 @@ function ShopView({ state, onStep }: { state: StsGameState; onStep: (a: number) 
                 type="button"
                 disabled={!remove.valid}
                 onClick={() => onStep(remove.actionId)}
-                className="pressable rounded-xl py-2.5 px-3 font-bold cursor-pointer disabled:opacity-40"
+                className="pressable inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 px-3 font-bold cursor-pointer disabled:opacity-40"
                 style={{
                   fontSize: 'var(--text-body)',
                   background: 'var(--debuff)',
                   color: '#ffffff',
                 }}
               >
-                移除 1 张牌（{remove.price}G）
+                <span>移除 1 张牌</span>
+                <span className="tabular-nums inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 font-mono" style={{ background: 'rgba(0,0,0,0.22)', color: '#fde047' }}>
+                  <CoinIcon style={{ width: '13px', height: '13px' }} />
+                  {remove.price}
+                </span>
               </button>
             ) : (
               <div

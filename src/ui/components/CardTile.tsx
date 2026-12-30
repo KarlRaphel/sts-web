@@ -11,6 +11,7 @@ import type { CardView, HandCardView } from '../../engine/types.ts';
 import { useGameStore } from '../../store/gameStore.ts';
 import { getCardVisualTheme, RARITY_META } from '../theme/cardTheme.ts';
 import { CardEmblem } from './CardEmblem.tsx';
+import { CoinIcon } from './Icons.tsx';
 
 export interface CardTileProps {
   card: CardView | HandCardView;
@@ -34,6 +35,7 @@ type CardCssVars = CSSProperties & {
   '--card-rot'?: string;
   '--card-scale'?: number;
   '--deal-delay'?: string;
+  '--card-accent'?: string;
 };
 
 export function CardTile({
@@ -121,6 +123,7 @@ export function CardTile({
     '--card-rot': `${selected ? 0 : fanRotate}deg`,
     '--card-scale': selected ? 1.06 : 1,
     '--deal-delay': `${Math.round(dealDelay * 1000)}ms`,
+    '--card-accent': theme.accent,
     padding: 'clamp(4px, calc(0.45 * var(--u)), 7px)',
     gap: 'clamp(3px, calc(0.32 * var(--u)), 5px)',
     background: selected ? 'var(--card-bg-hover)' : 'var(--card-bg)',
@@ -128,14 +131,25 @@ export function CardTile({
       ? '2px solid var(--accent-bright)'
       : picked
         ? '2px solid var(--buff)'
-        : `1.5px solid ${theme.border}`,
-    boxShadow: selected ? 'var(--shadow-card-lifted)' : 'var(--shadow-card)',
+        : card.upgraded
+          ? `1.5px solid color-mix(in srgb, ${theme.accent} 78%, #6ee7b7 22%)`
+          : `1.5px solid ${theme.border}`,
+    boxShadow: selected
+      ? 'var(--shadow-card-lifted)'
+      : card.upgraded
+        ? `var(--shadow-card), 0 0 14px color-mix(in srgb, ${theme.accent} 34%, transparent), inset 0 0 0 1px color-mix(in srgb, ${theme.accent} 38%, transparent)`
+        : 'var(--shadow-card)',
     opacity: disabled ? 0.56 : 1,
     zIndex: selected ? 20 : 1,
     transformOrigin: 'center bottom',
   };
 
   const animClass = discarding ? 'card-discarding' : dealAnimActive ? 'card-deal-in' : '';
+  const fxClass = card.upgraded
+    ? 'card-upgraded-aura'
+    : card.rarity === 'RARE' || card.type === 'POWER'
+      ? 'card-rare-foil'
+      : '';
 
   return (
     <button
@@ -150,9 +164,23 @@ export function CardTile({
       onMouseLeave={() => onHoverChange?.(false)}
       className={`sts-card card-surface-grain group relative flex flex-col rounded-[clamp(9px,calc(0.95*var(--u)),14px)] text-left cursor-pointer ${
         size === 'hand' ? 'shrink-0' : ''
-      } ${animClass}`}
+      } ${animClass} ${fxClass}`}
       style={cardStyle}
     >
+      {/* Subtle diagonal foil / upgrade shimmer overlay clipped cleanly to card frame */}
+      {(card.upgraded || card.rarity === 'RARE' || card.type === 'POWER') && (
+        <div
+          className="pointer-events-none absolute inset-0 rounded-[inherit] overflow-hidden z-[2]"
+          aria-hidden
+        >
+          <span
+            className={card.upgraded ? 'card-upgrade-sheen' : 'card-rare-sheen'}
+            style={{
+              background: `linear-gradient(108deg, transparent 28%, color-mix(in srgb, ${theme.accent} 28%, rgba(255,255,255,0.45)) 50%, transparent 72%)`,
+            }}
+          />
+        </div>
+      )}
       {/* Inner metallic hairline bezel */}
       <div
         className="pointer-events-none absolute inset-[2px] rounded-[clamp(7px,calc(0.78*var(--u)),12px)]"
@@ -305,10 +333,11 @@ export function CardTile({
         <div className="flex items-center justify-end gap-1 min-w-0 overflow-hidden">
           {price !== undefined ? (
             <span
-              className="tabular-nums font-mono font-bold leading-none"
+              className="tabular-nums inline-flex items-center gap-0.5 font-mono font-bold leading-none"
               style={{ fontSize: 'var(--text-caption)', color: 'var(--gold)' }}
             >
-              {price}G
+              <CoinIcon style={{ width: '13px', height: '13px', flexShrink: 0 }} />
+              {price}
             </span>
           ) : picked ? (
             <span

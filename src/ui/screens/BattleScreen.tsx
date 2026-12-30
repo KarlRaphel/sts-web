@@ -158,24 +158,32 @@ export function BattleScreen() {
     const tRect = targetEl.getBoundingClientRect();
     let x1 = aRect.width * 0.5;
     let y1 = aRect.height * 0.72;
+    let fromTop = false;
     if (isTargetingCard && selectedHandIndex !== null) {
       const hEl = handRefs.current[selectedHandIndex];
       if (hEl) {
         const hRect = hEl.getBoundingClientRect();
+        const cardBtn = hEl.querySelector('.sts-card') as HTMLElement | null;
+        const baseH = cardBtn ? cardBtn.offsetHeight : hRect.height;
+        // Exact top-center edge of the lifted selected card (translateY(-14px) + scale(1.06) from bottom origin)
+        const liftDelta = 14 + baseH * 0.06;
         x1 = hRect.left - aRect.left + hRect.width * 0.5;
-        y1 = hRect.top - aRect.top + 6;
+        y1 = hRect.top - aRect.top - liftDelta - 2;
       }
     } else if (isTargetingPotion) {
-      x1 = aRect.width * 0.35;
-      y1 = 10;
+      x1 = aRect.width * 0.62;
+      y1 = 8;
+      fromTop = true;
     }
     const x2 = tRect.left - aRect.left + tRect.width * 0.5;
-    const y2 = tRect.top - aRect.top + tRect.height * 0.44;
+    // Target bottom-center of monster pedestal for cards (or top-center when throwing a potion from TopBar)
+    const y2 = fromTop ? tRect.top - aRect.top - 6 : tRect.bottom - aRect.top + 5;
     setArrow({
       x1,
       y1,
       x2,
       y2,
+      fromTop,
       accent: isTargetingCard ? selectedCardAccent : '#34d399',
     });
   };

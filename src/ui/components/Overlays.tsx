@@ -1016,7 +1016,9 @@ function OutcomeRevealModal({
                       <div className="mb-1 text-center font-bold" style={{ fontSize: 'var(--text-micro)', color: 'var(--buff)' }}>
                         升级后
                       </div>
-                      <CardTile card={pair.after} picked size="grid" />
+                      <div className="fx-outcome-upgrade-halo rounded-2xl p-1">
+                        <CardTile card={pair.after} picked size="grid" />
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -1049,7 +1051,9 @@ function OutcomeRevealModal({
                       <div className="mb-1 text-center font-bold" style={{ fontSize: 'var(--text-micro)', color: '#c084fc' }}>
                         新卡牌
                       </div>
-                      <CardTile card={pair.after} selected size="grid" />
+                      <div className="fx-outcome-transform-halo rounded-2xl p-1">
+                        <CardTile card={pair.after} selected size="grid" />
+                      </div>
                     </div>
                   </div>
                 ))}

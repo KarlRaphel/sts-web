@@ -6,6 +6,7 @@ export interface ArrowCoords {
   y1: number;
   x2: number;
   y2: number;
+  fromTop?: boolean;
   accent: string;
 }
 
@@ -16,44 +17,93 @@ export interface VfxLayerProps {
 
 /**
  * Layer 3 Combat VFX Overlay (pointer-events: none, zero layout impact).
- * Renders the animated SVG Bezier targeting curve and brief GPU-only cast bursts
- * (AOE sweep, poison mist, power rune burst, floating card cast crest).
+ * Renders an adaptive cubic-Bezier targeting curve from the selected card's top-center
+ * to the target monster's bottom-center (graceful even at very close range) with
+ * flowing dashes and luminous pulse beads, plus brief GPU-only cast bursts.
  */
 export function VfxLayer({ arrow, cardPlayVfx }: VfxLayerProps) {
   return (
     <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
-      {/* Animated SVG Bezier Targeting Arrow */}
+      {/* Adaptive Cubic Bezier Targeting Curve (Card Top -> Monster Bottom) */}
       {arrow && (
         <svg className="absolute inset-0 h-full w-full overflow-visible">
           <defs>
-            <marker id="sts-arrowhead" markerWidth="11" markerHeight="11" refX="7.5" refY="5.5" orient="auto">
-              <path d="M0,1 L10,5.5 L0,10 L2.6,5.5 Z" fill={arrow.accent} />
+            <marker id="sts-arrowhead" markerWidth="11" markerHeight="11" refX="7.2" refY="5.5" orient="auto">
+              <path d="M0,1.2 L9.6,5.5 L0,9.8 L2.6,5.5 Z" fill={arrow.accent} />
             </marker>
+            <filter id="sts-arrow-glow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="2.6" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
           </defs>
           {(() => {
-            const mx = (arrow.x1 + arrow.x2) * 0.5;
-            const my = Math.min(arrow.y1, arrow.y2) - Math.max(46, Math.abs(arrow.x2 - arrow.x1) * 0.22);
-            const d = `M ${arrow.x1} ${arrow.y1} Q ${mx} ${my} ${arrow.x2} ${arrow.y2}`;
+            const dx = arrow.x2 - arrow.x1;
+            const dy = arrow.fromTop ? Math.max(12, arrow.y2 - arrow.y1) : Math.max(10, arrow.y1 - arrow.y2);
+            // Adaptive S-curve handle length: stays taut & clean even when card and monster are close!
+            const handleY = Math.max(16, Math.min(72, dy * 0.56 + Math.abs(dx) * 0.08));
+            const cp1x = arrow.x1 + dx * 0.14;
+            const cp1y = arrow.fromTop ? arrow.y1 + handleY : arrow.y1 - handleY;
+            const cp2x = arrow.x2 - dx * 0.16;
+            const cp2y = arrow.fromTop ? arrow.y2 - handleY : arrow.y2 + handleY;
+            const d = `M ${arrow.x1} ${arrow.y1} C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${arrow.x2} ${arrow.y2}`;
+
             return (
               <>
-                <circle cx={arrow.x1} cy={arrow.y1} r="5" fill={arrow.accent} opacity="0.7" />
-                <path d={d} fill="none" stroke="rgba(0,0,0,0.42)" strokeWidth="6.5" strokeLinecap="round" />
+                {/* Origin anchor ring at card top-center */}
+                <circle cx={arrow.x1} cy={arrow.y1} r="6.5" fill={arrow.accent} opacity="0.22" />
+                <circle cx={arrow.x1} cy={arrow.y1} r="3.4" fill={arrow.accent} />
+
+                {/* Soft atmospheric outer glow */}
                 <path
                   d={d}
                   fill="none"
                   stroke={arrow.accent}
-                  strokeWidth="3.2"
-                  strokeDasharray="10 6"
+                  strokeWidth="8.5"
+                  strokeLinecap="round"
+                  opacity="0.18"
+                />
+
+                {/* Contrast shadow backing */}
+                <path
+                  d={d}
+                  fill="none"
+                  stroke="rgba(0,0,0,0.36)"
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                />
+
+                {/* Animated marching dashed core */}
+                <path
+                  id="sts-target-curve"
+                  d={d}
+                  fill="none"
+                  stroke={arrow.accent}
+                  strokeWidth="2.8"
+                  strokeDasharray="9 6"
                   strokeLinecap="round"
                   markerEnd="url(#sts-arrowhead)"
                   className="targeting-dash"
                 />
-                <polygon
-                  points={`${arrow.x2},${arrow.y2 - 9} ${arrow.x2 + 9},${arrow.y2} ${arrow.x2},${arrow.y2 + 9} ${arrow.x2 - 9},${arrow.y2}`}
-                  fill="none"
-                  stroke={arrow.accent}
-                  strokeWidth="2"
-                  opacity="0.75"
+
+                {/* Flowing luminous energy beads traveling from card -> monster */}
+                <circle r="3.3" fill="#ffffff" filter="url(#sts-arrow-glow)" opacity="0.92">
+                  <animateMotion dur="1.05s" repeatCount="indefinite" path={d} />
+                </circle>
+                <circle r="2.6" fill={arrow.accent} opacity="0.88">
+                  <animateMotion dur="1.05s" begin="0.52s" repeatCount="indefinite" path={d} />
+                </circle>
+
+                {/* Subtle target anchor glow right at monster bottom edge */}
+                <ellipse
+                  cx={arrow.x2}
+                  cy={arrow.y2}
+                  rx="11"
+                  ry="4"
+                  fill={arrow.accent}
+                  opacity="0.28"
                 />
               </>
             );
@@ -72,7 +122,6 @@ export function VfxLayer({ arrow, cardPlayVfx }: VfxLayerProps) {
             transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
             className="absolute top-[20%] left-1/2 -translate-x-1/2 flex flex-col items-center"
           >
-            {/* AOE Sweeping Arc */}
             {cardPlayVfx.kind === 'attack-aoe' && (
               <svg viewBox="0 0 240 54" className="w-[240px] h-[54px] -mb-3" aria-hidden>
                 <path
@@ -94,7 +143,6 @@ export function VfxLayer({ arrow, cardPlayVfx }: VfxLayerProps) {
               </svg>
             )}
 
-            {/* Cast Callout Ribbon */}
             <div
               className="rounded-full px-3.5 py-1 font-serif font-bold tracking-wide shadow-lg"
               style={{
