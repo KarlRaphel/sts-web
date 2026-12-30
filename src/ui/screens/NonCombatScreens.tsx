@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   formatEventChoice,
   getCardSelectScreenTitleZh,
@@ -878,6 +879,8 @@ function BossRelicView({ state, onStep }: { state: StsGameState; onStep: (a: num
 
 function ShopView({ state, onStep }: { state: StsGameState; onStep: (a: number) => boolean }) {
   const cards = state.choices.filter((c) => c.kind === 'CARD');
+  const classCards = cards.filter((c) => c.index < 5);
+  const colorlessCards = cards.filter((c) => c.index >= 5);
   const relics = state.choices.filter((c) => c.kind === 'RELIC');
   const potions = state.choices.filter((c) => c.kind === 'POTION');
   const remove = state.choices.find((c) => c.kind === 'CARD_REMOVE');
@@ -924,21 +927,53 @@ function ShopView({ state, onStep }: { state: StsGameState; onStep: (a: number) 
       </div>
 
       <div className="scroll-y flex-1 min-h-0 space-y-3.5 pr-1">
-        {/* Responsive Shop Cards Grid (never crushes into 7 slivers on phones) */}
-        <div className="grid pt-3.5 pb-2 px-2.5" style={CARD_GRID_STYLE}>
-          {cards.map((ch) =>
-            ch.card ? (
-              <CardTile
-                key={ch.actionId}
-                card={ch.card}
-                price={ch.price}
-                disabled={!ch.valid}
-                size="grid"
-                onClick={() => ch.valid && onStep(ch.actionId)}
-              />
-            ) : null,
-          )}
-        </div>
+        {/* Class Cards Shelf (Top Row in original STS, 1 card 50% off) */}
+        {classCards.length > 0 && (
+          <div className="space-y-1.5">
+            <div className="px-1 font-semibold" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
+              职业卡牌
+            </div>
+            <div className="grid pt-3.5 pb-2 px-2.5" style={CARD_GRID_STYLE}>
+              {classCards.map((ch) =>
+                ch.card ? (
+                  <CardTile
+                    key={ch.actionId}
+                    card={ch.card}
+                    price={ch.price}
+                    onSale={Boolean(ch.onSale)}
+                    disabled={!ch.valid}
+                    size="grid"
+                    onClick={() => ch.valid && onStep(ch.actionId)}
+                  />
+                ) : null,
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Colorless Cards Shelf (Bottom Row in original STS) */}
+        {colorlessCards.length > 0 && (
+          <div className="space-y-1.5">
+            <div className="px-1 font-semibold" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
+              无色卡牌
+            </div>
+            <div className="grid pt-3.5 pb-2 px-2.5" style={CARD_GRID_STYLE}>
+              {colorlessCards.map((ch) =>
+                ch.card ? (
+                  <CardTile
+                    key={ch.actionId}
+                    card={ch.card}
+                    price={ch.price}
+                    onSale={Boolean(ch.onSale)}
+                    disabled={!ch.valid}
+                    size="grid"
+                    onClick={() => ch.valid && onStep(ch.actionId)}
+                  />
+                ) : null,
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Bottom Shelf: Relics + Potions + Card Removal */}
         <div
@@ -1275,13 +1310,14 @@ function TreasureView({ state, onStep }: { state: StsGameState; onStep: (a: numb
 }
 
 function DeckCardSelectView({ state, onStep }: { state: StsGameState; onStep: (a: number) => boolean }) {
+  const [pendingUpgrade, setPendingUpgrade] = useState<ChoiceView | null>(null);
   const selectType = typeof state.screenMeta.selectType === 'string' ? state.screenMeta.selectType : '';
   const total = typeof state.screenMeta.toSelectCount === 'number' ? state.screenMeta.toSelectCount : 1;
   const done = typeof state.screenMeta.haveSelectedCount === 'number' ? state.screenMeta.haveSelectedCount : 0;
 
   return (
     <div
-      className="flex flex-1 flex-col gap-3 overflow-hidden"
+      className="relative flex flex-1 flex-col gap-3 overflow-hidden"
       style={{ padding: 'clamp(12px, 1.6cqw, 24px)' }}
     >
       <div className="flex items-center justify-between gap-3 shrink-0">
@@ -1294,10 +1330,10 @@ function DeckCardSelectView({ state, onStep }: { state: StsGameState; onStep: (a
           </h2>
           <p className="mt-0.5" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
             {selectType === 'UPGRADE'
-              ? '点选卡牌后将弹出升级前后完整数值与效果对比'
+              ? '点选卡牌先预览升级效果，确认后再完成锻造'
               : selectType === 'TRANSFORM'
-                ? '点选卡牌后将弹出变化前后卡牌详情对比'
-                : '点选目标卡牌完成操作，随后显示结算结果'}
+                ? '点选目标卡牌完成变化'
+                : '点选目标卡牌完成操作'}
           </p>
         </div>
         <span
@@ -1319,11 +1355,100 @@ function DeckCardSelectView({ state, onStep }: { state: StsGameState; onStep: (a
               card={ch.card}
               disabled={!ch.valid}
               size="grid"
-              onClick={() => ch.valid && onStep(ch.actionId)}
+              onClick={() => {
+                if (!ch.valid) return;
+                if (selectType === 'UPGRADE' && ch.upgradedCard) {
+                  setPendingUpgrade(ch);
+                } else {
+                  onStep(ch.actionId);
+                }
+              }}
             />
           ) : null,
         )}
       </div>
+
+      {/* Pre-Upgrade Confirmation Preview Modal (matches original STS Smith flow) */}
+      {pendingUpgrade && pendingUpgrade.card && pendingUpgrade.upgradedCard && (
+        <div
+          onClick={() => setPendingUpgrade(null)}
+          className="absolute inset-0 z-40 flex items-center justify-center bg-black/65 p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="glass-panel-strong w-full max-w-lg rounded-2xl p-4 sm:p-5 space-y-4 shadow-2xl"
+            style={{ border: '1.5px solid var(--buff)' }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-serif font-extrabold" style={{ fontSize: 'var(--text-heading)', color: 'var(--ink)' }}>
+                升级预览
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPendingUpgrade(null)}
+                className="pressable rounded-lg px-2.5 py-1 font-semibold cursor-pointer"
+                style={{ fontSize: 'var(--text-caption)', background: 'var(--card-well)', color: 'var(--ink-soft)' }}
+              >
+                返回重选
+              </button>
+            </div>
+
+            <div className="flex items-center justify-center gap-3 sm:gap-5 pt-2 pb-1">
+              <div className="flex flex-col items-center gap-1.5" style={{ width: 'clamp(132px, 24cqw, 168px)' }}>
+                <span className="font-semibold" style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-soft)' }}>
+                  升级前
+                </span>
+                <CardTile card={pendingUpgrade.card} size="grid" />
+              </div>
+              <span
+                className="font-mono font-extrabold shrink-0"
+                style={{ fontSize: 'clamp(18px, 2.4cqw, 26px)', color: 'var(--buff)' }}
+                aria-hidden="true"
+              >
+                →
+              </span>
+              <div className="flex flex-col items-center gap-1.5" style={{ width: 'clamp(132px, 24cqw, 168px)' }}>
+                <span className="font-bold" style={{ fontSize: 'var(--text-micro)', color: 'var(--buff)' }}>
+                  升级后
+                </span>
+                <CardTile card={pendingUpgrade.upgradedCard} size="grid" />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setPendingUpgrade(null)}
+                className="pressable rounded-xl px-4 py-2 font-semibold cursor-pointer"
+                style={{
+                  fontSize: 'var(--text-body)',
+                  background: 'var(--card-well)',
+                  color: 'var(--ink)',
+                  border: '1px solid var(--glass-border)',
+                }}
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const actionId = pendingUpgrade.actionId;
+                  setPendingUpgrade(null);
+                  onStep(actionId);
+                }}
+                className="pressable rounded-xl px-5 py-2 font-bold cursor-pointer"
+                style={{
+                  fontSize: 'var(--text-body)',
+                  background: 'var(--buff)',
+                  color: '#0b1410',
+                }}
+              >
+                确认升级
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

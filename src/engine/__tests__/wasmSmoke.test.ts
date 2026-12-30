@@ -49,8 +49,13 @@ describe('STS Lightspeed WASM Engine (4 Characters)', () => {
         if (state.inBattle) {
           sawBattle = true;
           expect(state.battle).toBeDefined();
-          if (state.battle && charIdx === 2) {
-            expect(state.battle.player.orbSlots).toBeGreaterThanOrEqual(3);
+          if (state.battle) {
+            expect(state.battle.player.energyPerTurn).toBeGreaterThanOrEqual(3);
+            expect(state.battle.hideIntents).toBe(false);
+            expect(state.battle.drawPileOrdered).toBe(false);
+            if (charIdx === 2) {
+              expect(state.battle.player.orbSlots).toBeGreaterThanOrEqual(3);
+            }
           }
         }
         const nextAction = state.validActions[0];

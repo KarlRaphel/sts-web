@@ -497,13 +497,26 @@ public:
                 }
                 case ScreenState::SHOP_ROOM: {
                     const auto &sh = in.shop;
+                    float discountScale = 1.0f;
+                    if (gc.ascension >= 16) discountScale *= 1.1f;
+                    if (gc.hasRelic(RelicId::THE_COURIER)) discountScale *= 0.80f;
+                    if (gc.hasRelic(RelicId::MEMBERSHIP_CARD)) discountScale *= 0.50f;
                     for (int i = 0; i < 7; ++i) {
                         if (sh.cardPrice(i) != -1) {
+                            bool onSale = false;
+                            if (i < 5) {
+                                const auto rarity = cardRarities[static_cast<int>(sh.cards[i].id)];
+                                const float expected = static_cast<float>(cardRarityPrices[static_cast<int>(rarity)]) * discountScale;
+                                if (sh.cardPrice(i) <= static_cast<int>(expected * 0.68f)) {
+                                    onSale = true;
+                                }
+                            }
                             choicesJson.push_back({
                                 {"index", i},
                                 {"actionId", ACT_CHOOSE + i},
                                 {"kind", "CARD"},
                                 {"price", sh.cardPrice(i)},
+                                {"onSale", onSale},
                                 {"valid", valid[ACT_CHOOSE + i] != 0},
                                 {"card", cardMetaJson(sh.cards[i].id, sh.cards[i].upgraded)},
                             });
@@ -568,14 +581,18 @@ public:
                 case ScreenState::CARD_SELECT:
                     for (int i = 0; i < in.toSelectCards.size() && i < N_CHOICES; ++i) {
                         const auto &sc = in.toSelectCards[i];
-                        choicesJson.push_back({
+                        json item = {
                             {"index", i},
                             {"actionId", ACT_CHOOSE + i},
                             {"kind", "CARD"},
                             {"deckIdx", sc.deckIdx},
                             {"valid", valid[ACT_CHOOSE + i] != 0},
                             {"card", cardMetaJson(sc.card.id, sc.card.upgraded)},
-                        });
+                        };
+                        if (gc.info.selectScreenType == CardSelectScreenType::UPGRADE && !sc.card.upgraded) {
+                            item["upgradedCard"] = cardMetaJson(sc.card.id, true);
+                        }
+                        choicesJson.push_back(item);
                     }
                     break;
                 case ScreenState::MAP_SCREEN:
@@ -782,6 +799,7 @@ public:
                 });
             }
 
+            const bool hasRunicDome = gc.hasRelic(RelicId::RUNIC_DOME);
             json monstersJson = json::array();
             for (int i = 0; i < bc.monsters.monsterCount; ++i) {
                 const auto &m = bc.monsters.arr[i];
@@ -798,12 +816,16 @@ public:
                 int intentDmg = 0;
                 int intentHits = 0;
                 if (!m.isDeadOrEscaped()) {
-                    const auto intent = getVisibleIntent(m, bc);
-                    intentStr = intentStrings[static_cast<int>(intent)];
-                    if (intent <= Intent::ATTACK_DEFEND) {
-                        const auto dmg = m.getMoveBaseDamage(bc);
-                        intentDmg = m.calculateDamageToPlayer(bc, dmg.damage);
-                        intentHits = dmg.attackCount;
+                    if (hasRunicDome) {
+                        intentStr = "UNKNOWN";
+                    } else {
+                        const auto intent = getVisibleIntent(m, bc);
+                        intentStr = intentStrings[static_cast<int>(intent)];
+                        if (intent <= Intent::ATTACK_DEFEND) {
+                            const auto dmg = m.getMoveBaseDamage(bc);
+                            intentDmg = m.calculateDamageToPlayer(bc, dmg.damage);
+                            intentHits = dmg.attackCount;
+                        }
                     }
                 }
                 monstersJson.push_back({
@@ -863,16 +885,24 @@ public:
                 handJson.push_back(cj);
             }
 
-            // Draw pile sorted (do not leak draw order!)
-            std::vector<std::uint32_t> drawKeys;
-            drawKeys.reserve(bc.cards.drawPile.size());
-            for (const auto &ci : bc.cards.drawPile) {
-                drawKeys.push_back((static_cast<std::uint32_t>(ci.id) << 1) | (ci.upgraded ? 1U : 0U));
-            }
-            std::sort(drawKeys.begin(), drawKeys.end());
+            // Draw pile: show true top-to-bottom draw order with Frozen Eye, otherwise sorted so draw order is not leaked
+            const bool hasFrozenEye = gc.hasRelic(RelicId::FROZEN_EYE);
             json drawJson = json::array();
-            for (const auto k : drawKeys) {
-                drawJson.push_back(cardMetaJson(static_cast<CardId>(k >> 1), (k & 1U) != 0));
+            if (hasFrozenEye) {
+                for (int di = static_cast<int>(bc.cards.drawPile.size()) - 1; di >= 0; --di) {
+                    const auto &ci = bc.cards.drawPile[di];
+                    drawJson.push_back(cardMetaJson(ci.id, ci.upgraded));
+                }
+            } else {
+                std::vector<std::uint32_t> drawKeys;
+                drawKeys.reserve(bc.cards.drawPile.size());
+                for (const auto &ci : bc.cards.drawPile) {
+                    drawKeys.push_back((static_cast<std::uint32_t>(ci.id) << 1) | (ci.upgraded ? 1U : 0U));
+                }
+                std::sort(drawKeys.begin(), drawKeys.end());
+                for (const auto k : drawKeys) {
+                    drawJson.push_back(cardMetaJson(static_cast<CardId>(k >> 1), (k & 1U) != 0));
+                }
             }
 
             json discardJson = json::array();
@@ -889,11 +919,14 @@ public:
                 {"selectPickCount", bc.cardSelectInfo.pickCount},
                 {"canEndTurn", valid[ACT_END_TURN] != 0},
                 {"endTurnActionId", ACT_END_TURN},
+                {"hideIntents", hasRunicDome},
+                {"drawPileOrdered", hasFrozenEye},
                 {"player", {
                     {"hp", p.curHp},
                     {"maxHp", p.maxHp},
                     {"block", p.block},
                     {"energy", p.energy},
+                    {"energyPerTurn", static_cast<int>(p.energyPerTurn)},
                     {"stance", stanceName(p.stance)},
                     {"orbSlots", p.orbSlots},
                     {"orbs", orbsJson},

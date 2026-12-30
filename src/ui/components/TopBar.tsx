@@ -49,7 +49,6 @@ export function TopBar() {
   const charMeta = getCharacterMeta(state.character);
   const filledPotions = state.potions.filter((p) => !p.empty);
   const potionCap = state.potions.length;
-  const activeCounterRelics = state.relics.filter((r) => r.counter >= 0).slice(0, 1);
 
   const togglePopover = (target: 'bag' | 'menu') => {
     setSelectedPotionSlot(null);
@@ -214,20 +213,6 @@ export function TopBar() {
               {state.relics.length}
             </span>
           </span>
-          {activeCounterRelics.map((rel) => (
-            <span
-              key={rel.enumName}
-              className="rounded px-1 py-0.5 font-mono font-bold leading-none"
-              style={{
-                fontSize: 'var(--text-micro)',
-                background: 'var(--accent)',
-                color: 'var(--accent-ink)',
-              }}
-              title={`${getRelicZh(rel.enumName, rel.name).name} 计数：${rel.counter}`}
-            >
-              {rel.counter}
-            </span>
-          ))}
           <span style={{ fontSize: '10px', opacity: 0.8 }}>{openPopover === 'bag' ? '▴' : '▾'}</span>
         </button>
 

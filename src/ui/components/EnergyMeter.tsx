@@ -23,7 +23,7 @@ export function EnergyMeter({ energy, baseMax = 3, accent, turn }: EnergyMeterPr
         border: `1px solid ${energy > 0 ? 'var(--glass-border-strong)' : 'var(--glass-border)'}`,
         boxShadow: 'inset 0 1px 0 rgba(255, 248, 232, 0.08)',
       }}
-      title={`当前可用能量：${energy}`}
+      title={`当前可用能量：${energy} / 每回合上限 ${baseMax}`}
     >
       {/* Top Row: Bolt + Label + Prominent Numeric Value */}
       <div className="flex items-baseline gap-1.5">
@@ -46,6 +46,15 @@ export function EnergyMeter({ energy, baseMax = 3, accent, turn }: EnergyMeterPr
           }}
         >
           {energy}
+          <span
+            className="font-semibold"
+            style={{
+              fontSize: 'clamp(11px, 1.35cqh, 14px)',
+              color: 'var(--ink-muted)',
+            }}
+          >
+            /{baseMax}
+          </span>
         </span>
       </div>
 

@@ -10,10 +10,12 @@ import {
   getMonsterZh,
   getOrbZh,
   getPlayerStatusZh,
+  getRelicZh,
   getStanceZh,
 } from '../../data/zh/index.ts';
 import type { HandCardView, MonsterView } from '../../engine/types.ts';
 import { useGameStore } from '../../store/gameStore.ts';
+import { RelicArt } from '../components/AtlasArt.tsx';
 import { CardTile } from '../components/CardTile.tsx';
 import { EnergyMeter } from '../components/EnergyMeter.tsx';
 import { HeroArt, MonsterArt } from '../components/EntityArt.tsx';
@@ -271,12 +273,52 @@ export function BattleScreen() {
   const charMeta = getCharacterMeta(state.character);
 
   const visibleMonsters = battle.monsters.filter(isValidMonster);
+  const hideIntents = Boolean(battle.hideIntents || state.relics.some((r) => r.enumName === 'RUNIC_DOME'));
+  const counterRelics = state.relics.filter((r) => r.counter >= 0);
 
-  const totalIncomingDamage = visibleMonsters.reduce((sum, m) => {
-    if (m.gone || !m.intent.startsWith('ATTACK') || m.intentDamage <= 0) return sum;
-    return sum + m.intentDamage * Math.max(1, m.intentHits);
-  }, 0);
-  const projectedHpLoss = Math.max(0, totalIncomingDamage - shownBlock);
+  const { totalIncomingDamage, projectedHpLoss } = (() => {
+    if (hideIntents) return { totalIncomingDamage: 0, projectedHpLoss: 0 };
+    const hasIntangible = player.powers.some(
+      (pw) => pw.name.toLowerCase().includes('intangible') && pw.amount > 0,
+    );
+    const bufferStacks =
+      player.powers.find((pw) => pw.name.toLowerCase().includes('buffer'))?.amount ?? 0;
+    const hasTungstenRod = state.relics.some((r) => r.enumName === 'TUNGSTEN_ROD');
+    const hasTorii = state.relics.some((r) => r.enumName === 'TORII');
+
+    let remBlock = shownBlock;
+    let remBuffer = bufferStacks;
+    let rawIncoming = 0;
+    let netHpLoss = 0;
+
+    for (const m of visibleMonsters) {
+      if (m.gone || !m.intent.startsWith('ATTACK') || m.intentDamage <= 0) continue;
+      const hits = Math.max(1, m.intentHits);
+      const perHit = hasIntangible ? Math.min(m.intentDamage, 1) : m.intentDamage;
+      for (let h = 0; h < hits; h++) {
+        rawIncoming += perHit;
+        let unblocked = perHit;
+        if (remBlock >= unblocked) {
+          remBlock -= unblocked;
+          unblocked = 0;
+        } else {
+          unblocked -= remBlock;
+          remBlock = 0;
+        }
+        if (unblocked > 0) {
+          if (hasTorii && unblocked >= 2 && unblocked <= 5) unblocked = 1;
+          if (remBuffer > 0) {
+            remBuffer -= 1;
+            unblocked = 0;
+          } else if (hasTungstenRod) {
+            unblocked = Math.max(0, unblocked - 1);
+          }
+          netHpLoss += unblocked;
+        }
+      }
+    }
+    return { totalIncomingDamage: rawIncoming, projectedHpLoss: netHpLoss };
+  })();
 
   const handleCardClick = (card: HandCardView) => {
     if (isChoreoFrozen) {
@@ -314,7 +356,9 @@ export function BattleScreen() {
       setSelectedPotionSlot(null);
       return;
     }
-    const intentZh = getIntentZh(m.intent);
+    const intentZh = hideIntents
+      ? { label: '意图已隐藏', desc: '持有「符文圆顶」，无法查看敌人行动意图。' }
+      : getIntentZh(m.intent);
     const powerLines = m.powers
       .map((pw) => {
         const z = getMonsterStatusZh(pw.name);
@@ -323,7 +367,7 @@ export function BattleScreen() {
       .join('\n');
     setInspectInfo({
       title: getMonsterZh(m.enumName),
-      subtitle: `HP ${m.hp}/${m.maxHp} · 格挡 ${m.block} · 意图：${intentZh.label}${m.intentDamage > 0 ? ` ${m.intentDamage}${m.intentHits > 1 ? `×${m.intentHits}` : ''}` : ''}`,
+      subtitle: `HP ${m.hp}/${m.maxHp} · 格挡 ${m.block} · 意图：${intentZh.label}${!hideIntents && m.intentDamage > 0 ? ` ${m.intentDamage}${m.intentHits > 1 ? `×${m.intentHits}` : ''}` : ''}`,
       body: `${intentZh.desc}${powerLines ? `\n\n当前状态：\n${powerLines}` : ''}`,
     });
   };
@@ -484,7 +528,19 @@ export function BattleScreen() {
 
           {/* Incoming Threat Pill */}
           {!isChoreoFrozen && (
-            totalIncomingDamage > 0 ? (
+            hideIntents ? (
+              <span
+                className="rounded-full px-2.5 py-0.5 font-semibold shrink-0"
+                style={{
+                  fontSize: 'var(--text-micro)',
+                  background: 'rgba(168, 85, 247, 0.14)',
+                  border: '1px solid rgba(192, 132, 252, 0.5)',
+                  color: '#d8b4fe',
+                }}
+              >
+                符文圆顶 · 意图已隐藏
+              </span>
+            ) : totalIncomingDamage > 0 ? (
               <span
                 className={`tabular-nums inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-bold shrink-0 ${
                   projectedHpLoss > 0 ? 'threat-pulse' : ''
@@ -696,7 +752,12 @@ export function BattleScreen() {
                 </div>
 
                 {/* Cohesive Architectural Energy Meter (numeric + luminous pips, scales to high energy) */}
-                <EnergyMeter energy={player.energy} accent={charMeta.accent} turn={battle.turn} />
+                <EnergyMeter
+                  energy={player.energy}
+                  baseMax={player.energyPerTurn ?? 3}
+                  accent={charMeta.accent}
+                  turn={battle.turn}
+                />
               </div>
 
               {/* Reusable HP / Block / Incoming Threat Preview Bar */}
@@ -747,9 +808,43 @@ export function BattleScreen() {
                 </div>
               )}
 
-              {/* Player Powers / Debuffs with Custom Icons & Micro-FX */}
-              {player.powers.length > 0 && (
+              {/* Player Powers / Debuffs & Active Counter Relics */}
+              {(player.powers.length > 0 || counterRelics.length > 0) && (
                 <div className="flex flex-wrap gap-1.5">
+                  {counterRelics.map((rel, idx) => {
+                    const rz = getRelicZh(rel.enumName, rel.name);
+                    return (
+                      <button
+                        key={`crel-${rel.enumName}-${idx}`}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setInspectInfo({
+                            title: `${rz.name}（计数 ${rel.counter}）`,
+                            subtitle: '遗物计数器',
+                            body: rz.desc || rel.name,
+                          });
+                        }}
+                        title={`${rz.name}：${rel.counter}`}
+                        className="pressable inline-flex items-center gap-1 rounded-full px-2 py-0.5 cursor-pointer"
+                        style={{
+                          fontSize: 'var(--text-micro)',
+                          background: 'color-mix(in srgb, var(--accent) 16%, var(--card-well))',
+                          border: '1px solid color-mix(in srgb, var(--accent) 55%, var(--glass-border))',
+                          color: 'var(--accent-bright)',
+                        }}
+                      >
+                        <RelicArt
+                          enumName={rel.enumName}
+                          accent="var(--accent-bright)"
+                          style={{ width: '13px', height: '13px', flexShrink: 0 }}
+                        />
+                        <span className="tabular-nums font-mono font-extrabold leading-none">
+                          {rel.counter}
+                        </span>
+                      </button>
+                    );
+                  })}
                   {player.powers.map((pw) => {
                     const z = getPlayerStatusZh(pw.name);
                     return (
@@ -789,8 +884,10 @@ export function BattleScreen() {
                 (cardPlayVfx.target === m.slot || (cardPlayVfx.target === 'aoe' && !m.gone));
 
               const mPopups = popups.filter((p) => p.target === m.slot);
-              const intentZh = getIntentZh(m.intent);
-              const isAttackIntent = !m.gone && m.intent.startsWith('ATTACK') && m.intentDamage > 0;
+              const intentZh = hideIntents
+                ? { label: '意图隐藏', desc: '持有「符文圆顶」，无法查看敌人意图。' }
+                : getIntentZh(m.intent);
+              const isAttackIntent = !hideIntents && !m.gone && m.intent.startsWith('ATTACK') && m.intentDamage > 0;
               const isPoisoned = !m.gone && m.powers.some((pw) => pw.name.toLowerCase().includes('poison'));
 
               const previewDmg =

@@ -14,7 +14,9 @@ export type CardFunctionalKind =
 
 export interface CardVisualTheme {
   kind: CardFunctionalKind;
-  kindLabel: string;
+  /** Official Slay the Spire card type label (攻击 / 技能 / 能力 / 状态 / 诅咒) */
+  typeLabel: string;
+  /** Card color accent (Red / Green / Blue / Purple / Colorless / Curse / Status) */
   accent: string;
   accentSoft: string;
   border: string;
@@ -22,6 +24,7 @@ export interface CardVisualTheme {
   artBg: string;
   classDot: string;
   className: string;
+  colorZh: string;
 }
 
 export const RARITY_META: Record<string, { color: string; label: string }> = {
@@ -33,26 +36,21 @@ export const RARITY_META: Record<string, { color: string; label: string }> = {
   CURSE: { color: '#a855f7', label: '诅咒' },
 };
 
-const CLASS_META: Record<string, { dot: string; name: string }> = {
-  RED: { dot: '#dc3b3e', name: '铁甲' },
-  GREEN: { dot: '#24ad69', name: '猎手' },
-  BLUE: { dot: '#2e86de', name: '机器人' },
-  PURPLE: { dot: '#9855ea', name: '观者' },
-  COLORLESS: { dot: '#a8a29e', name: '无色' },
-  CURSE: { dot: '#9333ea', name: '诅咒' },
+const CLASS_META: Record<string, { dot: string; name: string; colorZh: string }> = {
+  RED: { dot: '#e04843', name: '铁甲战士', colorZh: '红' },
+  GREEN: { dot: '#27b86f', name: '静默猎手', colorZh: '绿' },
+  BLUE: { dot: '#2e94ea', name: '故障机器人', colorZh: '蓝' },
+  PURPLE: { dot: '#9b5de5', name: '观者', colorZh: '紫' },
+  COLORLESS: { dot: '#94a3b8', name: '无色', colorZh: '无色' },
+  CURSE: { dot: '#9333ea', name: '诅咒', colorZh: '诅咒' },
 };
 
-const KIND_PALETTE: Record<CardFunctionalKind, { label: string; accent: string }> = {
-  attack: { label: '攻击', accent: '#e04843' },
-  'attack-aoe': { label: '群攻', accent: '#ea580c' },
-  block: { label: '防御', accent: '#2e94ea' },
-  poison: { label: '毒素', accent: '#22c55e' },
-  orb: { label: '充能', accent: '#06b6d4' },
-  stance: { label: '姿态', accent: '#8b5cf6' },
-  tactics: { label: '战术', accent: '#14b8a6' },
-  power: { label: '能力', accent: '#e5a124' },
-  status: { label: '状态', accent: '#7c8696' },
-  curse: { label: '诅咒', accent: '#a855f7' },
+const TYPE_LABEL_MAP: Record<string, string> = {
+  ATTACK: '攻击',
+  SKILL: '技能',
+  POWER: '能力',
+  STATUS: '状态',
+  CURSE: '诅咒',
 };
 
 const POISON_SKILL_SET = new Set<string>([
@@ -144,18 +142,25 @@ function resolveCardKind(card: CardView): CardFunctionalKind {
 
 export function getCardVisualTheme(card: CardView): CardVisualTheme {
   const kind = resolveCardKind(card);
-  const { label: kindLabel, accent } = KIND_PALETTE[kind];
-  const cls = CLASS_META[card.color] ?? CLASS_META.COLORLESS;
+  const typeLabel = TYPE_LABEL_MAP[card.type] ?? '技能';
+  const cls =
+    card.type === 'CURSE'
+      ? CLASS_META.CURSE
+      : card.type === 'STATUS'
+        ? { dot: '#7c8696', name: '状态', colorZh: '状态' }
+        : (CLASS_META[card.color] ?? CLASS_META.COLORLESS);
+  const accent = cls.dot;
 
   return {
     kind,
-    kindLabel,
+    typeLabel,
     accent,
-    accentSoft: `color-mix(in srgb, ${accent} 16%, transparent)`,
-    border: `color-mix(in srgb, ${accent} 44%, transparent)`,
-    headerBg: `linear-gradient(135deg, color-mix(in srgb, ${accent} 22%, transparent) 0%, color-mix(in srgb, ${accent} 7%, transparent) 100%)`,
-    artBg: `radial-gradient(ellipse at 50% 44%, color-mix(in srgb, ${accent} 24%, transparent) 0%, color-mix(in srgb, ${accent} 8%, transparent) 66%, transparent 100%)`,
+    accentSoft: `color-mix(in srgb, ${accent} 18%, transparent)`,
+    border: `color-mix(in srgb, ${accent} 58%, transparent)`,
+    headerBg: `linear-gradient(135deg, color-mix(in srgb, ${accent} 28%, transparent) 0%, color-mix(in srgb, ${accent} 10%, transparent) 100%)`,
+    artBg: `radial-gradient(ellipse at 50% 44%, color-mix(in srgb, ${accent} 26%, transparent) 0%, color-mix(in srgb, ${accent} 10%, transparent) 66%, transparent 100%)`,
     classDot: cls.dot,
     className: cls.name,
+    colorZh: cls.colorZh,
   };
 }

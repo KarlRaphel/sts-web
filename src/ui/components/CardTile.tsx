@@ -19,6 +19,7 @@ export interface CardTileProps {
   picked?: boolean;
   disabled?: boolean;
   price?: number;
+  onSale?: boolean;
   targetSlot?: number;
   size?: 'hand' | 'grid' | 'compact';
   fanRotate?: number;
@@ -44,6 +45,7 @@ export function CardTile({
   picked = false,
   disabled = false,
   price,
+  onSale = false,
   targetSlot,
   size = 'grid',
   fanRotate = 0,
@@ -109,9 +111,11 @@ export function CardTile({
     e.stopPropagation();
     const plain = formatCardDescPlain(card, targetSlot);
     const kws = extractKeywordsFromText(`${plain} ${flags.join(' ')}`);
+    const colorTag =
+      theme.colorZh === theme.className ? theme.className : `${theme.className}（${theme.colorZh}）`;
     setInspectInfo({
       title: zh.name,
-      subtitle: `${getCardTypeZh(card.type)} · ${rarityMeta.label} · 耗能 ${costStr}`,
+      subtitle: `${colorTag} · ${getCardTypeZh(card.type)} · ${rarityMeta.label} · 耗能 ${costStr}`,
       body: plain || '无特殊效果。',
       keywords: kws,
     });
@@ -265,6 +269,19 @@ export function CardTile({
         >
           <CardEmblem card={card} accent={theme.accent} />
         </div>
+        {onSale && (
+          <span
+            className="pointer-events-none absolute top-1 right-1 z-10 rounded px-1.5 py-[1px] font-bold leading-none shadow"
+            style={{
+              fontSize: '9.5px',
+              background: '#e5484d',
+              color: '#ffffff',
+              border: '1px solid rgba(255,255,255,0.4)',
+            }}
+          >
+            特价
+          </span>
+        )}
       </div>
 
       {/* ZONE 3: Flexible Rule Text Well */}
@@ -310,30 +327,30 @@ export function CardTile({
           borderTop: '1px solid var(--glass-border)',
         }}
       >
-        {/* Left: Functional Type + Rarity Capsule (consistent anchor on every card) */}
+        {/* Left: Official Card Type + Rarity Border/Dot Capsule */}
         <span
           className="inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-[1.5px] font-semibold leading-none"
           style={{
             fontSize: 'var(--text-micro)',
             background: 'var(--glass-bg-strong)',
-            border: `1px solid color-mix(in srgb, ${rarityMeta.color} 55%, var(--glass-border))`,
-            color: 'var(--ink-soft)',
+            border: `1px solid color-mix(in srgb, ${rarityMeta.color} 68%, var(--glass-border))`,
+            color: card.rarity === 'RARE' ? '#facc15' : card.rarity === 'UNCOMMON' ? '#7dd3fc' : 'var(--ink-soft)',
           }}
-          title={`${theme.kindLabel} · ${rarityMeta.label}`}
+          title={`${theme.className} · ${theme.typeLabel} · ${rarityMeta.label}`}
         >
           <span
             className="inline-block rounded-full shrink-0"
             style={{ width: '5px', height: '5px', background: rarityMeta.color }}
           />
-          {theme.kindLabel}
+          {theme.typeLabel}
         </span>
 
-        {/* Right: Shop price OR Picked badge OR Trait tags OR Hero class indicator */}
+        {/* Right: Shop price OR Picked badge OR Trait tags */}
         <div className="flex items-center justify-end gap-1 min-w-0 overflow-hidden">
           {price !== undefined ? (
             <span
               className="tabular-nums inline-flex items-center gap-0.5 font-mono font-bold leading-none"
-              style={{ fontSize: 'var(--text-caption)', color: 'var(--gold)' }}
+              style={{ fontSize: 'var(--text-caption)', color: onSale ? '#fb7185' : 'var(--gold)' }}
             >
               <CoinIcon style={{ width: '13px', height: '13px', flexShrink: 0 }} />
               {price}
@@ -370,13 +387,7 @@ export function CardTile({
                 </span>
               )}
             </>
-          ) : (
-            <span
-              className="inline-block rounded-full shrink-0 opacity-85"
-              style={{ width: '6px', height: '6px', background: theme.classDot }}
-              title={`${theme.className} · ${rarityMeta.label}`}
-            />
-          )}
+          ) : null}
         </div>
       </div>
     </button>

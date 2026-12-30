@@ -130,11 +130,14 @@ export interface BattleView {
   selectPickCount: number;
   canEndTurn: boolean;
   endTurnActionId: number;
+  hideIntents?: boolean;
+  drawPileOrdered?: boolean;
   player: {
     hp: number;
     maxHp: number;
     block: number;
     energy: number;
+    energyPerTurn?: number;
     stance: StanceName;
     orbSlots: number;
     orbs: OrbView[];
@@ -166,10 +169,12 @@ export interface ChoiceView {
   valid: boolean;
   picked?: boolean;
   card?: CardView;
+  upgradedCard?: CardView;
   relic?: { id: number; enumName: string; name: string };
   potion?: { id: number; name: string };
   gold?: number;
   price?: number;
+  onSale?: boolean;
   rewardGroup?: number;
   key?: 'EMERALD' | 'SAPPHIRE';
   x?: number;

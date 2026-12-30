@@ -156,7 +156,13 @@ export function Overlays() {
           </motion.div>
         )}
         {activeModal === 'deck' && state && renderPile('当前牌组', '', state.deck)}
-        {activeModal === 'draw' && state?.battle && renderPile('抽牌堆', '', state.battle.drawPile)}
+        {activeModal === 'draw' &&
+          state?.battle &&
+          renderPile(
+            '抽牌堆',
+            state.battle.drawPileOrdered ? '冰冻之眼生效：按即将抽到的先后顺序排列（第 1 张最先抽到）' : '',
+            state.battle.drawPile,
+          )}
         {activeModal === 'discard' && state?.battle && renderPile('弃牌堆', '', state.battle.discardPile)}
         {activeModal === 'exhaust' && state?.battle && renderPile('消耗堆', '', state.battle.exhaustPile)}
 
