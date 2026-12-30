@@ -374,7 +374,7 @@ export function BattleScreen() {
 
   const playerPopups = popups.filter((p) => p.target === 'player');
   const stanceInfo = getStanceZh(player.stance);
-  const showStance = state.character === 3 || player.stance !== 'NEUTRAL';
+  const showStance = player.stance !== 'NEUTRAL';
   const playerAuraClass =
     player.stance === 'WRATH'
       ? 'stance-wrath'
@@ -533,9 +533,9 @@ export function BattleScreen() {
                 className="rounded-full px-2.5 py-0.5 font-semibold shrink-0"
                 style={{
                   fontSize: 'var(--text-micro)',
-                  background: 'rgba(168, 85, 247, 0.14)',
-                  border: '1px solid rgba(192, 132, 252, 0.5)',
-                  color: '#d8b4fe',
+                  background: 'var(--dome-bg)',
+                  border: '1px solid var(--dome-border)',
+                  color: 'var(--dome-color)',
                 }}
               >
                 符文圆顶 · 意图已隐藏
@@ -580,7 +580,7 @@ export function BattleScreen() {
         }`}
         style={{ paddingBottom: 'var(--stage-lift-pb)' }}
       >
-        <div className="relative grid grid-cols-12 items-end gap-[clamp(10px,1.6cqw,22px)] px-[clamp(2px,0.5cqw,8px)] pb-[clamp(6px,1cqh,14px)]">
+        <div className="relative grid grid-cols-12 items-end gap-[clamp(8px,1.4cqw,22px)] px-[clamp(2px,0.5cqw,8px)] pb-[clamp(2px,0.7cqh,12px)]">
           {/* LEFT: Hero Pedestal (4 cols) */}
           <div className="col-span-4 relative flex flex-col">
             {/* Floating Popups over Player */}
@@ -705,8 +705,8 @@ export function BattleScreen() {
                   </div>
 
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-serif font-bold truncate" style={{ fontSize: 'var(--text-heading)' }}>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="font-serif font-bold whitespace-nowrap shrink-0" style={{ fontSize: 'var(--text-heading)' }}>
                         {charMeta.name}
                       </span>
                       {showStance && (
@@ -932,7 +932,7 @@ export function BattleScreen() {
                   {/* Floating Enemy Intent Telegraph Crown (calm active-turn highlight, zero jitter) */}
                   {!m.gone && (
                     <div
-                      className={`mb-1.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-bold shadow ${
+                      className={`mb-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-bold shadow ${
                         isAttackIntent ? 'threat-pulse' : ''
                       }`}
                       style={{
@@ -1262,7 +1262,7 @@ export function BattleScreen() {
         </AnimatePresence>
 
         {/* Left Piles: Draw & Exhaust (persistent buttons, inner number pop!) */}
-        <div className="flex flex-col gap-1.5 shrink-0" style={{ width: 'clamp(74px, 8.6cqw, 108px)' }}>
+        <div className="flex flex-col gap-1.5 shrink-0" style={{ width: 'var(--pile-col-w)' }}>
           <button
             type="button"
             onClick={(e) => {
@@ -1306,10 +1306,11 @@ export function BattleScreen() {
         {/* Center Fanned Hand Rail — Stable Keys, One-Shot Deal, Zero Twitch! */}
         <div ref={handTrackRef} className="relative flex flex-1 items-end justify-center min-w-0">
           <div
-            className="flex w-full items-end justify-center pb-[clamp(4px,0.6cqh,8px)] pt-[clamp(14px,2.2cqh,26px)] px-2 overflow-visible"
+            className="flex w-full items-end justify-center pb-[clamp(2px,0.5cqh,8px)] px-1.5 overflow-visible"
             style={{
-              gap: handOverlapPx < 0 ? '0px' : 'clamp(6px, 0.7cqw, 12px)',
-              minHeight: 'calc(var(--hand-card-h) + clamp(20px, 3cqh, 36px))',
+              paddingTop: 'var(--hand-pad-top)',
+              gap: handOverlapPx < 0 ? '0px' : 'clamp(5px, 0.65cqw, 12px)',
+              minHeight: 'calc(var(--hand-card-h) + var(--hand-pad-top) + 4px)',
             }}
           >
             {battle.hand.length === 0 ? (
@@ -1324,10 +1325,17 @@ export function BattleScreen() {
                 const mid = (handCount - 1) / 2;
                 const delta = i - mid;
                 const norm = mid > 0 ? delta / mid : 0;
-                const fanRotate = handCount >= 3 ? norm * Math.min(4.0, handCount * 0.62) : 0;
-                const fanOffsetY = handCount >= 3 ? norm * norm * Math.min(8, handCount * 1.05) : 0;
+                const fanRotate = handCount >= 3 ? norm * Math.min(3.5, handCount * 0.55) : 0;
+                const fanOffsetY = handCount >= 3 ? norm * norm * Math.min(6, handCount * 0.85) : 0;
                 const isSel = selectedHandIndex === card.handIndex;
                 const isHov = canHover && hoveredHandIdx === card.handIndex;
+                // Gently part neighbor cards when one card is selected in an overlapped hand
+                const neighborShiftPx =
+                  handOverlapPx < -4 && selectedHandIndex !== null && !isSel
+                    ? card.handIndex < selectedHandIndex
+                      ? -10
+                      : 10
+                    : 0;
 
                 return (
                   <div
@@ -1341,6 +1349,8 @@ export function BattleScreen() {
                       marginLeft: i === 0 ? 0 : handOverlapPx,
                       zIndex: isSel ? 30 : isHov ? 24 : i + 1,
                       position: 'relative',
+                      transform: neighborShiftPx ? `translateX(${neighborShiftPx}px)` : undefined,
+                      transition: 'transform 160ms var(--ease-out)',
                     }}
                   >
                     <CardTile
@@ -1364,7 +1374,7 @@ export function BattleScreen() {
         </div>
 
         {/* Right Controls: End Turn & Discard Pile */}
-        <div className="flex flex-col gap-1.5 shrink-0" style={{ width: 'clamp(88px, 9.8cqw, 124px)' }}>
+        <div className="flex flex-col gap-1.5 shrink-0" style={{ width: 'var(--endturn-col-w)' }}>
           <button
             type="button"
             disabled={!battle.canEndTurn || isChoreoFrozen}

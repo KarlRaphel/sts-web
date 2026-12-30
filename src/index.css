@@ -76,6 +76,9 @@
   --debuff: #f45b69;
   --poison: #4ade80;
   --energy: #f59e0b;
+  --dome-color: #d8b4fe;
+  --dome-bg: rgba(168, 85, 247, 0.14);
+  --dome-border: rgba(192, 132, 252, 0.5);
   --art-plate-bg: radial-gradient(ellipse at 50% 46%, #1c1f2b 0%, #0d0f16 84%);
   --art-entity-base: #10131c;
   --art-hi: #fff7e6;
@@ -117,6 +120,9 @@
   --debuff: #d62f45;
   --poison: #16a34a;
   --energy: #c26a0c;
+  --dome-color: #6d28d9;
+  --dome-bg: rgba(109, 40, 217, 0.1);
+  --dome-border: rgba(109, 40, 217, 0.42);
   --art-plate-bg: radial-gradient(ellipse at 50% 46%, #2c231c 0%, #1a1410 86%);
   --art-entity-base: #231c15;
   --art-hi: #fffaf0;
@@ -238,6 +244,9 @@ html[data-standalone='1'] .stage-shell {
   --hand-card-w: clamp(114px, calc(13.6 * var(--u)), 174px);
   --hand-card-h: clamp(152px, calc(19.6 * var(--u)), 244px);
   --hand-art-h: clamp(40px, calc(4.8 * var(--u)), 58px);
+  --hand-pad-top: clamp(14px, 2.2cqh, 26px);
+  --pile-col-w: clamp(74px, 8.6cqw, 108px);
+  --endturn-col-w: clamp(88px, 9.8cqw, 124px);
   --stage-lift-pb: clamp(14px, 4.2cqh, 46px);
   --monster-min-h: clamp(128px, 20cqh, 192px);
   --portrait-sz: clamp(40px, 5.2cqh, 58px);
@@ -249,18 +258,27 @@ html[data-standalone='1'] .stage-shell {
   flex-direction: column;
 }
 
-/* Compact-vertical landscape profile (phones like Xiaomi 18 812x373): scale chrome & cards cleanly so stage breathes */
-@media (max-height: 460px) {
+/* Compact-vertical landscape profile (20:9 Android phones like Xiaomi 812x373 / 890x412):
+   keep TopBar + Meta + Stage + Hand strictly non-overlapping while maximizing hand readability */
+@media (max-height: 500px) {
   .stage-frame {
-    --topbar-h: 38px;
-    --ctrl-h: 27px;
-    --hand-card-w: clamp(106px, 13.6vw, 128px);
-    --hand-card-h: clamp(126px, 35cqh, 144px);
-    --hand-art-h: 27px;
-    --stage-lift-pb: 4px;
-    --monster-min-h: 92px;
-    --portrait-sz: 32px;
-    --meta-row-h: 24px;
+    --text-micro: 10px;
+    --text-caption: 11px;
+    --text-body: 12.5px;
+    --text-card-title: 11.5px;
+    --text-heading: 14px;
+    --topbar-h: 34px;
+    --ctrl-h: 26px;
+    --hand-card-w: clamp(104px, 12.8vw, 126px);
+    --hand-card-h: clamp(114px, 30cqh, 134px);
+    --hand-art-h: 22px;
+    --hand-pad-top: 6px;
+    --pile-col-w: 68px;
+    --endturn-col-w: 80px;
+    --stage-lift-pb: 2px;
+    --monster-min-h: 78px;
+    --portrait-sz: 30px;
+    --meta-row-h: 20px;
   }
 }
 

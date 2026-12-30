@@ -286,14 +286,14 @@ export function CardTile({
 
       {/* ZONE 3: Flexible Rule Text Well */}
       <div
-        className="flex flex-1 min-h-0 items-center justify-center rounded-[clamp(5px,calc(0.55*var(--u)),8px)] px-1.5 py-1 text-center overflow-hidden"
+        className="flex flex-1 min-h-0 items-center justify-center rounded-[clamp(5px,calc(0.55*var(--u)),8px)] px-1.5 py-0.5 text-center overflow-hidden"
         style={{ background: 'var(--card-well)' }}
       >
         <div
           className="w-full"
           style={{
             fontSize: size === 'compact' ? 'var(--text-micro)' : 'var(--text-caption)',
-            lineHeight: 1.35,
+            lineHeight: size === 'hand' ? 1.24 : 1.35,
             color: 'var(--ink)',
             display: '-webkit-box',
             WebkitLineClamp: size === 'compact' ? 3 : 4,
@@ -319,17 +319,17 @@ export function CardTile({
         </div>
       </div>
 
-      {/* ZONE 4: Fixed Bottom Metadata Rail (Type+Rarity Capsule on Left, Traits/Price/Picked/Class on Right) */}
+      {/* ZONE 4: Fixed Bottom Metadata Rail (Type+Rarity Capsule on Left, Traits/Price/Picked on Right) */}
       <div
-        className="flex shrink-0 items-center justify-between gap-1 px-0.5 pt-0.5"
+        className="flex shrink-0 items-center justify-between gap-0.5 px-0.5 pt-0.5"
         style={{
-          height: 'clamp(22px, calc(2.25 * var(--u)), 26px)',
+          height: 'clamp(19px, calc(2.15 * var(--u)), 25px)',
           borderTop: '1px solid var(--glass-border)',
         }}
       >
         {/* Left: Official Card Type + Rarity Border/Dot Capsule */}
         <span
-          className="inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-[1.5px] font-semibold leading-none"
+          className="inline-flex shrink-0 items-center gap-1 rounded-full px-1 py-[1px] font-semibold leading-none whitespace-nowrap"
           style={{
             fontSize: 'var(--text-micro)',
             background: 'var(--glass-bg-strong)',
@@ -340,13 +340,13 @@ export function CardTile({
         >
           <span
             className="inline-block rounded-full shrink-0"
-            style={{ width: '5px', height: '5px', background: rarityMeta.color }}
+            style={{ width: '4.5px', height: '4.5px', background: rarityMeta.color }}
           />
           {theme.typeLabel}
         </span>
 
         {/* Right: Shop price OR Picked badge OR Trait tags */}
-        <div className="flex items-center justify-end gap-1 min-w-0 overflow-hidden">
+        <div className="flex items-center justify-end gap-0.5 min-w-0">
           {price !== undefined ? (
             <span
               className="tabular-nums inline-flex items-center gap-0.5 font-mono font-bold leading-none"
@@ -364,10 +364,10 @@ export function CardTile({
             </span>
           ) : flags.length > 0 ? (
             <>
-              {flags.slice(0, 2).map((flag) => (
+              {flags.slice(0, size === 'hand' ? 1 : 2).map((flag) => (
                 <span
                   key={flag}
-                  className="rounded px-1 py-[1px] font-semibold leading-none whitespace-nowrap"
+                  className="rounded px-1 py-[1px] font-semibold leading-none whitespace-nowrap shrink-0"
                   style={{
                     fontSize: 'var(--text-micro)',
                     background: theme.accentSoft,
@@ -378,12 +378,12 @@ export function CardTile({
                   {flag}
                 </span>
               ))}
-              {flags.length > 2 && (
+              {flags.length > (size === 'hand' ? 1 : 2) && (
                 <span
-                  className="tabular-nums font-mono font-semibold leading-none"
+                  className="tabular-nums font-mono font-semibold leading-none shrink-0"
                   style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-soft)' }}
                 >
-                  +{flags.length - 2}
+                  +{flags.length - (size === 'hand' ? 1 : 2)}
                 </span>
               )}
             </>

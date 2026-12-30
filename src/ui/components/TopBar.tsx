@@ -20,7 +20,29 @@ export function TopBar() {
   const resolvedTheme = useGameStore((s) => s.resolvedTheme);
 
   const [openPopover, setOpenPopover] = useState<'none' | 'bag' | 'menu'>('none');
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(
+    () => typeof document !== 'undefined' && Boolean(document.fullscreenElement),
+  );
+  const canFullscreen =
+    typeof document !== 'undefined' &&
+    typeof document.documentElement?.requestFullscreen === 'function';
   const headerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!canFullscreen) return undefined;
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, [canFullscreen]);
+
+  const toggleFullscreen = () => {
+    if (!canFullscreen) return;
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => {});
+    } else {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    }
+  };
 
   useEffect(() => {
     if (selectedPotionSlot !== null) setOpenPopover('none');
@@ -527,6 +549,15 @@ export function TopBar() {
                 setOpenPopover('none');
               }}
             />
+            {canFullscreen && (
+              <MenuActionRow
+                label={isFullscreen ? '退出全屏' : '全屏游玩（隐藏状态栏）'}
+                onClick={() => {
+                  toggleFullscreen();
+                  setOpenPopover('none');
+                }}
+              />
+            )}
             <MenuActionRow
               label="存档码与设置"
               onClick={() => {
