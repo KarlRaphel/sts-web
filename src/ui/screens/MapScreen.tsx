@@ -300,7 +300,7 @@ export function MapView({ interactive = true, onAfterSelect }: MapViewProps) {
               >
                 选择下一层路线：
               </div>
-              <div className="scroll-y flex flex-1 flex-col gap-1.5 pr-0.5">
+              <div className="scroll-y flex flex-1 flex-col gap-1.5 pt-1 pb-1.5 px-0.5 -mx-0.5">
                 {reachableChoices.map((c) => {
                   const rzh = getRoomZh(c.room ?? 'MONSTER');
                   const isBurning =
