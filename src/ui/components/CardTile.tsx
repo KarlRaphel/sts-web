@@ -180,7 +180,7 @@ export function CardTile({
           <span
             className={card.upgraded ? 'card-upgrade-sheen' : 'card-rare-sheen'}
             style={{
-              background: `linear-gradient(108deg, transparent 28%, color-mix(in srgb, ${theme.accent} 28%, rgba(255,255,255,0.45)) 50%, transparent 72%)`,
+              background: `linear-gradient(108deg, transparent 15%, color-mix(in srgb, ${theme.accent} 22%, rgba(255,255,255,0.38)) 50%, transparent 85%)`,
             }}
           />
         </div>
