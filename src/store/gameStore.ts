@@ -40,7 +40,8 @@ export type ModalKind =
   | 'log'
   | 'settings'
   | 'glossary'
-  | 'compendium';
+  | 'compendium'
+  | 'support';
 
 export interface InspectInfo {
   title: string;

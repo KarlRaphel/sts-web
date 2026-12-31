@@ -16,10 +16,14 @@ export function App() {
   const state = useGameStore((s) => s.state);
   const resolvedTheme = useGameStore((s) => s.resolvedTheme);
 
-  // Initialize WASM engine once + optional ?debug=1 eruda mobile console
+  // Initialize WASM engine once + optional dev-only ?debug=1 eruda mobile console
   useEffect(() => {
     void initEngine();
-    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('debug') === '1') {
+    if (
+      import.meta.env.DEV &&
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('debug') === '1'
+    ) {
       void import('eruda').then((m) => m.default.init()).catch(() => undefined);
     }
   }, [initEngine]);

@@ -16,7 +16,19 @@ import { HeroArt, MonsterArt } from './EntityArt.tsx';
 
 type CompendiumTab = 'cards' | 'monsters' | 'heroes' | 'relics' | 'potions';
 
-const CARD_ACCENT_BY_HINT = (enumName: string): string => {
+const CARD_COLOR_ACCENT: Record<string, string> = {
+  RED: '#e04843',
+  GREEN: '#22c55e',
+  BLUE: '#0ea5e9',
+  PURPLE: '#a855f7',
+  COLORLESS: '#d9a441',
+  CURSE: '#7c3aed',
+};
+
+const CARD_ACCENT_BY_HINT = (enumName: string, meta?: CatalogCardMeta): string => {
+  if (meta?.color && CARD_COLOR_ACCENT[meta.color]) {
+    return CARD_COLOR_ACCENT[meta.color];
+  }
   if (
     enumName.includes('POISON') ||
     enumName.includes('VENOM') ||
@@ -286,9 +298,9 @@ export function CompendiumModal({ onClose }: { onClose: () => void }) {
               style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(clamp(130px, 15cqw, 166px), 1fr))' }}
             >
               {cardEntries.map(([enumName, zh]) => {
-                const accent = CARD_ACCENT_BY_HINT(enumName);
-                const layers = getCardArtLayers(enumName);
                 const meta = cardMetaMap.get(enumName);
+                const accent = CARD_ACCENT_BY_HINT(enumName, meta);
+                const layers = getCardArtLayers(enumName);
                 const baseDesc = formatCompendiumCardDesc(zh.desc, meta, false);
                 const upgTemplate = zh.upgDesc ?? zh.desc;
                 const upgDesc = formatCompendiumCardDesc(upgTemplate, meta, true);

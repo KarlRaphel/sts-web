@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   getCharacterMeta,
@@ -15,7 +15,10 @@ import type { CardView, StsGameState } from '../../engine/types.ts';
 import { useGameStore } from '../../store/gameStore.ts';
 import { PotionArt, RelicArt } from './AtlasArt.tsx';
 import { CardTile } from './CardTile.tsx';
-import { CompendiumModal } from './CompendiumModal.tsx';
+const CompendiumModal = lazy(() =>
+  import('./CompendiumModal.tsx').then((m) => ({ default: m.CompendiumModal })),
+);
+import { SupportModal } from './SupportModal.tsx';
 import { HeroArt } from './EntityArt.tsx';
 import { BoltIcon, CoinIcon, HeartIcon, OrbGlyph, ShieldIcon, SparkleIcon } from './Icons.tsx';
 import { StatusBadge } from './StatusBadge.tsx';
@@ -76,7 +79,12 @@ export function Overlays() {
     <>
       {/* Layer 4 (z-50): Main Modal Overlays */}
       <AnimatePresence>
-        {activeModal === 'compendium' && <CompendiumModal onClose={closeModal} />}
+        {activeModal === 'compendium' && (
+          <Suspense fallback={null}>
+            <CompendiumModal onClose={closeModal} />
+          </Suspense>
+        )}
+        {activeModal === 'support' && <SupportModal onClose={closeModal} />}
         {activeModal === 'hero' && state && (
           <HeroInfoModal
             state={state}

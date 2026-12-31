@@ -24,7 +24,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,mjs,css,html,ico,png,svg,json,woff2,wasm}'],
+        globPatterns: ['**/*.{js,mjs,css,html,ico,png,webp,svg,json,woff2,wasm}'],
         globIgnores: ['**/eruda-*.js'],
         cleanupOutdatedCaches: true,
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
@@ -32,4 +32,16 @@ export default defineConfig({
       devOptions: { enabled: false },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('src/data/art/artAtlas.json')) return 'art-atlas';
+          if (id.includes('node_modules/motion') || id.includes('node_modules/framer-motion')) return 'vendor-motion';
+          if (id.includes('node_modules/react') || id.includes('node_modules/zustand')) return 'vendor-react';
+          return undefined;
+        },
+      },
+    },
+  },
 });
