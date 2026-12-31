@@ -130,9 +130,9 @@ export function LobbyScreen() {
           )}
         </div>
       ) : (
-        <div className="relative z-10 scroll-y flex-1 min-h-0">
+        <div className="relative z-10 scroll-y flex-1 min-h-0 px-1 -mx-1">
           <div
-            className="flex min-h-full flex-col justify-center py-0.5"
+            className="flex min-h-full flex-col justify-center py-1.5"
             style={{ gap: 'clamp(10px, 1.6cqh, 20px)' }}
           >
             {hasAutosave && autosaveSummary && savedChar && (

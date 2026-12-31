@@ -291,7 +291,7 @@ export function CompendiumModal({ onClose }: { onClose: () => void }) {
         )}
 
         {/* Scrollable Content Grid */}
-        <div className="scroll-y flex-1 min-h-0 pr-1">
+        <div className="scroll-y flex-1 min-h-0 pt-1.5 pb-2 px-1 -mx-1">
           {tab === 'cards' && (
             <div
               className="grid gap-2.5 py-1"

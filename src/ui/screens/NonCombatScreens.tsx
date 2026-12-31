@@ -204,7 +204,7 @@ function EventView({ state, onStep }: { state: StsGameState; onStep: (a: number)
           </span>
         </div>
 
-        <div className="scroll-y flex-1 min-h-0 flex flex-col justify-center">
+        <div className="scroll-y flex-1 min-h-0 flex flex-col justify-center py-1.5 px-1 -mx-1">
           <div
             className="grid grid-cols-4 my-auto"
             style={{ gap: 'clamp(8px, 1cqw, 16px)' }}
@@ -308,7 +308,7 @@ function EventView({ state, onStep }: { state: StsGameState; onStep: (a: number)
         </div>
 
         {/* Right Column: Interactive Event Options */}
-        <div className="scroll-y flex flex-1 min-h-0 flex-col justify-center gap-2 pr-1">
+        <div className="scroll-y flex flex-1 min-h-0 flex-col justify-center gap-2 pt-1.5 pb-2 px-1 -mx-1">
           {state.choices.map((ch) => {
             if (ch.kind === 'NEOW_OPTION') {
               const nz = getNeowOptionZh(ch.bonusId, ch.drawbackId);
@@ -451,7 +451,7 @@ function RewardsView({
         )}
       </div>
 
-      <div className="scroll-y flex-1 min-h-0 space-y-3.5 pr-1">
+      <div className="scroll-y flex-1 min-h-0 space-y-3.5 pt-1.5 pb-2 px-1 -mx-1">
         {/* Gold / Relics / Potions / Keys Row */}
         {nonCardChoices.length > 0 && (
           <div
@@ -742,7 +742,7 @@ function BossRelicView({ state, onStep }: { state: StsGameState; onStep: (a: num
         )}
       </div>
 
-      <div className="scroll-y flex-1 min-h-0 flex flex-col">
+      <div className="scroll-y flex-1 min-h-0 flex flex-col py-1.5 px-1 -mx-1">
         <div className="my-auto flex flex-col gap-4">
           <div
             className="grid"
@@ -926,7 +926,7 @@ function ShopView({ state, onStep }: { state: StsGameState; onStep: (a: number) 
         )}
       </div>
 
-      <div className="scroll-y flex-1 min-h-0 space-y-3.5 pr-1">
+      <div className="scroll-y flex-1 min-h-0 space-y-3.5 pt-1.5 pb-2 px-1 -mx-1">
         {/* Class Cards Shelf (Top Row in original STS, 1 card 50% off) */}
         {classCards.length > 0 && (
           <div className="space-y-1.5">
