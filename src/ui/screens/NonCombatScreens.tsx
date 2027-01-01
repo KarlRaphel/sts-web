@@ -16,12 +16,12 @@ import { useGameStore } from '../../store/gameStore.ts';
 import { PotionArt, RelicArt } from '../components/AtlasArt.tsx';
 import { CardTile } from '../components/CardTile.tsx';
 import { EventArt } from '../components/EventArt.tsx';
-import { ChestIcon, CoinIcon, FlameIcon, SparkleIcon } from '../components/Icons.tsx';
+import { ChestIcon, CoinIcon, FlameIcon } from '../components/Icons.tsx';
 import { ActBackdrop } from '../components/TextureDefs.tsx';
 
 const CARD_GRID_STYLE = {
-  gridTemplateColumns: 'repeat(auto-fill, minmax(clamp(124px, 14.5cqw, 168px), 1fr))',
-  gap: 'clamp(10px, 1cqw, 16px)',
+  gridTemplateColumns: 'repeat(auto-fill, minmax(clamp(118px, 14.5cqw, 162px), 1fr))',
+  gap: 'clamp(10px, 1.1cqw, 16px)',
 } as const;
 
 export function NonCombatScreen() {
@@ -35,7 +35,6 @@ export function NonCombatScreen() {
 
   let content: React.ReactNode = null;
 
-  // Victory / Defeat Summary Screen
   if (state.done) {
     const charMeta = getCharacterMeta(state.character);
     content = (
@@ -44,15 +43,18 @@ export function NonCombatScreen() {
         style={{ padding: 'clamp(12px, 2cqw, 32px)' }}
       >
         <div
-          className="glass-panel-strong my-auto w-full rounded-2xl text-center space-y-4"
+          className="sts-iron-panel-gold my-auto w-full rounded-xl text-center space-y-4"
           style={{
-            maxWidth: 'min(92cqw, 640px)',
+            maxWidth: 'min(92cqw, 620px)',
             padding: 'clamp(18px, 2.4cqw, 34px)',
           }}
         >
           <div
-            className="font-serif font-extrabold leading-tight"
-            style={{ fontSize: 'var(--text-display)', color: state.won ? 'var(--accent)' : 'var(--hp)' }}
+            className="sts-stroke-strong font-serif font-extrabold leading-tight tracking-wider"
+            style={{
+              fontSize: 'var(--text-display)',
+              color: state.won ? '#f7cf73' : '#f36a6a',
+            }}
           >
             {state.won ? '凯旋登顶 · 尖塔已征服' : '征程终结 · 倒在尖塔之中'}
           </div>
@@ -63,33 +65,22 @@ export function NonCombatScreen() {
             </span>
           </p>
           <div className="grid grid-cols-3 gap-2.5 py-1">
-            <div className="glass-panel rounded-xl p-3">
+            {[
+              ['最终牌组', state.deck.length],
+              ['获得遗物', state.relics.length],
+              ['总步数', state.steps],
+            ].map(([label, val]) => (
               <div
-                className="tabular-nums font-mono font-bold"
-                style={{ fontSize: 'var(--text-heading)', color: 'var(--ink)' }}
+                key={String(label)}
+                className="rounded-lg p-3"
+                style={{ background: 'var(--card-well)', border: '1px solid var(--glass-border)' }}
               >
-                {state.deck.length}
+                <div className="tabular-nums font-mono font-extrabold" style={{ fontSize: 'var(--text-heading)', color: 'var(--accent-bright)' }}>
+                  {val}
+                </div>
+                <div style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>{label}</div>
               </div>
-              <div style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>最终牌组</div>
-            </div>
-            <div className="glass-panel rounded-xl p-3">
-              <div
-                className="tabular-nums font-mono font-bold"
-                style={{ fontSize: 'var(--text-heading)', color: 'var(--ink)' }}
-              >
-                {state.relics.length}
-              </div>
-              <div style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>获得遗物</div>
-            </div>
-            <div className="glass-panel rounded-xl p-3">
-              <div
-                className="tabular-nums font-mono font-bold"
-                style={{ fontSize: 'var(--text-heading)', color: 'var(--ink)' }}
-              >
-                {state.steps}
-              </div>
-              <div style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>总决策步数</div>
-            </div>
+            ))}
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
             <button
@@ -101,22 +92,18 @@ export function NonCombatScreen() {
                   finalAct: state.finalAct,
                 })
               }
-              className="pressable rounded-xl px-5 py-2.5 font-bold cursor-pointer"
-              style={{
-                fontSize: 'var(--text-body)',
-                background: 'var(--accent)',
-                color: 'var(--accent-ink)',
-              }}
+              className="sts-plaque-btn sts-plaque-gold px-6 py-2.5 cursor-pointer"
+              style={{ fontSize: 'var(--text-body)' }}
             >
-              同角色再开一局
+              同角色再启征程
             </button>
             <button
               type="button"
               onClick={() => abandonRun()}
-              className="pressable glass-panel rounded-xl px-5 py-2.5 font-semibold cursor-pointer"
-              style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}
+              className="sts-plaque-btn sts-plaque-teal px-5 py-2.5 cursor-pointer"
+              style={{ fontSize: 'var(--text-body)' }}
             >
-              返回大厅
+              返回主菜单
             </button>
           </div>
         </div>
@@ -152,8 +139,7 @@ export function NonCombatScreen() {
 
   return (
     <div className="relative flex flex-1 min-h-0 overflow-hidden">
-      {/* Subtle Act-specific Spire Backdrop */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden opacity-50">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden opacity-60">
         <ActBackdrop act={state.act} />
       </div>
       <div
@@ -170,45 +156,36 @@ export function NonCombatScreen() {
   );
 }
 
+/** Authentic Slay the Spire Stone-Framed Event Dialogue Panel */
 function EventView({ state, onStep }: { state: StsGameState; onStep: (a: number) => boolean }) {
   const ev = getEventZh(state.curEvent);
 
-  // Match and Keep 4x3 flip grid
   if (state.curEvent === 'Match and Keep') {
     const attempts = typeof state.screenMeta.eventData === 'number' ? state.screenMeta.eventData : 0;
     return (
       <div
         className="flex flex-1 flex-col gap-3 overflow-hidden"
-        style={{ padding: 'clamp(12px, 1.8cqw, 26px)' }}
+        style={{ padding: 'clamp(10px, 1.8cqw, 26px)' }}
       >
         <div className="flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
-            <h2
-              className="font-serif font-bold leading-snug"
-              style={{ fontSize: 'var(--text-heading)', color: 'var(--ink)' }}
-            >
+            <h2 className="sts-stroke font-serif font-extrabold" style={{ fontSize: 'var(--text-heading)', color: '#f7cf73' }}>
               {ev.title}
             </h2>
-            <p
-              className="mt-0.5 leading-snug"
-              style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
-            >
+            <p className="mt-0.5" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
               {ev.summary}
             </p>
           </div>
           <span
-            className="glass-panel tabular-nums rounded-full px-3.5 py-1.5 font-mono font-bold shrink-0 whitespace-nowrap"
-            style={{ fontSize: 'var(--text-caption)', color: 'var(--accent)' }}
+            className="sts-iron-panel-gold tabular-nums rounded-md px-3.5 py-1 font-mono font-bold shrink-0 whitespace-nowrap"
+            style={{ fontSize: 'var(--text-caption)', color: '#f7cf73' }}
           >
-            剩余翻牌次数：{attempts}
+            剩余翻牌：{attempts}
           </span>
         </div>
 
-        <div className="scroll-y flex-1 min-h-0 flex flex-col justify-center py-1.5 px-1 -mx-1">
-          <div
-            className="grid grid-cols-4 my-auto"
-            style={{ gap: 'clamp(8px, 1cqw, 16px)' }}
-          >
+        <div className="scroll-y flex-1 min-h-0 flex flex-col justify-center py-1 px-1">
+          <div className="grid grid-cols-4 my-auto" style={{ gap: 'clamp(8px, 1.1cqw, 16px)' }}>
             {state.choices.map((ch) => {
               const cardName = ch.card ? getCardZh(ch.card.enumName, ch.card.upgraded).name : '';
               return (
@@ -217,35 +194,23 @@ function EventView({ state, onStep }: { state: StsGameState; onStep: (a: number)
                   type="button"
                   disabled={!ch.valid}
                   onClick={() => onStep(ch.actionId)}
-                  className="pressable glass-panel hover-lift flex flex-col items-center justify-center rounded-xl p-2.5 cursor-pointer disabled:opacity-40"
+                  className="pressable sts-iron-panel hover-lift flex flex-col items-center justify-center rounded-lg p-2.5 cursor-pointer disabled:opacity-40"
                   style={{
-                    height: 'clamp(68px, 16cqh, 132px)',
-                    border: ch.isFirstPick ? '2px solid var(--accent)' : '1px solid var(--glass-border)',
+                    height: 'clamp(64px, 15.5cqh, 128px)',
+                    borderColor: ch.isFirstPick ? '#f7cf73' : undefined,
                   }}
                 >
                   {ch.card ? (
                     <>
-                      <span
-                        className="font-bold text-center leading-snug"
-                        style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}
-                      >
+                      <span className="font-serif font-bold text-center leading-snug" style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}>
                         {cardName}
                       </span>
-                      <span
-                        className="mt-1"
-                        style={{
-                          fontSize: 'var(--text-micro)',
-                          color: ch.faceDown ? 'var(--ink-soft)' : 'var(--buff)',
-                        }}
-                      >
+                      <span className="mt-1" style={{ fontSize: 'var(--text-micro)', color: ch.faceDown ? 'var(--ink-soft)' : 'var(--buff)' }}>
                         {ch.isFirstPick ? '当前翻开' : ch.faceDown ? '已记住位置' : '已配对获得'}
                       </span>
                     </>
                   ) : (
-                    <span
-                      className="font-mono font-bold"
-                      style={{ fontSize: 'var(--text-heading)', color: 'var(--ink-muted)' }}
-                    >
+                    <span className="font-serif font-extrabold" style={{ fontSize: 'var(--text-heading)', color: 'var(--accent-bright)' }}>
                       ?
                     </span>
                   )}
@@ -258,134 +223,147 @@ function EventView({ state, onStep }: { state: StsGameState; onStep: (a: number)
     );
   }
 
-  // Neow or Standard Event — Two-column illustrated woodcut layout on landscape screens
+  // Authentic STS Framed Event Box: Top Engraved Title Banner + Left Framed Woodcut Portrait + Right Narrative & Horizontal Choice Slats
   return (
     <div
       className="flex flex-1 items-center justify-center overflow-hidden"
       style={{ padding: 'clamp(10px, 1.8cqw, 28px)' }}
     >
       <div
-        className="glass-panel flex max-h-[92%] w-full flex-col sm:flex-row rounded-2xl overflow-hidden"
-        style={{
-          maxWidth: 'min(94cqw, 940px)',
-          padding: 'clamp(14px, 2cqw, 26px)',
-          gap: 'clamp(12px, 1.8cqw, 24px)',
-        }}
+        className="sts-iron-panel-gold relative flex max-h-[94%] w-full flex-col rounded-lg overflow-visible"
+        style={{ maxWidth: 'min(94cqw, 960px)' }}
       >
-        {/* Left Column: Woodcut Event Illustration + Title & Narrative */}
+        {/* Top Overlapping Engraved Title Plaque (Iconic STS Event Header!) */}
         <div
-          className="flex flex-col shrink-0 sm:justify-between"
-          style={{ width: 'clamp(200px, 31cqw, 300px)', maxWidth: '100%' }}
+          className="flex items-center justify-between px-4 py-2 shrink-0"
+          style={{
+            background: 'linear-gradient(180deg, #343b46 0%, #232830 100%)',
+            borderBottom: '2px solid var(--sts-iron-border-gold)',
+            borderTopLeftRadius: '6px',
+            borderTopRightRadius: '6px',
+          }}
         >
-          <div>
-            <EventArt
-              eventKey={state.curEvent}
-              className="w-full"
-            />
-            <div className="mt-2.5 flex items-center gap-2">
-              <SparkleIcon
-                className="shrink-0"
-                style={{
-                  width: 'clamp(16px, 1.4cqw, 22px)',
-                  height: 'clamp(16px, 1.4cqw, 22px)',
-                  color: 'var(--accent)',
-                }}
-              />
-              <h2
-                className="font-serif font-bold leading-snug"
-                style={{ fontSize: 'var(--text-heading)', color: 'var(--ink)' }}
-              >
-                {ev.title}
-              </h2>
+          <h2
+            className="sts-stroke font-serif font-extrabold tracking-wide leading-none"
+            style={{ fontSize: 'var(--text-heading)', color: '#f8df96' }}
+          >
+            {ev.title}
+          </h2>
+          <span
+            className="font-serif font-semibold"
+            style={{ fontSize: 'var(--text-micro)', color: '#c4b89c' }}
+          >
+            {state.curEvent === 'Neow' ? '涅奥的赐福' : '尖塔奇遇'}
+          </span>
+        </div>
+
+        {/* Two-Column Body: Portrait Left + Story & Choice Slats Right */}
+        <div
+          className="flex flex-1 min-h-0 flex-col sm:flex-row overflow-hidden"
+          style={{
+            padding: 'clamp(10px, 1.6cqw, 22px)',
+            gap: 'clamp(12px, 1.8cqw, 24px)',
+          }}
+        >
+          {/* Left Woodcut Event Painting Frame */}
+          <div
+            className="flex flex-col shrink-0 justify-center"
+            style={{ width: 'clamp(180px, 31cqw, 300px)', maxWidth: '100%' }}
+          >
+            <div
+              className="rounded-md p-1.5"
+              style={{
+                background: 'linear-gradient(180deg, #4b3d28, #2b2216)',
+                border: '1.5px solid #9e8250',
+                boxShadow: '0 6px 18px rgba(0, 0, 0, 0.55)',
+              }}
+            >
+              <EventArt eventKey={state.curEvent} className="w-full" />
             </div>
+          </div>
+
+          {/* Right: Story Narrative + Classic Horizontal STS Event Option Slats */}
+          <div className="flex flex-1 min-h-0 flex-col justify-between gap-2.5 overflow-hidden">
             <p
-              className="mt-1.5 leading-relaxed"
-              style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
+              className="leading-relaxed shrink-0"
+              style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}
             >
               {ev.summary}
             </p>
-          </div>
-        </div>
 
-        {/* Right Column: Interactive Event Options */}
-        <div className="scroll-y flex flex-1 min-h-0 flex-col justify-center gap-2 pt-1.5 pb-2 px-1 -mx-1">
-          {state.choices.map((ch) => {
-            if (ch.kind === 'NEOW_OPTION') {
-              const nz = getNeowOptionZh(ch.bonusId, ch.drawbackId);
-              return (
-                <button
-                  key={ch.actionId}
-                  type="button"
-                  disabled={!ch.valid}
-                  onClick={() => onStep(ch.actionId)}
-                  className="pressable glass-panel-strong hover-lift flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-left cursor-pointer disabled:opacity-40"
-                >
-                  <div className="min-w-0">
-                    <div
-                      className="font-bold leading-snug"
-                      style={{ fontSize: 'var(--text-body)', color: 'var(--buff)' }}
+            <div className="scroll-y flex flex-1 min-h-0 flex-col justify-center gap-2 py-1 pr-1">
+              {state.choices.map((ch) => {
+                if (ch.kind === 'NEOW_OPTION') {
+                  const nz = getNeowOptionZh(ch.bonusId, ch.drawbackId);
+                  return (
+                    <button
+                      key={ch.actionId}
+                      type="button"
+                      disabled={!ch.valid}
+                      onClick={() => onStep(ch.actionId)}
+                      className="pressable hover-lift flex items-center justify-between gap-3 rounded-md px-3.5 py-2.5 text-left cursor-pointer disabled:opacity-40"
+                      style={{
+                        background: 'linear-gradient(180deg, #2d3440 0%, #1e232c 100%)',
+                        border: '1.5px solid #758498',
+                        boxShadow: '0 3px 10px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08)',
+                      }}
                     >
-                      {nz.bonus}
-                    </div>
-                    {nz.drawback && (
-                      <div
-                        className="mt-0.5 font-semibold leading-snug"
-                        style={{ fontSize: 'var(--text-caption)', color: 'var(--debuff)' }}
-                      >
-                        代价：{nz.drawback}
+                      <div className="min-w-0 leading-snug" style={{ fontSize: 'var(--text-body)' }}>
+                        <span className="font-bold" style={{ color: '#78f78e' }}>
+                          [{nz.bonus}]
+                        </span>
+                        {nz.drawback && (
+                          <span className="ml-2 font-semibold" style={{ fontSize: 'var(--text-caption)', color: '#ff7d7d' }}>
+                            代价：{nz.drawback}
+                          </span>
+                        )}
                       </div>
-                    )}
-                  </div>
-                  <span
-                    className="shrink-0 font-semibold whitespace-nowrap"
-                    style={{ fontSize: 'var(--text-caption)', color: 'var(--accent)' }}
-                  >
-                    选择 →
-                  </span>
-                </button>
-              );
-            }
+                      <span className="shrink-0 font-bold" style={{ fontSize: 'var(--text-caption)', color: '#f7cf73' }}>
+                        ▸
+                      </span>
+                    </button>
+                  );
+                }
 
-            const opt = formatEventChoice(state, ch.index);
-            return (
-              <button
-                key={ch.actionId}
-                type="button"
-                disabled={!ch.valid}
-                onClick={() => onStep(ch.actionId)}
-                className="pressable glass-panel-strong hover-lift flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-left cursor-pointer disabled:opacity-40"
-              >
-                <div className="min-w-0">
-                  <div
-                    className="font-bold leading-snug"
-                    style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}
+                const opt = formatEventChoice(state, ch.index);
+                return (
+                  <button
+                    key={ch.actionId}
+                    type="button"
+                    disabled={!ch.valid}
+                    onClick={() => onStep(ch.actionId)}
+                    className="pressable hover-lift flex items-center justify-between gap-3 rounded-md px-3.5 py-2.5 text-left cursor-pointer disabled:opacity-40"
+                    style={{
+                      background: 'linear-gradient(180deg, #2d3440 0%, #1e232c 100%)',
+                      border: '1.5px solid #758498',
+                      boxShadow: '0 3px 10px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08)',
+                    }}
                   >
-                    {opt.title}
-                  </div>
-                  {opt.detail && (
-                    <div
-                      className="mt-0.5 leading-snug"
-                      style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
-                    >
-                      {opt.detail}
+                    <div className="min-w-0 leading-snug">
+                      <span className="font-bold" style={{ fontSize: 'var(--text-body)', color: '#f7df99' }}>
+                        [{opt.title}]
+                      </span>
+                      {opt.detail && (
+                        <span className="ml-2" style={{ fontSize: 'var(--text-caption)', color: '#e3dccb' }}>
+                          {opt.detail}
+                        </span>
+                      )}
                     </div>
-                  )}
-                </div>
-                <span
-                  className="shrink-0 font-semibold whitespace-nowrap"
-                  style={{ fontSize: 'var(--text-caption)', color: 'var(--accent)' }}
-                >
-                  选择 →
-                </span>
-              </button>
-            );
-          })}
+                    <span className="shrink-0 font-bold" style={{ fontSize: 'var(--text-caption)', color: '#f7cf73' }}>
+                      ▸
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
+/** Authentic Slay the Spire Combat Loot Scroll Panel + 3-Card Reward Showcase */
 function RewardsView({
   state,
   onStep,
@@ -399,7 +377,6 @@ function RewardsView({
   const nonCardChoices = state.choices.filter(
     (c) => c.kind !== 'CARD' && c.kind !== 'SINGING_BOWL' && c.kind !== 'SKIP',
   );
-  // Group card rewards by rewardGroup
   const cardGroups = new Map<number, { cards: ChoiceView[]; bowl?: ChoiceView }>();
   for (const ch of state.choices) {
     if (ch.kind === 'CARD' || ch.kind === 'SINGING_BOWL') {
@@ -414,53 +391,36 @@ function RewardsView({
 
   return (
     <div
-      className="flex flex-1 flex-col gap-3 overflow-hidden"
-      style={{ padding: 'clamp(12px, 1.8cqw, 26px)' }}
+      className="relative flex flex-1 flex-col items-center overflow-hidden"
+      style={{ padding: 'clamp(10px, 1.6cqw, 24px)' }}
     >
-      <div className="flex items-center justify-between gap-3 shrink-0">
-        <div className="min-w-0">
-          <h2
-            className="font-serif font-bold leading-snug"
-            style={{ fontSize: 'var(--text-heading)', color: 'var(--ink)' }}
-          >
-            战利品奖励
-          </h2>
-          <p
-            className="mt-0.5 leading-snug"
-            style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
-          >
-            点击领取金币、遗物、药水或挑选卡牌加入牌组（每个选牌组最多任选 1 张）
-          </p>
-        </div>
-        {skipChoice && (
-          <button
-            type="button"
-            onClick={() => onStep(skipChoice.actionId)}
-            className="pressable inline-flex items-center justify-center rounded-xl px-4 font-bold cursor-pointer shrink-0 whitespace-nowrap"
-            style={{
-              minHeight: 'var(--ctrl-h)',
-              paddingTop: '6px',
-              paddingBottom: '6px',
-              fontSize: 'var(--text-body)',
-              background: 'var(--accent)',
-              color: 'var(--accent-ink)',
-            }}
-          >
-            {nonCardChoices.length === 0 && cardGroups.size === 0 ? '继续前进 →' : '跳过剩余奖励 →'}
-          </button>
-        )}
+      {/* Top Golden Ribbon Banner: "战利品!" */}
+      <div
+        className="sts-plaque-gold relative z-10 mb-2.5 flex items-center justify-center rounded-md px-10 py-1.5 shrink-0"
+      >
+        <h2
+          className="sts-plaque-text font-serif font-extrabold tracking-[0.2em] leading-none"
+          style={{ fontSize: 'var(--text-heading)', color: '#fffcf2' }}
+        >
+          战 利 品 !
+        </h2>
       </div>
 
-      <div className="scroll-y flex-1 min-h-0 space-y-3.5 pt-1.5 pb-2 px-1 -mx-1">
-        {/* Gold / Relics / Potions / Keys Row */}
+      {/* Scrollable Loot & Card Selection Content */}
+      <div
+        className="scroll-y flex-1 min-h-0 w-full space-y-3 py-1 px-1 flex flex-col"
+        style={{ maxWidth: 'min(96cqw, 920px)' }}
+      >
+        {nonCardChoices.length === 0 && cardGroups.size === 0 && (
+          <div className="my-auto text-center py-6">
+            <div className="sts-stage-text font-serif font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--ink-soft)' }}>
+              本场战利品已全部领取，点击右下角「前进」继续攀塔
+            </div>
+          </div>
+        )}
+        {/* Classic STS Loot Bars Stack (Gold, Relics, Potions, Keys) */}
         {nonCardChoices.length > 0 && (
-          <div
-            className="grid"
-            style={{
-              gridTemplateColumns: 'repeat(auto-fill, minmax(clamp(200px, 28cqw, 300px), 1fr))',
-              gap: 'clamp(8px, 1cqw, 14px)',
-            }}
-          >
+          <div className="sts-iron-panel mx-auto max-w-xl rounded-xl p-3 space-y-2">
             {nonCardChoices.map((ch) => {
               if (ch.kind === 'GOLD') {
                 return (
@@ -469,25 +429,16 @@ function RewardsView({
                     type="button"
                     disabled={!ch.valid}
                     onClick={() => onStep(ch.actionId)}
-                    className="pressable glass-panel-strong hover-lift flex items-center gap-3 rounded-xl p-3.5 text-left cursor-pointer disabled:opacity-45"
+                    className="pressable hover-lift flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-left cursor-pointer disabled:opacity-45"
+                    style={{
+                      background: 'linear-gradient(180deg, #2d3440 0%, #1e232c 100%)',
+                      border: '1.5px solid #8a7448',
+                    }}
                   >
-                    <CoinIcon
-                      className="shrink-0"
-                      style={{
-                        width: 'clamp(22px, 2cqw, 28px)',
-                        height: 'clamp(22px, 2cqw, 28px)',
-                        color: 'var(--gold)',
-                      }}
-                    />
-                    <div>
-                      <div
-                        className="tabular-nums font-bold font-mono"
-                        style={{ fontSize: 'var(--text-body)', color: 'var(--gold)' }}
-                      >
-                        +{ch.gold} 金币
-                      </div>
-                      <div style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>点击拾取</div>
-                    </div>
+                    <CoinIcon style={{ width: '24px', height: '24px', color: '#f7cf59', flexShrink: 0 }} />
+                    <span className="sts-stroke tabular-nums font-serif font-extrabold" style={{ fontSize: 'var(--text-body)', color: '#f7cf59' }}>
+                      {ch.gold} 金币
+                    </span>
                   </button>
                 );
               }
@@ -499,30 +450,23 @@ function RewardsView({
                     type="button"
                     disabled={!ch.valid}
                     onClick={() => onStep(ch.actionId)}
-                    className="pressable glass-panel-strong hover-lift flex items-start gap-3 rounded-xl p-3.5 text-left cursor-pointer disabled:opacity-45"
+                    className="pressable hover-lift flex w-full items-start gap-3 rounded-lg px-3.5 py-2.5 text-left cursor-pointer disabled:opacity-45"
+                    style={{
+                      background: 'linear-gradient(180deg, #2d3440 0%, #1e232c 100%)',
+                      border: '1.5px solid #b89248',
+                    }}
                   >
-                    <RelicArt
-                      enumName={ch.relic.enumName}
-                      accent="var(--accent)"
-                      className="shrink-0 mt-0.5"
-                      style={{ width: 'clamp(28px, 2.6cqw, 36px)', height: 'clamp(28px, 2.6cqw, 36px)' }}
-                    />
+                    <RelicArt enumName={ch.relic.enumName} accent="#f7cf73" style={{ width: '30px', height: '30px', flexShrink: 0 }} />
                     <div className="min-w-0 flex-1">
-                      <div className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--accent)' }}>
-                        遗物：{rz.name}
+                      <div className="font-serif font-extrabold" style={{ fontSize: 'var(--text-body)', color: '#f7cf73' }}>
+                        {rz.name}
                       </div>
-                      <div
-                        className="mt-1 leading-snug"
-                        style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
-                      >
+                      <div className="mt-0.5 leading-snug" style={{ fontSize: 'var(--text-caption)', color: '#d8d0be' }}>
                         {rz.desc}
                       </div>
                       {hasSapphireKey && (
-                        <div
-                          className="mt-1.5 font-semibold"
-                          style={{ fontSize: 'var(--text-micro)', color: 'var(--debuff)' }}
-                        >
-                          注意：拿取此遗物将放弃蓝宝石钥匙
+                        <div className="mt-1 font-semibold" style={{ fontSize: 'var(--text-micro)', color: '#ff7d7d' }}>
+                          提示：拿取此遗物将放弃蓝宝石钥匙
                         </div>
                       )}
                     </div>
@@ -538,50 +482,27 @@ function RewardsView({
                     type="button"
                     disabled={!ch.valid}
                     onClick={() => onStep(ch.actionId)}
-                    className="pressable glass-panel-strong hover-lift flex items-start gap-2.5 rounded-xl p-3.5 text-left cursor-pointer disabled:opacity-75"
+                    className="pressable hover-lift flex w-full items-start gap-3 rounded-lg px-3.5 py-2.5 text-left cursor-pointer disabled:opacity-70"
+                    style={{
+                      background: 'linear-gradient(180deg, #2d3440 0%, #1e232c 100%)',
+                      border: '1.5px solid #4d8a68',
+                    }}
                   >
-                    <PotionArt
-                      name={ch.potion.name}
-                      accent={isBagFull ? 'var(--ink-muted)' : 'var(--buff)'}
-                      className="shrink-0 mt-0.5"
-                      style={{
-                        width: 'clamp(28px, 2.5cqw, 34px)',
-                        height: 'clamp(28px, 2.5cqw, 34px)',
-                      }}
-                    />
+                    <PotionArt name={ch.potion.name} accent={isBagFull ? '#7e8694' : '#68ec7e'} style={{ width: '28px', height: '28px', flexShrink: 0 }} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}>
-                          药水：{pz.name}
+                        <span className="font-serif font-extrabold" style={{ fontSize: 'var(--text-body)', color: '#faf4e6' }}>
+                          {pz.name}
                         </span>
                         {isBagFull && (
-                          <span
-                            className="rounded-full px-2 py-0.5 font-semibold shrink-0"
-                            style={{
-                              fontSize: 'var(--text-micro)',
-                              background: 'var(--hp-soft)',
-                              color: 'var(--hp)',
-                              border: '1px solid var(--hp)',
-                            }}
-                          >
-                            药水栏已满
+                          <span className="rounded px-1.5 py-0.5 font-bold" style={{ fontSize: 'var(--text-micro)', background: '#7f1d1d', color: '#fecaca' }}>
+                            药水栏已满（可点顶栏药水丢弃）
                           </span>
                         )}
                       </div>
-                      <div
-                        className="mt-1 leading-snug"
-                        style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
-                      >
+                      <div className="mt-0.5 leading-snug" style={{ fontSize: 'var(--text-caption)', color: '#d8d0be' }}>
                         {pz.desc}
                       </div>
-                      {isBagFull && (
-                        <div
-                          className="mt-1.5 font-medium leading-snug"
-                          style={{ fontSize: 'var(--text-micro)', color: 'var(--accent-bright)' }}
-                        >
-                          提示：可先点顶部「行囊」查看并丢弃旧药水，再回来拾取这瓶药水
-                        </div>
-                      )}
                     </div>
                   </button>
                 );
@@ -601,20 +522,19 @@ function RewardsView({
                         body: '集齐红、绿、蓝三把钥匙可在击败第三幕首领后进入第四幕挑战心脏。',
                       });
                     }}
-                    className="pressable glass-panel-strong hover-lift flex flex-col justify-center rounded-xl p-3.5 text-left cursor-pointer disabled:opacity-45"
-                    style={{ borderColor: isEmerald ? '#22c55e' : '#38bdf8' }}
+                    className="pressable hover-lift flex w-full items-center justify-between gap-3 rounded-lg px-3.5 py-2.5 text-left cursor-pointer disabled:opacity-45"
+                    style={{
+                      background: 'linear-gradient(180deg, #2d3440 0%, #1e232c 100%)',
+                      border: `1.5px solid ${isEmerald ? '#22c55e' : '#38bdf8'}`,
+                    }}
                   >
-                    <div
-                      className="font-bold"
-                      style={{ fontSize: 'var(--text-body)', color: isEmerald ? '#22c55e' : '#38bdf8' }}
-                    >
-                      {isEmerald ? '绿宝石钥匙' : '蓝宝石钥匙'}
-                    </div>
-                    <div
-                      className="mt-0.5 leading-snug"
-                      style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
-                    >
-                      {isEmerald ? '通往第四幕心脏的三把钥匙之一' : '拿取钥匙将放弃本宝箱的遗物'}
+                    <div>
+                      <div className="font-serif font-extrabold" style={{ fontSize: 'var(--text-body)', color: isEmerald ? '#68f782' : '#7cd8ff' }}>
+                        {isEmerald ? '绿宝石钥匙' : '蓝宝石钥匙'}
+                      </div>
+                      <div className="mt-0.5" style={{ fontSize: 'var(--text-caption)', color: '#d8d0be' }}>
+                        {isEmerald ? '通往第四幕心脏的三把钥匙之一' : '拿取钥匙将放弃本宝箱的遗物'}
+                      </div>
                     </div>
                   </button>
                 );
@@ -624,49 +544,63 @@ function RewardsView({
           </div>
         )}
 
-        {/* Card Reward Groups */}
+        {/* Authentic STS Centered 3-Card Reward Row */}
         {Array.from(cardGroups.entries()).map(([groupIdx, group]) => (
-          <div key={groupIdx} className="glass-panel rounded-2xl p-3.5 space-y-2.5">
+          <div key={groupIdx} className="sts-iron-panel rounded-xl p-3.5 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}>
-                卡牌奖励 #{groupIdx + 1}（任选 1 张加入牌组）
+              <span className="sts-stage-text font-serif font-bold" style={{ fontSize: 'var(--text-body)', color: 'var(--accent)' }}>
+                选择一张卡牌加入你的牌组
               </span>
               {group.bowl && (
                 <button
                   type="button"
                   disabled={!group.bowl.valid}
                   onClick={() => onStep(group.bowl!.actionId)}
-                  className="pressable rounded-lg px-3 py-1.5 font-bold cursor-pointer disabled:opacity-40"
-                  style={{
-                    fontSize: 'var(--text-caption)',
-                    background: 'var(--heal)',
-                    color: '#ffffff',
-                  }}
+                  className="sts-plaque-btn sts-plaque-teal px-3 py-1 cursor-pointer disabled:opacity-40"
+                  style={{ fontSize: 'var(--text-caption)' }}
                 >
-                  颂钵：放弃选牌，最大生命 +2
+                  颂钵：最大生命 +2
                 </button>
               )}
             </div>
-            <div className="grid pt-3.5 pb-2 px-2.5" style={CARD_GRID_STYLE}>
+            <div className="flex flex-wrap items-start justify-center gap-[clamp(12px,2cqw,28px)] pt-3 pb-2">
               {group.cards.map((ch) =>
                 ch.card ? (
-                  <CardTile
-                    key={ch.actionId}
-                    card={ch.card}
-                    disabled={!ch.valid}
-                    size="grid"
-                    onClick={() => ch.valid && onStep(ch.actionId)}
-                  />
+                  <div key={ch.actionId} style={{ width: 'clamp(132px, 16.5cqw, 178px)' }}>
+                    <CardTile
+                      card={ch.card}
+                      disabled={!ch.valid}
+                      size="grid"
+                      onClick={() => ch.valid && onStep(ch.actionId)}
+                    />
+                  </div>
                 ) : null,
               )}
             </div>
           </div>
         ))}
       </div>
+
+      {/* Bottom-Right Iconic STS Proceed Plaque */}
+      {skipChoice && (
+        <div className="mt-2 flex w-full justify-end shrink-0 pb-1 pr-1" style={{ maxWidth: 'min(96cqw, 920px)' }}>
+          <button
+            type="button"
+            onClick={() => onStep(skipChoice.actionId)}
+            className="sts-plaque-btn sts-plaque-gold px-7 py-2 cursor-pointer whitespace-nowrap"
+            style={{ fontSize: 'var(--text-body)' }}
+          >
+            <span className="sts-plaque-text">
+              {nonCardChoices.length === 0 && cardGroups.size === 0 ? '前 进 →' : '跳过并前进 →'}
+            </span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }
 
+/** Authentic Slay the Spire Boss Relic Chest Screen */
 function BossRelicView({ state, onStep }: { state: StsGameState; onStep: (a: number) => boolean }) {
   const { relics, proceedChoice, relicTaken, claimedRelicEnum, nextActLabel } = resolveBossRelicState(state);
   const claimedChoice = claimedRelicEnum
@@ -678,205 +612,99 @@ function BossRelicView({ state, onStep }: { state: StsGameState; onStep: (a: num
 
   return (
     <div
-      className="flex flex-1 flex-col gap-3 sm:gap-4 overflow-hidden"
-      style={{ padding: 'clamp(14px, 2cqw, 30px)' }}
+      className="flex flex-1 flex-col items-center justify-between gap-3 overflow-hidden"
+      style={{ padding: 'clamp(12px, 2cqw, 28px)' }}
     >
-      <div className="flex items-center justify-between gap-3 shrink-0">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2
-              className="font-serif font-bold leading-snug"
-              style={{ fontSize: 'var(--text-heading)', color: 'var(--ink)' }}
-            >
-              {relicTaken ? '首领遗物已领取' : '首领遗物宝箱'}
-            </h2>
-            {relicTaken && (
-              <span
-                className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold"
+      <div className="text-center shrink-0">
+        <div className="sts-plaque-gold inline-block rounded-md px-8 py-1">
+          <h2 className="sts-plaque-text font-serif font-extrabold tracking-widest" style={{ fontSize: 'var(--text-heading)', color: '#fffcf2' }}>
+            {relicTaken ? `已领取「${claimedName ?? '首领遗物'}」` : '选择一件首领遗物'}
+          </h2>
+        </div>
+        <p className="sts-stroke mt-1.5" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
+          {relicTaken
+            ? `已收入行囊，点击下方「${nextActLabel}」开启下一幕征程`
+            : '从 3 件强大的首领遗物中任选 1 件（留意部分遗物的负面代价）'}
+        </p>
+      </div>
+
+      <div className="scroll-y flex-1 min-h-0 w-full flex items-center justify-center py-1 px-1">
+        <div
+          className="grid w-full max-w-[960px] my-auto"
+          style={{
+            gridTemplateColumns: 'repeat(auto-fit, minmax(clamp(200px, 26cqw, 290px), 1fr))',
+            gap: 'clamp(10px, 1.6cqw, 24px)',
+          }}
+        >
+          {relics.map((ch) => {
+            if (!ch.relic) return null;
+            const rz = getRelicZh(ch.relic.enumName, ch.relic.name);
+            const isClaimed = relicTaken && ch.relic.enumName === claimedRelicEnum;
+            const isUnselected = relicTaken && !isClaimed;
+            return (
+              <button
+                key={ch.actionId}
+                type="button"
+                disabled={!ch.valid}
+                onClick={() => ch.valid && onStep(ch.actionId)}
+                className={`sts-iron-panel-gold flex flex-col items-center justify-between rounded-xl p-4 text-center transition-all ${
+                  ch.valid ? 'pressable hover-lift cursor-pointer' : 'cursor-default'
+                }`}
                 style={{
-                  fontSize: 'var(--text-micro)',
-                  background: 'color-mix(in srgb, var(--buff) 16%, transparent)',
-                  color: 'var(--buff)',
-                  border: '1px solid color-mix(in srgb, var(--buff) 55%, transparent)',
+                  minHeight: 'clamp(146px, 32cqh, 250px)',
+                  opacity: isUnselected ? 0.42 : 1,
+                  borderColor: isClaimed ? '#68ec7e' : undefined,
+                  boxShadow: isClaimed ? '0 0 26px rgba(104, 236, 126, 0.36)' : undefined,
                 }}
               >
-                ✓ {claimedName ? `已获得「${claimedName}」` : '已收入行囊'}
-              </span>
-            )}
-          </div>
-          <p
-            className="mt-0.5 leading-snug"
-            style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
-          >
-            {relicTaken
-              ? `已将${claimedName ? `「${claimedName}」` : '所选首领遗物'}收入行囊，可先整理药水，准备就绪后点击「${nextActLabel}」`
-              : '从以下 3 件强力首领遗物中任选 1 件（留意部分遗物的负面代价），然后进入下一幕'}
-          </p>
+                <div className="flex flex-col items-center">
+                  <div
+                    className="flex items-center justify-center rounded-full mb-2.5"
+                    style={{
+                      width: 'clamp(50px, 7cqh, 68px)',
+                      height: 'clamp(50px, 7cqh, 68px)',
+                      background: 'radial-gradient(circle, rgba(247, 207, 115, 0.22), rgba(14, 18, 26, 0.85) 75%)',
+                      border: `2px solid ${isClaimed ? '#68ec7e' : '#e6b84d'}`,
+                    }}
+                  >
+                    <RelicArt enumName={ch.relic.enumName} accent={isClaimed ? '#68ec7e' : '#f7cf73'} className="w-[82%] h-[82%]" />
+                  </div>
+                  <div className="sts-stroke font-serif font-extrabold" style={{ fontSize: 'var(--text-heading)', color: isClaimed ? '#78f78e' : '#f7cf73' }}>
+                    {rz.name}
+                  </div>
+                  <p className="mt-2 leading-relaxed" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink)' }}>
+                    {rz.desc}
+                  </p>
+                </div>
+                <span className="mt-3 font-serif font-bold" style={{ fontSize: 'var(--text-caption)', color: isClaimed ? '#78f78e' : '#f7cf73' }}>
+                  {isClaimed ? '✓ 已领取' : isUnselected ? '未选择' : '拿取此遗物'}
+                </span>
+              </button>
+            );
+          })}
         </div>
-        {proceedChoice && (
+      </div>
+
+      {proceedChoice && (
+        <div className="flex w-full max-w-[960px] justify-end shrink-0">
           <button
             type="button"
             disabled={!proceedChoice.valid}
             onClick={() => onStep(proceedChoice.actionId)}
-            className={
-              relicTaken
-                ? 'pressable inline-flex items-center justify-center rounded-xl px-4 sm:px-5 font-bold cursor-pointer shrink-0 whitespace-nowrap'
-                : 'pressable glass-panel rounded-xl px-4 py-2 font-semibold cursor-pointer shrink-0 whitespace-nowrap'
-            }
-            style={
-              relicTaken
-                ? {
-                    minHeight: 'var(--ctrl-h)',
-                    paddingTop: '6px',
-                    paddingBottom: '6px',
-                    fontSize: 'var(--text-body)',
-                    background: 'var(--accent)',
-                    color: 'var(--accent-ink)',
-                    boxShadow: '0 6px 20px color-mix(in srgb, var(--accent) 34%, transparent)',
-                  }
-                : { fontSize: 'var(--text-caption)', color: 'var(--ink)' }
-            }
+            className={`sts-plaque-btn px-7 py-2 cursor-pointer whitespace-nowrap ${
+              relicTaken ? 'sts-plaque-gold' : 'sts-plaque-teal'
+            }`}
+            style={{ fontSize: 'var(--text-body)' }}
           >
-            {relicTaken ? `${nextActLabel} →` : '跳过并进入下一幕 →'}
+            <span className="sts-plaque-text">{relicTaken ? `${nextActLabel} →` : '跳过并进入下一幕 →'}</span>
           </button>
-        )}
-      </div>
-
-      <div className="scroll-y flex-1 min-h-0 flex flex-col py-1.5 px-1 -mx-1">
-        <div className="my-auto flex flex-col gap-4">
-          <div
-            className="grid"
-            style={{
-              gridTemplateColumns: 'repeat(auto-fit, minmax(clamp(210px, 26cqw, 320px), 1fr))',
-              gap: 'clamp(10px, 1.4cqw, 20px)',
-            }}
-          >
-            {relics.map((ch) => {
-              if (!ch.relic) return null;
-              const rz = getRelicZh(ch.relic.enumName, ch.relic.name);
-              const isClaimed = relicTaken && ch.relic.enumName === claimedRelicEnum;
-              const isUnselected = relicTaken && !isClaimed;
-
-              return (
-                <button
-                  key={ch.actionId}
-                  type="button"
-                  disabled={!ch.valid}
-                  onClick={() => ch.valid && onStep(ch.actionId)}
-                  className={`glass-panel-strong flex flex-col justify-between rounded-2xl p-4 sm:p-5 text-left transition-all ${
-                    ch.valid ? 'pressable hover-lift cursor-pointer' : 'cursor-default'
-                  }`}
-                  style={{
-                    minHeight: 'clamp(138px, 30cqh, 268px)',
-                    opacity: isUnselected ? 0.45 : 1,
-                    border: isClaimed
-                      ? '2px solid var(--buff)'
-                      : '1px solid var(--glass-border)',
-                    borderTop: isClaimed
-                      ? '4px solid var(--buff)'
-                      : isUnselected
-                        ? '4px solid var(--glass-border)'
-                        : '4px solid var(--accent)',
-                    boxShadow: isClaimed
-                      ? '0 0 0 1px color-mix(in srgb, var(--buff) 22%, transparent), 0 14px 30px -10px color-mix(in srgb, var(--buff) 36%, transparent)'
-                      : undefined,
-                  }}
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2.5">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div
-                          className="flex items-center justify-center rounded-xl shrink-0"
-                          style={{
-                            width: 'clamp(38px, 3.6cqw, 52px)',
-                            height: 'clamp(38px, 3.6cqw, 52px)',
-                            background: 'var(--card-well)',
-                            border: `1px solid ${isClaimed ? 'var(--buff)' : 'var(--glass-border)'}`,
-                            padding: '4px',
-                          }}
-                        >
-                          <RelicArt
-                            enumName={ch.relic.enumName}
-                            accent={isClaimed ? 'var(--buff)' : 'var(--accent)'}
-                            className="w-full h-full"
-                          />
-                        </div>
-                        <div
-                          className="font-serif font-bold leading-snug"
-                          style={{
-                            fontSize: 'var(--text-heading)',
-                            color: isClaimed ? 'var(--buff)' : isUnselected ? 'var(--ink-soft)' : 'var(--accent)',
-                          }}
-                        >
-                          {rz.name}
-                        </div>
-                      </div>
-                      {isClaimed && (
-                        <span
-                          className="rounded-full px-2.5 py-0.5 font-bold shrink-0 whitespace-nowrap"
-                          style={{
-                            fontSize: 'var(--text-micro)',
-                            background: 'var(--buff)',
-                            color: '#ffffff',
-                          }}
-                        >
-                          ✓ 已领取
-                        </span>
-                      )}
-                    </div>
-                    <p
-                      className="mt-2.5 leading-relaxed"
-                      style={{
-                        fontSize: 'var(--text-body)',
-                        color: isClaimed ? 'var(--ink)' : 'var(--ink-soft)',
-                      }}
-                    >
-                      {rz.desc}
-                    </p>
-                  </div>
-                  <div
-                    className="mt-3 font-bold"
-                    style={{
-                      fontSize: 'var(--text-caption)',
-                      color: isClaimed
-                        ? 'var(--buff)'
-                        : isUnselected
-                          ? 'var(--ink-muted)'
-                          : 'var(--accent)',
-                    }}
-                  >
-                    {isClaimed ? '✓ 已收入行囊' : isUnselected ? '未选择' : '选择此遗物 →'}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {relicTaken && proceedChoice?.valid && (
-            <div className="flex justify-center shrink-0 pt-1 pb-1">
-              <button
-                type="button"
-                onClick={() => onStep(proceedChoice.actionId)}
-                className="pressable inline-flex items-center justify-center gap-2 rounded-2xl px-7 sm:px-9 font-bold cursor-pointer"
-                style={{
-                  minHeight: 'clamp(42px, 5.4cqh, 52px)',
-                  fontSize: 'var(--text-body)',
-                  background: 'var(--accent)',
-                  color: 'var(--accent-ink)',
-                  boxShadow: '0 8px 24px color-mix(in srgb, var(--accent) 38%, transparent)',
-                }}
-              >
-                <span>{nextActLabel}</span>
-                <span aria-hidden="true">→</span>
-              </button>
-            </div>
-          )}
         </div>
-      </div>
+      )}
     </div>
   );
 }
 
+/** Authentic Slay the Spire Merchant's Crimson & Gold Carpet Shop! */
 function ShopView({ state, onStep }: { state: StsGameState; onStep: (a: number) => boolean }) {
   const cards = state.choices.filter((c) => c.kind === 'CARD');
   const classCards = cards.filter((c) => c.index < 5);
@@ -888,52 +716,55 @@ function ShopView({ state, onStep }: { state: StsGameState; onStep: (a: number) 
 
   return (
     <div
-      className="flex flex-1 flex-col gap-3 overflow-hidden"
-      style={{ padding: 'clamp(10px, 1.5cqw, 22px)' }}
+      className="flex flex-1 flex-col overflow-hidden"
+      style={{ padding: 'clamp(8px, 1.3cqw, 20px)' }}
     >
-      <div className="flex items-center justify-between gap-3 shrink-0">
-        <div className="flex items-baseline gap-3">
-          <h2
-            className="font-serif font-bold leading-snug"
-            style={{ fontSize: 'var(--text-heading)', color: 'var(--ink)' }}
-          >
-            商人商店
-          </h2>
-          <span
-            className="tabular-nums inline-flex items-center gap-1 font-mono font-bold"
-            style={{ fontSize: 'var(--text-body)', color: 'var(--gold)' }}
-          >
-            <CoinIcon style={{ width: '15px', height: '15px' }} />
-            {state.gold}
-          </span>
+      {/* Ornate Merchant's Crimson Persian Rug Container (Iconic STS Shop!) */}
+      <div
+        className="relative flex flex-1 min-h-0 flex-col rounded-xl overflow-hidden mx-auto w-full"
+        style={{
+          maxWidth: 'min(98cqw, 1140px)',
+          background: 'var(--sts-rug-bg)',
+          border: '3px solid var(--sts-rug-border)',
+          boxShadow: '0 16px 40px rgba(0, 0, 0, 0.72), inset 0 0 0 4px rgba(42, 8, 12, 0.8), inset 0 0 0 6px rgba(201, 154, 66, 0.48)',
+        }}
+      >
+        {/* Top Carpet Header: Merchant Title + Gold + Leave Button */}
+        <div
+          className="flex items-center justify-between gap-3 px-4 py-2 shrink-0"
+          style={{
+            background: 'rgba(26, 6, 9, 0.56)',
+            borderBottom: '1.5px solid rgba(201, 154, 66, 0.42)',
+          }}
+        >
+          <div className="flex items-center gap-3">
+            <h2 className="sts-stroke font-serif font-extrabold tracking-wide" style={{ fontSize: 'var(--text-heading)', color: '#fae09e' }}>
+              商人商店
+            </h2>
+            <span className="sts-stroke tabular-nums inline-flex items-center gap-1 font-mono font-extrabold" style={{ fontSize: 'var(--text-body)', color: '#f7cf59' }}>
+              <CoinIcon style={{ width: '16px', height: '16px' }} />
+              {state.gold}
+            </span>
+          </div>
+          {leave && (
+            <button
+              type="button"
+              onClick={() => onStep(leave.actionId)}
+              className="sts-plaque-btn sts-plaque-crimson px-5 py-1.5 cursor-pointer whitespace-nowrap"
+              style={{ fontSize: 'var(--text-body)' }}
+            >
+              <span className="sts-stroke">离开商店 →</span>
+            </button>
+          )}
         </div>
-        {leave && (
-          <button
-            type="button"
-            onClick={() => onStep(leave.actionId)}
-            className="pressable inline-flex items-center justify-center rounded-xl px-4 font-bold cursor-pointer shrink-0 whitespace-nowrap"
-            style={{
-              minHeight: 'var(--ctrl-h)',
-              paddingTop: '6px',
-              paddingBottom: '6px',
-              fontSize: 'var(--text-body)',
-              background: 'var(--accent)',
-              color: 'var(--accent-ink)',
-            }}
-          >
-            离开商店 →
-          </button>
-        )}
-      </div>
 
-      <div className="scroll-y flex-1 min-h-0 space-y-3.5 pt-1.5 pb-2 px-1 -mx-1">
-        {/* Class Cards Shelf (Top Row in original STS, 1 card 50% off) */}
-        {classCards.length > 0 && (
-          <div className="space-y-1.5">
-            <div className="px-1 font-semibold" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
-              职业卡牌
-            </div>
-            <div className="grid pt-3.5 pb-2 px-2.5" style={CARD_GRID_STYLE}>
+        {/* Carpet Inventory Layout matching Original STS:
+            Row 1: 5 Class Cards
+            Row 2: 2 Colorless Cards (Left) | 3 Relics + 3 Potions (Center) | Card Removal Ticket (Right) */}
+        <div className="scroll-y flex-1 min-h-0 p-[clamp(10px,1.5cqw,20px)] space-y-4">
+          {/* TOP ROW: 5 Class Cards */}
+          {classCards.length > 0 && (
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-[clamp(8px,1.2cqw,18px)] pt-2">
               {classCards.map((ch) =>
                 ch.card ? (
                   <CardTile
@@ -948,208 +779,151 @@ function ShopView({ state, onStep }: { state: StsGameState; onStep: (a: number) 
                 ) : null,
               )}
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Colorless Cards Shelf (Bottom Row in original STS) */}
-        {colorlessCards.length > 0 && (
-          <div className="space-y-1.5">
-            <div className="px-1 font-semibold" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
-              无色卡牌
-            </div>
-            <div className="grid pt-3.5 pb-2 px-2.5" style={CARD_GRID_STYLE}>
-              {colorlessCards.map((ch) =>
-                ch.card ? (
-                  <CardTile
-                    key={ch.actionId}
-                    card={ch.card}
-                    price={ch.price}
-                    onSale={Boolean(ch.onSale)}
-                    disabled={!ch.valid}
-                    size="grid"
-                    onClick={() => ch.valid && onStep(ch.actionId)}
-                  />
-                ) : null,
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Bottom Shelf: Relics + Potions + Card Removal */}
-        <div
-          className="grid"
-          style={{
-            gridTemplateColumns: 'repeat(auto-fit, minmax(clamp(210px, 27cqw, 340px), 1fr))',
-            gap: 'clamp(10px, 1cqw, 16px)',
-          }}
-        >
-          <div className="glass-panel rounded-2xl p-3 space-y-2">
-            <div
-              className="font-semibold"
-              style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
-            >
-              遗物货架
-            </div>
-            <div className="flex flex-col gap-2">
-              {relics.map((ch) => {
-                if (!ch.relic) return null;
-                const rz = getRelicZh(ch.relic.enumName, ch.relic.name);
-                return (
-                  <button
-                    key={ch.actionId}
-                    type="button"
-                    disabled={!ch.valid}
-                    onClick={() => onStep(ch.actionId)}
-                    className="pressable glass-panel-strong hover-lift flex items-start justify-between gap-2.5 rounded-xl p-2.5 text-left cursor-pointer disabled:opacity-45"
-                  >
-                    <div className="flex items-start gap-2.5 min-w-0">
-                      <RelicArt
-                        enumName={ch.relic.enumName}
-                        accent="var(--accent)"
-                        style={{ width: '30px', height: '30px', flexShrink: 0, marginTop: '1px' }}
-                      />
-                      <div className="min-w-0">
-                        <div
-                          className="font-bold leading-snug"
-                          style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}
-                        >
-                          {rz.name}
-                        </div>
-                        <div
-                          className="mt-0.5 leading-snug"
-                          style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-soft)' }}
-                        >
-                          {rz.desc}
-                        </div>
-                      </div>
-                    </div>
-                    <span
-                      className="tabular-nums inline-flex items-center gap-0.5 font-mono font-bold shrink-0"
-                      style={{ fontSize: 'var(--text-caption)', color: 'var(--gold)' }}
-                    >
-                      <CoinIcon style={{ width: '13px', height: '13px' }} />
-                      {ch.price}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="glass-panel rounded-2xl p-3 space-y-2">
-            <div
-              className="font-semibold"
-              style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
-            >
-              药水货架
-            </div>
-            <div className="flex flex-col gap-2">
-              {potions.map((ch) => {
-                if (!ch.potion) return null;
-                const pz = getPotionZh(ch.potion.name);
-                const potionsFull = state.potions.every((p) => !p.empty);
-                const cantAfford = (ch.price ?? 0) > state.gold;
-                return (
-                  <button
-                    key={ch.actionId}
-                    type="button"
-                    disabled={!ch.valid}
-                    onClick={() => onStep(ch.actionId)}
-                    className="pressable glass-panel-strong hover-lift flex items-start justify-between gap-2.5 rounded-xl p-2.5 text-left cursor-pointer disabled:opacity-65"
-                  >
-                    <div className="flex items-start gap-2.5 min-w-0">
-                      <PotionArt
-                        name={ch.potion.name}
-                        accent={!ch.valid && potionsFull ? 'var(--ink-muted)' : 'var(--buff)'}
-                        style={{ width: '28px', height: '28px', flexShrink: 0, marginTop: '1px' }}
-                      />
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span
-                            className="font-bold leading-snug"
-                            style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}
-                          >
-                            {pz.name}
-                          </span>
-                          {!ch.valid && potionsFull && (
-                            <span
-                              className="rounded px-1.5 py-0.2 font-semibold"
-                              style={{ fontSize: 'var(--text-micro)', background: 'var(--hp-soft)', color: 'var(--hp)' }}
-                            >
-                              药水栏满
-                            </span>
-                          )}
-                          {!ch.valid && !potionsFull && cantAfford && (
-                            <span
-                              className="rounded px-1.5 py-0.2 font-semibold"
-                              style={{ fontSize: 'var(--text-micro)', background: 'var(--card-well)', color: 'var(--ink-muted)' }}
-                            >
-                              金币不足
-                            </span>
-                          )}
-                        </div>
-                        <div
-                          className="mt-0.5 leading-snug"
-                          style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-soft)' }}
-                        >
-                          {pz.desc}
-                        </div>
-                      </div>
-                    </div>
-                    <span
-                      className="tabular-nums inline-flex items-center gap-0.5 font-mono font-bold shrink-0"
-                      style={{ fontSize: 'var(--text-caption)', color: 'var(--gold)' }}
-                    >
-                      <CoinIcon style={{ width: '13px', height: '13px' }} />
-                      {ch.price}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="glass-panel rounded-2xl p-3 flex flex-col justify-between gap-3">
-            <div>
-              <div
-                className="font-semibold"
-                style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
-              >
-                卡牌移除服务
-              </div>
-              <p
-                className="mt-1.5 leading-relaxed"
-                style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
-              >
-                从牌组中永久移除 1 张卡牌以精简牌库（每次商店限用 1 次，价格递增）。
-              </p>
-            </div>
-            {remove ? (
-              <button
-                type="button"
-                disabled={!remove.valid}
-                onClick={() => onStep(remove.actionId)}
-                className="pressable inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 px-3 font-bold cursor-pointer disabled:opacity-40"
-                style={{
-                  fontSize: 'var(--text-body)',
-                  background: 'var(--debuff)',
-                  color: '#ffffff',
-                }}
-              >
-                <span>移除 1 张牌</span>
-                <span className="tabular-nums inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 font-mono" style={{ background: 'rgba(0,0,0,0.22)', color: '#fde047' }}>
-                  <CoinIcon style={{ width: '13px', height: '13px' }} />
-                  {remove.price}
-                </span>
-              </button>
-            ) : (
-              <div
-                className="text-center font-semibold py-2"
-                style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-muted)' }}
-              >
-                本商店已使用
+          {/* BOTTOM ROW: Colorless Cards | Relics & Potions Shelves | Card Removal Ticket */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-[clamp(10px,1.4cqw,20px)] items-start pt-1">
+            {/* Bottom-Left: 2 Colorless Cards */}
+            {colorlessCards.length > 0 && (
+              <div className="md:col-span-5 grid grid-cols-2 gap-[clamp(8px,1.2cqw,16px)] pt-1">
+                {colorlessCards.map((ch) =>
+                  ch.card ? (
+                    <CardTile
+                      key={ch.actionId}
+                      card={ch.card}
+                      price={ch.price}
+                      onSale={Boolean(ch.onSale)}
+                      disabled={!ch.valid}
+                      size="grid"
+                      onClick={() => ch.valid && onStep(ch.actionId)}
+                    />
+                  ) : null,
+                )}
               </div>
             )}
+
+            {/* Bottom-Center: Relics Shelf + Potions Shelf */}
+            <div className="md:col-span-5 flex flex-col gap-3">
+              {/* Relics Row */}
+              <div
+                className="rounded-lg p-2.5 space-y-1.5"
+                style={{ background: 'rgba(20, 6, 9, 0.42)', border: '1px solid rgba(201, 154, 66, 0.35)' }}
+              >
+                <div className="font-serif font-bold" style={{ fontSize: 'var(--text-micro)', color: '#f3d285' }}>
+                  遗物货架
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  {relics.map((ch) => {
+                    if (!ch.relic) return null;
+                    const rz = getRelicZh(ch.relic.enumName, ch.relic.name);
+                    return (
+                      <button
+                        key={ch.actionId}
+                        type="button"
+                        disabled={!ch.valid}
+                        onClick={() => onStep(ch.actionId)}
+                        className="pressable hover-lift flex items-start justify-between gap-2 rounded-md p-2 text-left cursor-pointer disabled:opacity-45"
+                        style={{ background: 'rgba(30, 14, 18, 0.78)', border: '1px solid rgba(201, 154, 66, 0.38)' }}
+                      >
+                        <div className="flex items-start gap-2 min-w-0">
+                          <RelicArt enumName={ch.relic.enumName} accent="#f7cf73" style={{ width: '26px', height: '26px', flexShrink: 0 }} />
+                          <div className="min-w-0">
+                            <div className="font-serif font-bold leading-snug" style={{ fontSize: 'var(--text-caption)', color: '#faf4e6' }}>
+                              {rz.name}
+                            </div>
+                            <div className="leading-snug" style={{ fontSize: 'var(--text-micro)', color: '#d4c8b4' }}>
+                              {rz.desc}
+                            </div>
+                          </div>
+                        </div>
+                        <span className="sts-stroke tabular-nums inline-flex items-center gap-0.5 font-mono font-extrabold shrink-0" style={{ fontSize: 'var(--text-caption)', color: '#f7cf59' }}>
+                          <CoinIcon style={{ width: '12px', height: '12px' }} />
+                          {ch.price}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Potions Row */}
+              <div
+                className="rounded-lg p-2.5 space-y-1.5"
+                style={{ background: 'rgba(20, 6, 9, 0.42)', border: '1px solid rgba(201, 154, 66, 0.35)' }}
+              >
+                <div className="font-serif font-bold" style={{ fontSize: 'var(--text-micro)', color: '#f3d285' }}>
+                  药水货架
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  {potions.map((ch) => {
+                    if (!ch.potion) return null;
+                    const pz = getPotionZh(ch.potion.name);
+                    const potionsFull = state.potions.every((p) => !p.empty);
+                    return (
+                      <button
+                        key={ch.actionId}
+                        type="button"
+                        disabled={!ch.valid}
+                        onClick={() => onStep(ch.actionId)}
+                        className="pressable hover-lift flex items-start justify-between gap-2 rounded-md p-2 text-left cursor-pointer disabled:opacity-55"
+                        style={{ background: 'rgba(30, 14, 18, 0.78)', border: '1px solid rgba(201, 154, 66, 0.38)' }}
+                      >
+                        <div className="flex items-start gap-2 min-w-0">
+                          <PotionArt name={ch.potion.name} accent={!ch.valid && potionsFull ? '#888' : '#68ec7e'} style={{ width: '24px', height: '24px', flexShrink: 0 }} />
+                          <div className="min-w-0">
+                            <div className="font-serif font-bold leading-snug" style={{ fontSize: 'var(--text-caption)', color: '#faf4e6' }}>
+                              {pz.name}
+                              {!ch.valid && potionsFull ? '（栏满）' : ''}
+                            </div>
+                            <div className="leading-snug" style={{ fontSize: 'var(--text-micro)', color: '#d4c8b4' }}>
+                              {pz.desc}
+                            </div>
+                          </div>
+                        </div>
+                        <span className="sts-stroke tabular-nums inline-flex items-center gap-0.5 font-mono font-extrabold shrink-0" style={{ fontSize: 'var(--text-caption)', color: '#f7cf59' }}>
+                          <CoinIcon style={{ width: '12px', height: '12px' }} />
+                          {ch.price}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Bottom-Right: Iconic STS Card Removal Service Ticket */}
+            <div className="md:col-span-2 flex flex-col items-center">
+              <button
+                type="button"
+                disabled={!remove || !remove.valid}
+                onClick={() => remove && onStep(remove.actionId)}
+                className="pressable hover-lift flex w-full flex-col items-center justify-between rounded-lg p-3 text-center cursor-pointer disabled:opacity-45"
+                style={{
+                  minHeight: 'clamp(142px, 24cqh, 210px)',
+                  background: 'linear-gradient(180deg, #e7d8b5 0%, #c9b07f 100%)',
+                  border: '2px solid #8a2424',
+                  color: '#2b1b12',
+                  boxShadow: '0 8px 20px rgba(0,0,0,0.55)',
+                }}
+              >
+                <span className="font-serif font-extrabold tracking-wide" style={{ fontSize: 'var(--text-caption)', color: '#8a1c1c' }}>
+                  卡牌移除服务
+                </span>
+                <svg viewBox="0 0 48 56" className="w-11 h-12 my-1" aria-hidden="true">
+                  <rect x="8" y="4" width="32" height="44" rx="4" fill="#3a2a24" stroke="#8a1c1c" strokeWidth="2.2" />
+                  <path d="M16 16 L32 36 M32 16 L16 36" stroke="#ef4444" strokeWidth="3.5" strokeLinecap="round" />
+                </svg>
+                <span className="leading-tight font-semibold" style={{ fontSize: 'var(--text-micro)', color: '#4d3a27' }}>
+                  {remove ? '永久移除1张牌' : '已使用'}
+                </span>
+              </button>
+              {remove && (
+                <div className="sts-stroke mt-1.5 inline-flex items-center gap-1 font-mono font-extrabold" style={{ fontSize: 'var(--text-body)', color: '#f7cf59' }}>
+                  <CoinIcon style={{ width: '14px', height: '14px' }} />
+                  {remove.price}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -1157,87 +931,154 @@ function ShopView({ state, onStep }: { state: StsGameState; onStep: (a: number) 
   );
 }
 
+/** Authentic Slay the Spire Warm Flickering Campfire Rest Site */
 function RestView({ state, onStep }: { state: StsGameState; onStep: (a: number) => boolean }) {
   return (
     <div
-      className="scroll-y flex flex-1 flex-col items-center"
-      style={{ padding: 'clamp(14px, 2.2cqw, 32px)' }}
+      className="relative flex flex-1 flex-col items-center justify-between overflow-hidden"
+      style={{ padding: 'clamp(14px, 2.2cqw, 30px)' }}
     >
+      {/* Warm Flickering Campfire Glow from Bottom-Center (Pure CSS + SVG, 0KB assets!) */}
       <div
-        className="my-auto w-full space-y-4"
-        style={{ maxWidth: 'min(92cqw, 820px)' }}
-      >
-        <div className="text-center">
-          <div className="inline-flex items-center gap-2">
-            <FlameIcon
-              style={{
-                width: 'clamp(22px, 2.2cqw, 32px)',
-                height: 'clamp(22px, 2.2cqw, 32px)',
-                color: '#f97316',
-              }}
-            />
-            <h2
-              className="font-serif font-bold leading-tight"
-              style={{ fontSize: 'var(--text-display)', color: 'var(--ink)' }}
-            >
-              营火休整处
-            </h2>
-          </div>
-          <p
-            className="mt-1"
-            style={{ fontSize: 'var(--text-body)', color: 'var(--ink-soft)' }}
-          >
-            在温暖的篝火旁休整状态或强化你的牌组
-          </p>
-        </div>
+        aria-hidden="true"
+        className="sts-campfire-flicker pointer-events-none absolute bottom-[-14%] left-1/2 -translate-x-1/2 rounded-full"
+        style={{
+          width: 'min(92cqw, 720px)',
+          height: '58cqh',
+          background:
+            'radial-gradient(ellipse at 50% 72%, rgba(251, 146, 60, 0.42) 0%, rgba(234, 88, 12, 0.2) 42%, transparent 74%)',
+        }}
+      />
 
-        <div
-          className="grid"
-          style={{
-            gridTemplateColumns: 'repeat(auto-fit, minmax(clamp(190px, 24cqw, 260px), 1fr))',
-            gap: 'clamp(10px, 1.2cqw, 18px)',
-          }}
+      {/* Rising Ember Sparks */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center gap-12">
+        {[
+          { dx: '-18px', dur: '3.1s', delay: '0s' },
+          { dx: '12px', dur: '2.7s', delay: '0.6s' },
+          { dx: '-8px', dur: '3.6s', delay: '1.2s' },
+          { dx: '22px', dur: '2.9s', delay: '1.8s' },
+          { dx: '-14px', dur: '3.3s', delay: '2.2s' },
+        ].map((e, i) => (
+          <span
+            key={i}
+            className="sts-ember inline-block h-1.5 w-1.5 rounded-full"
+            style={
+              {
+                background: '#fde047',
+                boxShadow: '0 0 8px #f97316',
+                '--ember-dx': e.dx,
+                '--ember-dur': e.dur,
+                '--ember-delay': e.delay,
+              } as React.CSSProperties
+            }
+          />
+        ))}
+      </div>
+
+      {/* Top Prompt */}
+      <div className="relative z-10 text-center shrink-0">
+        <h2
+          className="sts-stroke-strong font-serif font-extrabold tracking-wider"
+          style={{ fontSize: 'var(--text-display)', color: '#fae09e' }}
         >
+          你在营火旁停下了脚步……
+        </h2>
+        <p className="sts-stroke mt-1" style={{ fontSize: 'var(--text-caption)', color: '#d8cbb4' }}>
+          选择一项营火休整行动
+        </p>
+      </div>
+
+      {/* Authentic STS Circular / Arched Campfire Action Medallions */}
+      <div className="scroll-y relative z-10 flex flex-1 min-h-0 w-full items-center justify-center py-2">
+        <div className="flex flex-wrap items-center justify-center gap-[clamp(14px,2.6cqw,34px)] max-w-4xl">
           {state.choices.map((ch) => {
-            const info = getRestOptionZh(ch.restOption ?? 'PROCEED', state.screenMeta);
+            const optKey = ch.restOption ?? 'PROCEED';
+            const info = getRestOptionZh(optKey, state.screenMeta);
+            const isRest = optKey === 'REST';
+            const isSmith = optKey === 'SMITH';
+            const isRecall = optKey === 'RECALL';
+            const accent = isRest
+              ? '#45d17a'
+              : isSmith
+                ? '#f59e0b'
+                : isRecall
+                  ? '#ef4444'
+                  : '#38bdf8';
+
             return (
               <button
                 key={ch.actionId}
                 type="button"
                 disabled={!ch.valid}
                 onClick={() => onStep(ch.actionId)}
-                className="pressable glass-panel-strong hover-lift flex flex-col justify-between rounded-2xl p-4 text-left cursor-pointer disabled:opacity-40"
-                style={{ minHeight: 'clamp(112px, 20cqh, 190px)' }}
+                className="pressable hover-lift group flex flex-col items-center text-center cursor-pointer disabled:opacity-40"
+                style={{ width: 'clamp(146px, 21cqw, 210px)' }}
               >
-                <div>
-                  <div
-                    className="font-serif font-bold leading-snug"
-                    style={{ fontSize: 'var(--text-heading)', color: 'var(--accent)' }}
-                  >
-                    {info.title}
-                  </div>
-                  <p
-                    className="mt-1.5 leading-relaxed"
-                    style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
-                  >
-                    {info.detail}
-                  </p>
-                </div>
-                <span
-                  className="mt-3 font-semibold"
-                  style={{ fontSize: 'var(--text-caption)', color: 'var(--accent)' }}
+                <div
+                  className="flex items-center justify-center rounded-full mb-2.5 transition-transform group-hover:scale-105"
+                  style={{
+                    width: 'clamp(68px, 11cqh, 96px)',
+                    height: 'clamp(68px, 11cqh, 96px)',
+                    background: `radial-gradient(circle at 38% 32%, color-mix(in srgb, ${accent} 38%, #2a221c), #161418 82%)`,
+                    border: `2.5px solid ${accent}`,
+                    boxShadow: `0 8px 24px rgba(0, 0, 0, 0.65), 0 0 22px color-mix(in srgb, ${accent} 38%, transparent)`,
+                  }}
                 >
-                  执行 →
-                </span>
+                  <CampfireOptionGlyph kind={optKey} color={accent} />
+                </div>
+                <div
+                  className="sts-stroke-strong font-serif font-extrabold"
+                  style={{ fontSize: 'var(--text-heading)', color: '#fff8e8' }}
+                >
+                  {info.title}
+                </div>
+                <p
+                  className="sts-stroke mt-1 leading-snug"
+                  style={{ fontSize: 'var(--text-caption)', color: '#d8cbb4' }}
+                >
+                  {info.detail}
+                </p>
               </button>
             );
           })}
         </div>
       </div>
+
+      {/* Campfire Hearth Silhouette at Bottom */}
+      <div className="relative z-10 flex items-center justify-center shrink-0 opacity-85">
+        <FlameIcon style={{ width: 'clamp(28px, 4.5cqh, 44px)', height: 'clamp(28px, 4.5cqh, 44px)', color: '#f97316', filter: 'drop-shadow(0 0 12px #fb923c)' }} />
+      </div>
     </div>
   );
 }
 
+function CampfireOptionGlyph({ kind, color }: { kind: string; color: string }) {
+  if (kind === 'REST') {
+    return (
+      <svg viewBox="0 0 36 36" className="w-[54%] h-[54%]" fill="none" stroke={color} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M18 30s-10-6.2-10-13.5A5.5 5.5 0 0 1 18 12a5.5 5.5 0 0 1 10 4.5C28 23.8 18 30 18 30z" fill={color} fillOpacity="0.24" />
+      </svg>
+    );
+  }
+  if (kind === 'SMITH') {
+    return (
+      <svg viewBox="0 0 36 36" className="w-[54%] h-[54%]" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M7 16h22l-4 6h-3l2 7H12l2-7h-3z" fill={color} fillOpacity="0.24" />
+        <path d="M14 9l8 4M18 7l2 6" />
+      </svg>
+    );
+  }
+  if (kind === 'RECALL') {
+    return (
+      <svg viewBox="0 0 36 36" className="w-[54%] h-[54%]" fill="none" stroke={color} strokeWidth="2.2" strokeLinejoin="round" aria-hidden="true">
+        <polygon points="18,4 28,16 18,32 8,16" fill={color} fillOpacity="0.32" />
+      </svg>
+    );
+  }
+  return <FlameIcon style={{ width: '50%', height: '50%', color }} />;
+}
+
+/** Authentic Slay the Spire Treasure Room */
 function TreasureView({ state, onStep }: { state: StsGameState; onStep: (a: number) => boolean }) {
   const openChoice = state.choices.find((c) => c.kind === 'OPEN_CHEST');
   const skipChoice = state.choices.find((c) => c.kind === 'SKIP');
@@ -1246,61 +1087,56 @@ function TreasureView({ state, onStep }: { state: StsGameState; onStep: (a: numb
 
   return (
     <div
-      className="scroll-y flex flex-1 items-center justify-center"
+      className="flex flex-1 flex-col items-center justify-center overflow-hidden"
       style={{ padding: 'clamp(14px, 2.2cqw, 32px)' }}
     >
-      <div
-        className="glass-panel-strong my-auto w-full rounded-2xl text-center space-y-4"
-        style={{
-          maxWidth: 'min(90cqw, 520px)',
-          padding: 'clamp(18px, 2.4cqw, 34px)',
-        }}
-      >
-        <ChestIcon
-          className="mx-auto"
+      <div className="relative flex flex-col items-center text-center max-w-lg space-y-4">
+        {/* Golden light beam behind chest */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 rounded-full"
           style={{
-            width: 'clamp(42px, 5cqw, 64px)',
-            height: 'clamp(42px, 5cqw, 64px)',
-            color: 'var(--gold)',
+            width: '260px',
+            height: '200px',
+            background: 'radial-gradient(circle, rgba(247, 207, 115, 0.28) 0%, transparent 72%)',
           }}
         />
-        <div>
-          <h2
-            className="font-serif font-bold leading-tight"
-            style={{ fontSize: 'var(--text-display)', color: 'var(--ink)' }}
-          >
+        <ChestIcon
+          className="sts-idle-breathe relative z-10"
+          style={{
+            width: 'clamp(68px, 12cqh, 110px)',
+            height: 'clamp(68px, 12cqh, 110px)',
+            color: '#f7cf59',
+            filter: 'drop-shadow(0 12px 22px rgba(0, 0, 0, 0.7))',
+          }}
+        />
+        <div className="relative z-10">
+          <h2 className="sts-stroke-strong font-serif font-extrabold" style={{ fontSize: 'var(--text-display)', color: '#fae09e' }}>
             {sizeZh}
           </h2>
-          <p
-            className="mt-1.5 leading-relaxed"
-            style={{ fontSize: 'var(--text-body)', color: 'var(--ink-soft)' }}
-          >
-            宝箱中藏有遗物与金币{state.finalAct && !state.keys.blue ? '（开启后也可选择放弃遗物换取蓝宝石钥匙）' : ''}。
+          <p className="sts-stroke mt-1.5 leading-relaxed" style={{ fontSize: 'var(--text-body)', color: '#d8cbb4' }}>
+            宝箱中藏有遗物与金币{state.finalAct && !state.keys.blue ? '（开启后也可放弃遗物换取蓝宝石钥匙）' : ''}。
           </p>
         </div>
-        <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+        <div className="relative z-10 flex flex-wrap items-center justify-center gap-3 pt-1">
           {openChoice && (
             <button
               type="button"
               onClick={() => onStep(openChoice.actionId)}
-              className="pressable rounded-xl px-6 py-2.5 font-bold cursor-pointer"
-              style={{
-                fontSize: 'var(--text-body)',
-                background: 'var(--accent)',
-                color: 'var(--accent-ink)',
-              }}
+              className="sts-plaque-btn sts-plaque-gold px-8 py-2.5 cursor-pointer"
+              style={{ fontSize: 'var(--text-body)' }}
             >
-              打开宝箱
+              <span className="sts-plaque-text">打开宝箱</span>
             </button>
           )}
           {skipChoice && (
             <button
               type="button"
               onClick={() => onStep(skipChoice.actionId)}
-              className="pressable glass-panel rounded-xl px-5 py-2.5 font-semibold cursor-pointer"
-              style={{ fontSize: 'var(--text-body)', color: 'var(--ink)' }}
+              className="sts-plaque-btn sts-plaque-teal px-6 py-2.5 cursor-pointer"
+              style={{ fontSize: 'var(--text-body)' }}
             >
-              直接离开
+              <span className="sts-stroke">离开</span>
             </button>
           )}
         </div>
@@ -1309,6 +1145,7 @@ function TreasureView({ state, onStep }: { state: StsGameState; onStep: (a: numb
   );
 }
 
+/** Authentic Slay the Spire Deck Card Selection & Smith Upgrade Preview */
 function DeckCardSelectView({ state, onStep }: { state: StsGameState; onStep: (a: number) => boolean }) {
   const [pendingUpgrade, setPendingUpgrade] = useState<ChoiceView | null>(null);
   useEffect(() => {
@@ -1321,36 +1158,30 @@ function DeckCardSelectView({ state, onStep }: { state: StsGameState; onStep: (a
   return (
     <div
       className="relative flex flex-1 flex-col gap-3 overflow-hidden"
-      style={{ padding: 'clamp(12px, 1.6cqw, 24px)' }}
+      style={{ padding: 'clamp(10px, 1.6cqw, 24px)' }}
     >
       <div className="flex items-center justify-between gap-3 shrink-0">
         <div className="min-w-0">
-          <h2
-            className="font-serif font-bold leading-snug"
-            style={{ fontSize: 'var(--text-heading)', color: 'var(--ink)' }}
-          >
+          <h2 className="sts-stroke font-serif font-extrabold" style={{ fontSize: 'var(--text-heading)', color: '#fae09e' }}>
             {getCardSelectScreenTitleZh(selectType)}
           </h2>
           <p className="mt-0.5" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
             {selectType === 'UPGRADE'
-              ? '点选卡牌先预览升级效果，确认后再完成锻造'
+              ? '点选卡牌预览升级效果，确认后完成锻造'
               : selectType === 'TRANSFORM'
                 ? '点选目标卡牌完成变化'
                 : '点选目标卡牌完成操作'}
           </p>
         </div>
         <span
-          className="glass-panel tabular-nums rounded-full px-3.5 py-1 font-mono font-bold shrink-0 whitespace-nowrap"
-          style={{ fontSize: 'var(--text-caption)', color: 'var(--accent)' }}
+          className="sts-iron-panel-gold tabular-nums rounded-md px-3.5 py-1 font-mono font-bold shrink-0 whitespace-nowrap"
+          style={{ fontSize: 'var(--text-caption)', color: '#f7cf73' }}
         >
           已选 {done} / {total}
         </span>
       </div>
 
-      <div
-        className="scroll-y grid content-start flex-1 min-h-0 pt-4 pb-2 px-3"
-        style={CARD_GRID_STYLE}
-      >
+      <div className="scroll-y grid content-start flex-1 min-h-0 pt-4 pb-2 px-3" style={CARD_GRID_STYLE}>
         {state.choices.map((ch) =>
           ch.card ? (
             <CardTile
@@ -1371,64 +1202,53 @@ function DeckCardSelectView({ state, onStep }: { state: StsGameState; onStep: (a
         )}
       </div>
 
-      {/* Pre-Upgrade Confirmation Preview Modal (matches original STS Smith flow) */}
       {pendingUpgrade && pendingUpgrade.card && pendingUpgrade.upgradedCard && (
         <div
           onClick={() => setPendingUpgrade(null)}
-          className="absolute inset-0 z-40 flex items-center justify-center bg-black/65 p-4"
+          className="absolute inset-0 z-40 flex items-center justify-center bg-black/72 p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="glass-panel-strong w-full max-w-lg rounded-2xl p-4 sm:p-5 space-y-4 shadow-2xl"
-            style={{ border: '1.5px solid var(--buff)' }}
+            className="sts-iron-panel-gold w-full max-w-lg rounded-xl p-5 space-y-4"
           >
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="font-serif font-extrabold" style={{ fontSize: 'var(--text-heading)', color: 'var(--ink)' }}>
-                升级预览
+            <div className="flex items-center justify-between gap-2 border-b pb-2" style={{ borderColor: 'var(--glass-border)' }}>
+              <h3 className="sts-stroke font-serif font-extrabold" style={{ fontSize: 'var(--text-heading)', color: '#78f78e' }}>
+                锻造升级预览
               </h3>
               <button
                 type="button"
                 onClick={() => setPendingUpgrade(null)}
-                className="pressable rounded-lg px-2.5 py-1 font-semibold cursor-pointer"
+                className="pressable rounded px-2.5 py-1 font-semibold cursor-pointer"
                 style={{ fontSize: 'var(--text-caption)', background: 'var(--card-well)', color: 'var(--ink-soft)' }}
               >
                 返回重选
               </button>
             </div>
 
-            <div className="flex items-center justify-center gap-3 sm:gap-5 pt-2 pb-1">
+            <div className="flex items-center justify-center gap-4 sm:gap-6 pt-2 pb-1">
               <div className="flex flex-col items-center gap-1.5" style={{ width: 'clamp(132px, 24cqw, 168px)' }}>
                 <span className="font-semibold" style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-soft)' }}>
                   升级前
                 </span>
                 <CardTile card={pendingUpgrade.card} size="grid" />
               </div>
-              <span
-                className="font-mono font-extrabold shrink-0"
-                style={{ fontSize: 'clamp(18px, 2.4cqw, 26px)', color: 'var(--buff)' }}
-                aria-hidden="true"
-              >
+              <span className="sts-stroke font-mono font-extrabold shrink-0" style={{ fontSize: 'clamp(20px, 2.5cqw, 28px)', color: '#78f78e' }} aria-hidden="true">
                 →
               </span>
               <div className="flex flex-col items-center gap-1.5" style={{ width: 'clamp(132px, 24cqw, 168px)' }}>
-                <span className="font-bold" style={{ fontSize: 'var(--text-micro)', color: 'var(--buff)' }}>
+                <span className="font-bold" style={{ fontSize: 'var(--text-micro)', color: '#78f78e' }}>
                   升级后
                 </span>
                 <CardTile card={pendingUpgrade.upgradedCard} size="grid" />
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2.5 pt-1">
+            <div className="flex items-center justify-end gap-3 pt-1">
               <button
                 type="button"
                 onClick={() => setPendingUpgrade(null)}
-                className="pressable rounded-xl px-4 py-2 font-semibold cursor-pointer"
-                style={{
-                  fontSize: 'var(--text-body)',
-                  background: 'var(--card-well)',
-                  color: 'var(--ink)',
-                  border: '1px solid var(--glass-border)',
-                }}
+                className="sts-plaque-btn sts-plaque-teal px-5 py-1.5 cursor-pointer"
+                style={{ fontSize: 'var(--text-body)' }}
               >
                 取消
               </button>
@@ -1439,12 +1259,8 @@ function DeckCardSelectView({ state, onStep }: { state: StsGameState; onStep: (a
                   setPendingUpgrade(null);
                   onStep(actionId);
                 }}
-                className="pressable rounded-xl px-5 py-2 font-bold cursor-pointer"
-                style={{
-                  fontSize: 'var(--text-body)',
-                  background: 'var(--buff)',
-                  color: '#0b1410',
-                }}
+                className="sts-plaque-btn sts-plaque-gold px-6 py-1.5 cursor-pointer"
+                style={{ fontSize: 'var(--text-body)' }}
               >
                 确认升级
               </button>

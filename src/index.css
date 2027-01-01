@@ -22,123 +22,168 @@
   --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
 }
 
-/* Motion & easing tokens (Emil Kowalski design-eng standard) */
+/* Motion & easing tokens */
 :root {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-spring: cubic-bezier(0.2, 1.18, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
-  /* Fallback clamped typography & control tokens */
   --u: 1vw;
-  --text-micro: clamp(10.5px, calc(1.02 * var(--u)), 12.5px);
-  --text-caption: clamp(11.5px, calc(1.16 * var(--u)), 13.5px);
-  --text-body: clamp(13px, calc(1.32 * var(--u)), 15.5px);
-  --text-card-title: clamp(12px, calc(1.3 * var(--u)), 15.5px);
-  --text-heading: clamp(15px, calc(1.68 * var(--u)), 22px);
-  --text-display: clamp(19px, calc(2.3 * var(--u)), 30px);
-  --topbar-h: clamp(46px, 6vh, 56px);
-  --ctrl-h: clamp(32px, 4.2vh, 38px);
-  --hand-card-w: clamp(108px, calc(13.4 * var(--u)), 172px);
-  --hand-card-h: clamp(150px, calc(19.6 * var(--u)), 244px);
-  --hand-art-h: clamp(36px, calc(4.5 * var(--u)), 56px);
+  --text-micro: clamp(10px, calc(0.95 * var(--u)), 12px);
+  --text-caption: clamp(11px, calc(1.12 * var(--u)), 13.5px);
+  --text-body: clamp(12.5px, calc(1.28 * var(--u)), 15.5px);
+  --text-card-title: clamp(11.5px, calc(1.18 * var(--u)), 14.5px);
+  --text-heading: clamp(15px, calc(1.65 * var(--u)), 22px);
+  --text-display: clamp(20px, calc(2.35 * var(--u)), 32px);
+  --topbar-h: clamp(38px, 5.2vh, 48px);
+  --ctrl-h: clamp(30px, 4vh, 36px);
 }
 
-/* Dark Theme: Obsidian-Bronze Spire Sanctuary */
+/* Dark Theme: Authentic Slay the Spire Wrought-Iron, Slate Dungeon & Burnished Gold */
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg-solid: #0c0e14;
-  --bg-canvas: radial-gradient(110% 90% at 50% 10%, #1c1d28 0%, #11131a 52%, #090a0f 100%);
-  --bg-stage: radial-gradient(85% 65% at 50% 34%, rgba(212, 168, 86, 0.065) 0%, transparent 72%),
-    linear-gradient(180deg, #14161f 0%, #0d0f16 62%, #090a0f 100%);
-  --stage-floor: linear-gradient(90deg, transparent 0%, rgba(218, 179, 102, 0.24) 20%, rgba(218, 179, 102, 0.32) 50%, rgba(218, 179, 102, 0.24) 80%, transparent 100%);
-  --glass-bg: rgba(24, 26, 36, 0.78);
-  --glass-bg-strong: rgba(18, 20, 29, 0.92);
-  --glass-border: rgba(218, 179, 102, 0.18);
-  --glass-border-strong: rgba(218, 179, 102, 0.38);
-  --glass-inset: inset 0 1px 0 rgba(255, 246, 224, 0.09);
-  --card-bg: linear-gradient(180deg, #212432 0%, #171924 100%);
-  --card-bg-hover: linear-gradient(180deg, #292d3e 0%, #1c1f2d 100%);
-  --card-well: rgba(10, 12, 18, 0.56);
-  --ink: #f4efe3;
-  --ink-soft: #b2ab9c;
-  --ink-muted: #767168;
-  --accent: #dfa343;
-  --accent-bright: #f4c66c;
-  --accent-ink: #120f09;
-  --hp: #e5484d;
-  --hp-soft: rgba(229, 72, 77, 0.16);
-  --block: #38bdf8;
-  --block-soft: rgba(56, 189, 248, 0.16);
-  --gold: #eab308;
-  --heal: #2ec27e;
-  --buff: #34d399;
-  --debuff: #f45b69;
-  --poison: #4ade80;
-  --energy: #f59e0b;
+  --bg-solid: #11151b;
+  --bg-canvas: radial-gradient(115% 88% at 50% 18%, #222832 0%, #141920 55%, #0b0e13 100%);
+  --bg-stage: radial-gradient(90% 65% at 50% 34%, rgba(56, 74, 92, 0.22) 0%, transparent 72%),
+    linear-gradient(180deg, #1b222b 0%, #141921 52%, #0e1117 82%, #151920 100%);
+  --stage-floor-surface: linear-gradient(180deg, rgba(16, 20, 26, 0) 0%, rgba(18, 22, 29, 0.22) 28%, rgba(15, 19, 25, 0.62) 64%, rgba(11, 14, 19, 0.88) 100%);
+  --stage-floor: linear-gradient(90deg, transparent 0%, rgba(142, 160, 178, 0.16) 22%, rgba(212, 178, 108, 0.24) 50%, rgba(142, 160, 178, 0.16) 78%, transparent 100%);
+  --sts-floor-fade: linear-gradient(180deg, rgba(10, 13, 18, 0) 0%, rgba(10, 13, 18, 0.28) 52%, rgba(10, 13, 18, 0.64) 100%);
+  --sts-topbar-shadow: 0 3px 14px rgba(0, 0, 0, 0.44);
+  --sts-ground-shadow: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.56) 0%, rgba(0, 0, 0, 0.22) 48%, transparent 78%);
+  --sts-relic-halo: radial-gradient(circle, rgba(16, 20, 28, 0.42) 25%, rgba(16, 20, 28, 0.14) 58%, transparent 100%);
+  --sts-shadow-plaque: 0 4px 14px rgba(0, 0, 0, 0.42), 0 1px 3px rgba(0, 0, 0, 0.36);
+  --sts-shadow-panel: 0 10px 28px rgba(0, 0, 0, 0.48), 0 2px 6px rgba(0, 0, 0, 0.28);
+
+  /* Authentic STS Hammered Slate-Iron Chrome */
+  --sts-topbar-bg: linear-gradient(180deg, #2d343e 0%, #20262e 52%, #181d24 100%);
+  --sts-topbar-border: #525d6b;
+  --sts-iron-bg: linear-gradient(180deg, #252b34 0%, #1a1f27 58%, #151920 100%);
+  --sts-iron-bg-deep: linear-gradient(180deg, #1c2129 0%, #13171d 100%);
+  --sts-iron-border: #586372;
+  --sts-iron-border-gold: #b89248;
+  --sts-parchment-bg: linear-gradient(180deg, #dfd0aa 0%, #d3c094 52%, #c4ae7d 100%);
+  --sts-parchment-ink: #271f14;
+  --sts-parchment-muted: #5e4f37;
+  --sts-rug-bg: radial-gradient(ellipse at 50% 44%, #7a2126 0%, #5c161b 55%, #3d0d11 100%);
+  --sts-rug-border: #c99a42;
+
+  /* Compatibility tokens mapped to STS Iron/Slate aesthetic */
+  --glass-bg: rgba(27, 32, 40, 0.90);
+  --glass-bg-strong: rgba(21, 26, 33, 0.96);
+  --glass-border: rgba(116, 130, 148, 0.34);
+  --glass-border-strong: rgba(212, 172, 92, 0.56);
+  --glass-inset: inset 0 1px 0 rgba(255, 248, 232, 0.12);
+  --card-bg: linear-gradient(180deg, #262b34 0%, #1b1f27 100%);
+  --card-bg-hover: linear-gradient(180deg, #2f3642 0%, #20252f 100%);
+  --card-well: rgba(11, 14, 19, 0.66);
+
+  --ink: #f7f2e4;
+  --ink-soft: #c4bba8;
+  --ink-muted: #848078;
+  --accent: #dfa43b;
+  --accent-bright: #f7cf73;
+  --accent-ink: #17120a;
+  --hp: #e64d4d;
+  --hp-bar-start: #9e1b1b;
+  --hp-bar-end: #df3a3a;
+  --hp-soft: rgba(230, 77, 77, 0.2);
+  --block: #59c8f8;
+  --block-deep: #2478b5;
+  --block-soft: rgba(89, 200, 248, 0.2);
+  --gold: #f6c94c;
+  --heal: #45d17a;
+  --buff: #68ec7e;
+  --debuff: #f55c65;
+  --poison: #52e577;
+  --energy: #f5a623;
   --dome-color: #d8b4fe;
-  --dome-bg: rgba(168, 85, 247, 0.14);
-  --dome-border: rgba(192, 132, 252, 0.5);
-  --art-plate-bg: radial-gradient(ellipse at 50% 46%, #1c1f2b 0%, #0d0f16 84%);
-  --art-entity-base: #10131c;
-  --art-hi: #fff7e6;
-  --grain-opacity: 0.34;
-  --shadow-card: 0 8px 22px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 248, 232, 0.1);
-  --shadow-card-lifted: 0 16px 34px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(244, 198, 108, 0.55), 0 0 24px rgba(223, 163, 67, 0.25);
-  --shadow-glass: 0 10px 30px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 248, 232, 0.08);
+  --dome-bg: rgba(168, 85, 247, 0.18);
+  --dome-border: rgba(192, 132, 252, 0.55);
+  --art-plate-bg: radial-gradient(ellipse at 50% 44%, #202430 0%, #0e1118 86%);
+  --art-entity-base: #11151d;
+  --art-hi: #fff8e7;
+  --grain-opacity: 0.28;
+  --sts-stage-stroke: 0 1.5px 2px rgba(0, 0, 0, 0.92), 0 0 4px rgba(0, 0, 0, 0.72);
+  --shadow-card: 0 8px 20px rgba(0, 0, 0, 0.62), 0 2px 5px rgba(0, 0, 0, 0.45);
+  --shadow-card-lifted: 0 20px 42px rgba(0, 0, 0, 0.78), 0 0 0 2px rgba(247, 207, 115, 0.85), 0 0 28px rgba(247, 207, 115, 0.34);
+  --shadow-card-playable: 0 0 14px rgba(86, 208, 255, 0.56), 0 0 3px rgba(154, 232, 255, 0.85);
+  --shadow-glass: 0 12px 32px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 248, 232, 0.1);
 }
 
-/* Light Theme: Warm Museum Vellum & Burnished Brass */
+/* Light Theme: Sunlit Parchment Scroll & Burnished Brass (same authentic STS layout!) */
 [data-theme="light"] {
   color-scheme: light;
-  --bg-solid: #e8dfd0;
-  --bg-canvas: radial-gradient(110% 90% at 50% 10%, #faf6ec 0%, #eee6d5 58%, #e2d7c2 100%);
-  --bg-stage: radial-gradient(85% 65% at 50% 34%, rgba(180, 130, 48, 0.08) 0%, transparent 72%),
-    linear-gradient(180deg, #f8f3e8 0%, #eee6d6 65%, #e6dcc8 100%);
-  --stage-floor: linear-gradient(90deg, transparent 0%, rgba(154, 118, 52, 0.28) 20%, rgba(154, 118, 52, 0.4) 50%, rgba(154, 118, 52, 0.28) 80%, transparent 100%);
-  --glass-bg: rgba(255, 252, 244, 0.80);
-  --glass-bg-strong: rgba(255, 253, 248, 0.94);
-  --glass-border: rgba(145, 112, 52, 0.22);
-  --glass-border-strong: rgba(145, 112, 52, 0.44);
-  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --card-bg: linear-gradient(180deg, #fffdf8 0%, #f6efe0 100%);
-  --card-bg-hover: linear-gradient(180deg, #ffffff 0%, #fbf6ea 100%);
-  --card-well: rgba(145, 112, 52, 0.08);
-  --ink: #1f1b15;
-  --ink-soft: #5c5345;
-  --ink-muted: #8a7f6d;
-  --accent: #b86b11;
-  --accent-bright: #d4891c;
+  --bg-solid: #e5dac4;
+  --bg-canvas: radial-gradient(110% 90% at 50% 12%, #f7f1e3 0%, #e9dec8 58%, #dcd0b4 100%);
+  --bg-stage: radial-gradient(88% 64% at 50% 34%, rgba(182, 134, 52, 0.10) 0%, transparent 72%),
+    linear-gradient(180deg, #f3ecdc 0%, #e9e0cb 58%, #e0d4ba 100%);
+  --stage-floor-surface: linear-gradient(180deg, rgba(196, 178, 142, 0) 0%, rgba(186, 168, 130, 0.14) 32%, rgba(172, 152, 114, 0.34) 68%, rgba(158, 138, 98, 0.48) 100%);
+  --stage-floor: linear-gradient(90deg, transparent 0%, rgba(132, 98, 42, 0.18) 22%, rgba(132, 98, 42, 0.3) 50%, rgba(132, 98, 42, 0.18) 78%, transparent 100%);
+  --sts-floor-fade: linear-gradient(180deg, rgba(132, 106, 62, 0) 0%, rgba(132, 106, 62, 0.08) 52%, rgba(112, 88, 48, 0.2) 100%);
+  --sts-topbar-shadow: 0 2px 10px rgba(48, 34, 14, 0.16);
+  --sts-ground-shadow: radial-gradient(ellipse at center, rgba(64, 46, 22, 0.28) 0%, rgba(64, 46, 22, 0.10) 48%, transparent 78%);
+  --sts-relic-halo: radial-gradient(circle, rgba(64, 46, 22, 0.18) 25%, rgba(64, 46, 22, 0.06) 58%, transparent 100%);
+  --sts-shadow-plaque: 0 4px 14px rgba(56, 40, 14, 0.22), 0 1px 3px rgba(56, 40, 14, 0.16);
+  --sts-shadow-panel: 0 10px 26px rgba(56, 40, 14, 0.16), 0 2px 6px rgba(56, 40, 14, 0.10);
+
+  --sts-topbar-bg: linear-gradient(180deg, #433a30 0%, #312a22 55%, #262019 100%);
+  --sts-topbar-border: #8b7450;
+  --sts-iron-bg: linear-gradient(180deg, #f8f2e4 0%, #efe5d0 100%);
+  --sts-iron-bg-deep: linear-gradient(180deg, #ede3cd 0%, #e2d5ba 100%);
+  --sts-iron-border: #a58b5c;
+  --sts-iron-border-gold: #b57b1c;
+  --sts-parchment-bg: linear-gradient(180deg, #e7d9b6 0%, #d8c69b 54%, #cbb483 100%);
+  --sts-parchment-ink: #241c11;
+  --sts-parchment-muted: #5c4c34;
+  --sts-rug-bg: radial-gradient(ellipse at 50% 44%, #822429 0%, #61181d 55%, #430f13 100%);
+  --sts-rug-border: #d4a448;
+
+  --glass-bg: rgba(248, 242, 229, 0.92);
+  --glass-bg-strong: rgba(252, 248, 238, 0.96);
+  --glass-border: rgba(140, 108, 56, 0.34);
+  --glass-border-strong: rgba(164, 114, 34, 0.56);
+  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  --card-bg: linear-gradient(180deg, #fcf8ee 0%, #f1e7d2 100%);
+  --card-bg-hover: linear-gradient(180deg, #ffffff 0%, #f8f0df 100%);
+  --card-well: rgba(112, 86, 44, 0.1);
+
+  --ink: #221c14;
+  --ink-soft: #594e3d;
+  --ink-muted: #847763;
+  --accent: #b87314;
+  --accent-bright: #d49022;
   --accent-ink: #ffffff;
-  --hp: #cf2e34;
-  --hp-soft: rgba(207, 46, 52, 0.12);
+  --hp: #cc2b31;
+  --hp-bar-start: #9b1c20;
+  --hp-bar-end: #d9383e;
+  --hp-soft: rgba(204, 43, 49, 0.14);
   --block: #0284c7;
-  --block-soft: rgba(2, 132, 199, 0.12);
+  --block-deep: #0369a1;
+  --block-soft: rgba(2, 132, 199, 0.14);
   --gold: #b45309;
   --heal: #15803d;
-  --buff: #059669;
-  --debuff: #d62f45;
+  --buff: #15803d;
+  --debuff: #cc2b3b;
   --poison: #16a34a;
   --energy: #c26a0c;
   --dome-color: #6d28d9;
-  --dome-bg: rgba(109, 40, 217, 0.1);
-  --dome-border: rgba(109, 40, 217, 0.42);
-  --art-plate-bg: radial-gradient(ellipse at 50% 46%, #2c231c 0%, #1a1410 86%);
-  --art-entity-base: #231c15;
+  --dome-bg: rgba(109, 40, 217, 0.12);
+  --dome-border: rgba(109, 40, 217, 0.45);
+  --art-plate-bg: radial-gradient(ellipse at 50% 46%, #2b231c 0%, #191410 86%);
+  --art-entity-base: #221b15;
   --art-hi: #fffaf0;
-  --grain-opacity: 0.46;
-  --shadow-card: 0 5px 16px rgba(68, 52, 22, 0.13), 0 1px 3px rgba(68, 52, 22, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  --shadow-card-lifted: 0 14px 28px rgba(68, 52, 22, 0.22), 0 0 0 1.5px rgba(184, 107, 17, 0.6), 0 0 20px rgba(184, 107, 17, 0.18);
-  --shadow-glass: 0 8px 24px rgba(68, 52, 22, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --grain-opacity: 0.36;
+  --sts-stage-stroke: 0 1px 0 rgba(255, 252, 244, 0.88);
+  --shadow-card: 0 6px 16px rgba(56, 42, 18, 0.22), 0 1px 3px rgba(56, 42, 18, 0.14);
+  --shadow-card-lifted: 0 18px 34px rgba(56, 42, 18, 0.34), 0 0 0 2px rgba(184, 115, 20, 0.8), 0 0 22px rgba(184, 115, 20, 0.22);
+  --shadow-card-playable: 0 0 12px rgba(14, 165, 233, 0.52), 0 0 3px rgba(56, 189, 248, 0.78);
+  --shadow-glass: 0 10px 26px rgba(56, 42, 18, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
-/* iOS Standalone PWA fix:
-   With apple-mobile-web-app-status-bar-style="black-translucent" + viewport-fit=cover,
-   iOS WebKit shrinks 100%/100dvh in Home Screen PWA mode, leaving an empty ~77px bottom band
-   in both portrait and landscape.
-   1) Never clip html/body at height:100% + overflow:hidden.
-   2) In standalone/fullscreen PWA mode, expand html/body/#root/.app-viewport to 100vh / 100lvh
-      so WebKit paints the true full physical screen height with zero bottom gap. */
+/* iOS Standalone PWA fix — zero 77px bottom gap in Home Screen WebClip */
 html {
   width: 100%;
   min-height: 100%;
@@ -182,7 +227,6 @@ body {
   -webkit-touch-callout: none;
 }
 
-/* Subtle procedural paper / obsidian grain layered above the stage backdrop */
 .app-viewport::before,
 .stage-shell::before {
   content: '';
@@ -191,11 +235,10 @@ body {
   z-index: 0;
   pointer-events: none;
   opacity: var(--grain-opacity);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.45 0 0 0 0 0.35 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.45 0 0 0 0 0.35 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   mix-blend-mode: soft-light;
 }
 
-/* Home Screen PWA: bypass iOS WebKit's shrunken 100%/100dvh standalone layout viewport */
 html[data-standalone='1'],
 html[data-standalone='1'] body,
 html[data-standalone='1'] #root,
@@ -216,13 +259,12 @@ html[data-standalone='1'] .stage-shell {
   }
 }
 
+/* Full-bleed responsive stage container supporting 2:1 (ultra-wide phone) to 1.3:1 (4:3 iPad / Duo) */
 .stage-frame {
   position: relative;
   z-index: 1;
   width: 100%;
   height: 100%;
-  /* Full-bleed edge-to-edge: NEVER pad outer stage-frame with safe-area-insets,
-     otherwise backdrops & TopBar stop short of iOS status/home-bar regions leaving blank bands! */
   padding: 0;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
@@ -230,27 +272,33 @@ html[data-standalone='1'] .stage-shell {
   --safe-bottom-slim: max(4px, calc(env(safe-area-inset-bottom, 0px) * 0.35));
 
   container-type: size;
+  /* Dual-track container unit: harmonizes 2:1 (1600x800, 886x443) through 16:9 to 1.3:1 (1040x800, 890x626) */
   --u: min(1cqw, 1.7778cqh);
 
-  /* Dual-Track Clamped Typography & Control Scale */
-  --text-micro: clamp(10.5px, calc(1.02 * var(--u)), 12.5px);
-  --text-caption: clamp(11.5px, calc(1.16 * var(--u)), 13.5px);
-  --text-body: clamp(13px, calc(1.32 * var(--u)), 15.5px);
-  --text-card-title: clamp(12px, calc(1.3 * var(--u)), 15.5px);
-  --text-heading: clamp(15px, calc(1.68 * var(--u)), 22px);
-  --text-display: clamp(19px, calc(2.3 * var(--u)), 30px);
-  --topbar-h: clamp(46px, 6cqh, 56px);
-  --ctrl-h: clamp(32px, 4.2cqh, 38px);
-  --hand-card-w: clamp(114px, calc(13.6 * var(--u)), 174px);
-  --hand-card-h: clamp(152px, calc(19.6 * var(--u)), 244px);
-  --hand-art-h: clamp(40px, calc(4.8 * var(--u)), 58px);
+  --text-micro: clamp(10px, calc(0.96 * var(--u)), 12px);
+  --text-caption: clamp(11px, calc(1.12 * var(--u)), 13.5px);
+  --text-body: clamp(12.5px, calc(1.28 * var(--u)), 15.5px);
+  --text-card-title: clamp(11px, calc(1.16 * var(--u)), 14.5px);
+  --text-heading: clamp(15px, calc(1.62 * var(--u)), 22px);
+  --text-display: clamp(19px, calc(2.3 * var(--u)), 32px);
+
+  --topbar-h: clamp(36px, 5.2cqh, 46px);
+  --relic-bar-h: clamp(26px, 3.8cqh, 34px);
+  --ctrl-h: clamp(28px, 4cqh, 36px);
+
+  /* Authentic STS Card Proportions (~1 : 1.38) */
+  --hand-card-w: clamp(104px, calc(12.8 * var(--u)), 162px);
+  --hand-card-h: clamp(142px, calc(17.8 * var(--u)), 224px);
+  --hand-art-h: clamp(44px, calc(5.4 * var(--u)), 70px);
   --hand-pad-top: clamp(14px, 2.2cqh, 26px);
-  --pile-col-w: clamp(74px, 8.6cqw, 108px);
-  --endturn-col-w: clamp(88px, 9.8cqw, 124px);
-  --stage-lift-pb: clamp(14px, 4.2cqh, 46px);
-  --monster-min-h: clamp(128px, 20cqh, 192px);
-  --portrait-sz: clamp(40px, 5.2cqh, 58px);
-  --meta-row-h: clamp(28px, 3.6cqh, 36px);
+
+  /* Authentic STS Stage & Corner HUD Dimensions */
+  --energy-orb-sz: clamp(54px, calc(6.4 * var(--u)), 84px);
+  --pile-sz: clamp(44px, calc(5.2 * var(--u)), 64px);
+  --pile-col-w: clamp(74px, calc(8.4 * var(--u)), 112px);
+  --endturn-col-w: clamp(96px, calc(11 * var(--u)), 146px);
+  --hero-sprite-sz: clamp(104px, min(25cqh, 16cqw), 210px);
+  --monster-sprite-sz: clamp(92px, min(23cqh, 15cqw), 192px);
 
   background: var(--bg-stage);
   overflow: hidden;
@@ -258,56 +306,172 @@ html[data-standalone='1'] .stage-shell {
   flex-direction: column;
 }
 
-/* Compact-vertical landscape profile (20:9 Android phones like Xiaomi 812x373 / 890x412):
-   keep TopBar + Meta + Stage + Hand strictly non-overlapping while maximizing hand readability */
-@media (max-height: 500px) {
+/* Compact-vertical 2:1 / 20:9 landscape phones (e.g. 812x373, 886x407, 886x443) */
+@media (max-height: 490px) {
   .stage-frame {
-    --text-micro: 10px;
-    --text-caption: 11px;
-    --text-body: 12.5px;
-    --text-card-title: 11.5px;
+    --text-micro: 9.5px;
+    --text-caption: 10.5px;
+    --text-body: 12px;
+    --text-card-title: 10.5px;
     --text-heading: 14px;
-    --topbar-h: 34px;
-    --ctrl-h: 26px;
-    --hand-card-w: clamp(104px, 12.8vw, 126px);
-    --hand-card-h: clamp(114px, 30cqh, 134px);
-    --hand-art-h: 22px;
+    --text-display: 18px;
+    --topbar-h: 32px;
+    --relic-bar-h: 22px;
+    --ctrl-h: 25px;
+    --hand-card-w: clamp(92px, 11.4cqw, 118px);
+    --hand-card-h: clamp(110px, 29.2cqh, 138px);
+    --hand-art-h: clamp(26px, 7.2cqh, 36px);
     --hand-pad-top: 6px;
-    --pile-col-w: 68px;
-    --endturn-col-w: 80px;
-    --stage-lift-pb: 2px;
-    --monster-min-h: 78px;
-    --portrait-sz: 30px;
-    --meta-row-h: 20px;
+    --energy-orb-sz: clamp(42px, 11cqh, 54px);
+    --pile-sz: clamp(34px, 9cqh, 42px);
+    --pile-col-w: 64px;
+    --endturn-col-w: 88px;
+    --hero-sprite-sz: clamp(72px, 23cqh, 106px);
+    --monster-sprite-sz: clamp(66px, 21cqh, 98px);
   }
+}
+
+/* Taller 1.3:1 – 1.45:1 screens (iPhone Duo 890x626, iPad 1024x768) */
+@media (max-aspect-ratio: 15/10) and (min-height: 520px) {
+  .stage-frame {
+    --hero-sprite-sz: clamp(116px, min(22cqh, 18cqw), 200px);
+    --monster-sprite-sz: clamp(104px, min(20cqh, 16cqw), 184px);
+    --hand-card-w: clamp(110px, 13.8cqw, 160px);
+    --hand-card-h: clamp(152px, 19.2cqw, 222px);
+    --hand-art-h: clamp(46px, 5.8cqw, 68px);
+  }
+}
+
+/* Smooth, Retina-clean Slay the Spire Text Outlines (zero 4-copy diagonal ghost artifacts!) */
+.sts-stroke {
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.78),
+    0 0 3px rgba(0, 0, 0, 0.42);
+}
+
+.sts-stage-text {
+  text-shadow: var(--sts-stage-stroke);
+}
+
+.sts-stroke-strong {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2px rgba(18, 12, 6, 0.68);
+  text-shadow:
+    0 1.5px 3px rgba(0, 0, 0, 0.65),
+    0 0 4px rgba(0, 0, 0, 0.35);
+}
+
+@supports not (paint-order: stroke fill) {
+  .sts-stroke-strong {
+    -webkit-text-stroke: 0;
+    text-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.9),
+      0 0 4px rgba(0, 0, 0, 0.72);
+  }
+}
+
+/* Engraved soft umber depth for gold / teal / crimson plaque headings & buttons */
+.sts-plaque-text {
+  text-shadow:
+    0 1px 2px rgba(28, 15, 4, 0.82),
+    0 0 4px rgba(28, 15, 4, 0.34);
+}
+
+.sts-iron-panel {
+  background: var(--sts-iron-bg);
+  border: 1.5px solid var(--sts-iron-border);
+  box-shadow:
+    var(--sts-shadow-panel),
+    inset 0 1px 0 rgba(255, 248, 228, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25);
+}
+
+.sts-iron-panel-gold {
+  background: var(--sts-iron-bg);
+  border: 1.5px solid var(--sts-iron-border-gold);
+  box-shadow:
+    var(--sts-shadow-panel),
+    inset 0 1px 0 rgba(255, 238, 184, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.32);
+}
+
+.sts-parchment {
+  background: var(--sts-parchment-bg);
+  color: var(--sts-parchment-ink);
+  box-shadow:
+    var(--sts-shadow-panel),
+    inset 0 0 36px rgba(96, 68, 26, 0.22),
+    inset 0 1px 0 rgba(255, 248, 228, 0.52);
+}
+
+/* Authentic STS Beveled Plaque Buttons (soft theme-aware elevation) */
+.sts-plaque-btn {
+  position: relative;
+  border-radius: 7px;
+  font-family: var(--font-serif);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  transition: transform 130ms var(--ease-out), filter 150ms ease, box-shadow 150ms ease;
+}
+.sts-plaque-btn:not(:disabled):active {
+  transform: scale(0.96);
+}
+@media (hover: hover) and (pointer: fine) {
+  .sts-plaque-btn:not(:disabled):hover {
+    filter: brightness(1.08);
+  }
+}
+
+.sts-plaque-gold {
+  background: linear-gradient(180deg, #f3c864 0%, #d4962c 52%, #a86c16 100%);
+  color: #fffdf5;
+  border: 1.5px solid #f7dc92;
+  box-shadow:
+    var(--sts-shadow-plaque),
+    inset 0 1px 0 rgba(255, 252, 232, 0.55),
+    inset 0 -2px 4px rgba(72, 42, 4, 0.42);
+}
+
+.sts-plaque-teal {
+  background: linear-gradient(180deg, #3e6978 0%, #274854 54%, #1a333d 100%);
+  color: #f7f1de;
+  border: 1.5px solid #9dc4cf;
+  box-shadow:
+    var(--sts-shadow-plaque),
+    inset 0 1px 0 rgba(220, 246, 255, 0.34),
+    inset 0 -2px 4px rgba(8, 20, 26, 0.45);
+}
+
+.sts-plaque-crimson {
+  background: linear-gradient(180deg, #b83333 0%, #861e20 55%, #621315 100%);
+  color: #fff5f0;
+  border: 1.5px solid #e69188;
+  box-shadow:
+    var(--sts-shadow-plaque),
+    inset 0 1px 0 rgba(255, 224, 218, 0.34),
+    inset 0 -2px 4px rgba(54, 8, 8, 0.45);
 }
 
 .glass-panel {
   background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  backdrop-filter: blur(18px) saturate(1.25);
-  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  border: 1.5px solid var(--glass-border);
   box-shadow: var(--shadow-glass);
 }
 
 .glass-panel-strong {
   background: var(--glass-bg-strong);
-  border: 1px solid var(--glass-border-strong);
-  backdrop-filter: blur(22px) saturate(1.3);
-  -webkit-backdrop-filter: blur(22px) saturate(1.3);
+  border: 1.5px solid var(--glass-border-strong);
   box-shadow: var(--shadow-glass);
 }
 
 .glass-pill {
   background: var(--glass-bg-strong);
-  border: 1px solid var(--glass-border-strong);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  border: 1.5px solid var(--glass-border-strong);
   color: var(--ink);
 }
 
 .pressable {
-  transition: transform 140ms var(--ease-out), border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+  transition: transform 130ms var(--ease-out), border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease, filter 150ms ease;
 }
 .pressable:not(:disabled):active {
   transform: scale(0.965);
@@ -318,6 +482,17 @@ html[data-standalone='1'] .stage-shell {
   overscroll-behavior: contain;
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
+}
+
+.scroll-x {
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.scroll-x::-webkit-scrollbar {
+  display: none;
 }
 
 .selectable-text {
@@ -336,14 +511,15 @@ html[data-standalone='1'] .stage-shell {
   }
 }
 
-/* Pure-CSS GPU Card Transitions & Tactile Surface */
+/* Authentic Slay the Spire Card Motion & Tactile Fan */
 .sts-card {
   transform: translate3d(0, var(--card-y, 0px), 0) rotate(var(--card-rot, 0deg)) scale(var(--card-scale, 1));
   transition:
-    transform 170ms var(--ease-out),
-    box-shadow 170ms ease,
+    transform 175ms var(--ease-out),
+    box-shadow 175ms ease,
     border-color 150ms ease,
-    opacity 150ms ease;
+    opacity 150ms ease,
+    filter 150ms ease;
   will-change: transform;
 }
 
@@ -354,7 +530,7 @@ html[data-standalone='1'] .stage-shell {
 @keyframes card-deal-in {
   from {
     opacity: 0;
-    transform: translate3d(-44px, 24px, 0) scale(0.92) rotate(-5deg);
+    transform: translate3d(-160px, 68px, 0) scale(0.56) rotate(-18deg);
   }
   to {
     opacity: 1;
@@ -363,29 +539,17 @@ html[data-standalone='1'] .stage-shell {
 }
 
 .card-deal-in {
-  animation: card-deal-in 220ms var(--ease-out) var(--deal-delay, 0ms) backwards;
+  animation: card-deal-in 250ms var(--ease-out) var(--deal-delay, 0ms) backwards;
 }
 
 .card-discarding {
   animation: none !important;
-  transform: translate3d(120px, 28px, 0) scale(0.84) rotate(10deg) !important;
+  transform: translate3d(180px, 56px, 0) scale(0.55) rotate(18deg) !important;
   opacity: 0 !important;
   pointer-events: none;
   transition:
-    transform 210ms var(--ease-out),
-    opacity 190ms ease;
-}
-
-.card-surface-grain {
-  background-image:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.055) 0%, transparent 42%, rgba(255, 255, 255, 0.025) 100%),
-    repeating-linear-gradient(
-      0deg,
-      rgba(255, 255, 255, 0.014) 0px,
-      rgba(255, 255, 255, 0.014) 1px,
-      transparent 1px,
-      transparent 3px
-    );
+    transform 220ms var(--ease-out),
+    opacity 200ms ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -394,17 +558,143 @@ html[data-standalone='1'] .stage-shell {
     border-color: var(--glass-border-strong);
   }
 
-  .sts-card:not(:disabled):not([data-selected='true']):not(.card-discarding):hover {
-    transform: translate3d(0, calc(var(--card-y, 0px) - 8px), 0) rotate(0deg) scale(1.035);
+  /* Authentic STS hand hover: straightens card to 0deg and rises boldly out of the fan */
+  .sts-card-hand:not(:disabled):not([data-selected='true']):not(.card-discarding):hover {
+    transform: translate3d(0, -28px, 0) rotate(0deg) scale(1.16);
+    z-index: 28 !important;
+    box-shadow: var(--shadow-card-lifted) !important;
+  }
+
+  .sts-card-grid:not(:disabled):not([data-selected='true']):hover {
+    transform: translate3d(0, -6px, 0) scale(1.045);
     z-index: 16 !important;
-    box-shadow: var(--shadow-card-lifted);
+    box-shadow: var(--shadow-card-lifted) !important;
   }
 }
 
-/* Status Micro-FX & Numeric Pop (GPU-composited) */
+/* Living Stage Idle Animations (subtle, authentic Spine-like breathing) */
+@keyframes sts-idle-breathe {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scaleY(1) scaleX(1);
+  }
+  50% {
+    transform: translate3d(0, -2px, 0) scaleY(1.024) scaleX(0.99);
+  }
+}
+
+@keyframes sts-intent-bob {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -3.5px, 0);
+  }
+}
+
+@keyframes sts-orb-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sts-orb-pulse {
+  0%, 100% {
+    box-shadow: 0 0 18px var(--orb-glow, rgba(245, 158, 11, 0.55)), inset 0 0 14px rgba(255, 255, 255, 0.22);
+  }
+  50% {
+    box-shadow: 0 0 30px var(--orb-glow, rgba(245, 158, 11, 0.85)), inset 0 0 20px rgba(255, 255, 255, 0.36);
+  }
+}
+
+@keyframes sts-reticle-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes sts-endturn-ready {
+  0%, 100% {
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.52), 0 0 14px rgba(247, 207, 115, 0.45);
+  }
+  50% {
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.58), 0 0 28px rgba(247, 207, 115, 0.88);
+  }
+}
+
+@keyframes sts-campfire-flicker {
+  0%, 100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  33% {
+    opacity: 0.95;
+    transform: scale(1.05, 1.09);
+  }
+  66% {
+    opacity: 0.82;
+    transform: scale(0.97, 1.03);
+  }
+}
+
+@keyframes sts-ember-float {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(var(--ember-dx, 14px), -140px, 0) scale(0.35);
+    opacity: 0;
+  }
+}
+
+.sts-idle-breathe {
+  transform-origin: center bottom;
+  animation: sts-idle-breathe 3.1s ease-in-out infinite;
+}
+
+.sts-intent-bob {
+  animation: sts-intent-bob 2.1s ease-in-out infinite;
+}
+
+.sts-orb-spin {
+  animation: sts-orb-spin 16s linear infinite;
+}
+
+.sts-orb-active {
+  animation: sts-orb-pulse 2.6s ease-in-out infinite;
+}
+
+.sts-reticle-pulse {
+  animation: sts-reticle-pulse 0.95s ease-in-out infinite;
+}
+
+.sts-endturn-ready {
+  animation: sts-endturn-ready 1.6s ease-in-out infinite;
+}
+
+.sts-campfire-flicker {
+  animation: sts-campfire-flicker 1.9s ease-in-out infinite;
+}
+
+.sts-ember {
+  animation: sts-ember-float var(--ember-dur, 3.2s) ease-out var(--ember-delay, 0s) infinite;
+}
+
+/* Status Micro-FX & Numeric Pop */
 @keyframes num-pop {
   0% {
-    transform: scale(1.26);
+    transform: scale(1.3);
     opacity: 0.72;
   }
   100% {
@@ -414,89 +704,13 @@ html[data-standalone='1'] .stage-shell {
 }
 
 .num-pop {
+  animation: num-pop 190ms var(--ease-out) both;
+}
+
+.num-pop:not(.inline-flex):not(.flex) {
   display: inline-block;
-  animation: num-pop 180ms var(--ease-out) both;
 }
 
-@keyframes fx-pill-breathe {
-  0%, 100% { opacity: 0.42; transform: scale(1); }
-  50% { opacity: 0.95; transform: scale(1.02); }
-}
-
-@keyframes fx-pill-shimmer {
-  0% { transform: translateX(-120%) skewX(-18deg); opacity: 0; }
-  20% { opacity: 0.55; }
-  55%, 100% { transform: translateX(160%) skewX(-18deg); opacity: 0; }
-}
-
-@keyframes fx-vuln-jitter {
-  0%, 84%, 100% { transform: translate3d(0, 0, 0); }
-  88% { transform: translate3d(-0.6px, 0, 0); }
-  92% { transform: translate3d(0.6px, 0, 0); }
-  96% { transform: translate3d(-0.4px, 0, 0); }
-}
-
-.fx-poison-pill,
-.fx-vuln-pill,
-.fx-weak-pill,
-.fx-buff-pill,
-.fx-armor-pill {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-}
-
-.fx-poison-pill::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  box-shadow: inset 0 0 8px rgba(74, 222, 128, 0.42);
-  animation: fx-pill-breathe 2.2s ease-in-out infinite;
-}
-
-.fx-vuln-pill {
-  animation: fx-vuln-jitter 3.2s ease-in-out infinite;
-}
-.fx-vuln-pill::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(105deg, transparent 28%, rgba(251, 146, 60, 0.34) 50%, transparent 72%);
-  animation: fx-pill-shimmer 2.8s ease-in-out infinite;
-}
-
-.fx-weak-pill::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  box-shadow: inset 0 0 8px rgba(244, 114, 182, 0.38);
-  animation: fx-pill-breathe 2.6s ease-in-out infinite;
-}
-
-.fx-buff-pill::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(105deg, transparent 30%, rgba(250, 204, 21, 0.32) 50%, transparent 70%);
-  animation: fx-pill-shimmer 3.4s ease-in-out infinite;
-}
-
-.fx-armor-pill::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(105deg, transparent 30%, rgba(125, 211, 252, 0.35) 50%, transparent 70%);
-  animation: fx-pill-shimmer 3.6s ease-in-out infinite;
-}
-
-/* HP Incoming Threat Preview Pulse */
 @keyframes hp-threat-pulse {
   0%, 100% { opacity: 0.62; }
   50% { opacity: 1; }
@@ -507,163 +721,125 @@ html[data-standalone='1'] .stage-shell {
 }
 
 /* Combat VFX Keyframes */
-@keyframes threat-pulse {
-  0%, 100% {
-    box-shadow: 0 0 0 0 rgba(229, 72, 77, 0.36);
-  }
-  50% {
-    box-shadow: 0 0 0 6px rgba(229, 72, 77, 0);
-  }
-}
-
-@keyframes danger-shimmer {
-  0%, 100% { opacity: 0.75; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.06); }
-}
-
-@keyframes target-reticle {
-  0%, 100% { box-shadow: 0 0 0 2px var(--accent), 0 0 18px rgba(223, 163, 67, 0.35); }
-  50% { box-shadow: 0 0 0 3px var(--accent-bright), 0 0 28px rgba(223, 163, 67, 0.62); }
-}
-
-@keyframes poison-breathe {
-  0%, 100% { box-shadow: inset 0 0 0 1px rgba(74, 222, 128, 0.28), 0 0 12px rgba(74, 222, 128, 0.12); }
-  50% { box-shadow: inset 0 0 0 1.5px rgba(74, 222, 128, 0.55), 0 0 20px rgba(74, 222, 128, 0.24); }
-}
-
-@keyframes aura-wrath {
-  0%, 100% { box-shadow: 0 0 0 1.5px rgba(229, 72, 77, 0.55), 0 0 22px rgba(229, 72, 77, 0.26); }
-  50% { box-shadow: 0 0 0 2px rgba(244, 114, 102, 0.8), 0 0 32px rgba(229, 72, 77, 0.42); }
-}
-
-@keyframes aura-calm {
-  0%, 100% { box-shadow: 0 0 0 1.5px rgba(56, 189, 248, 0.48), 0 0 20px rgba(56, 189, 248, 0.2); }
-  50% { box-shadow: 0 0 0 2px rgba(125, 211, 252, 0.72), 0 0 28px rgba(56, 189, 248, 0.34); }
-}
-
-@keyframes aura-divinity {
-  0%, 100% { box-shadow: 0 0 0 2px rgba(192, 132, 252, 0.65), 0 0 26px rgba(234, 179, 8, 0.32); }
-  50% { box-shadow: 0 0 0 2.5px rgba(250, 204, 21, 0.85), 0 0 36px rgba(192, 132, 252, 0.48); }
-}
-
-@keyframes arrow-dash {
-  to {
-    stroke-dashoffset: -28;
-  }
-}
-
-.threat-pulse {
-  animation: threat-pulse 1.6s ease-in-out infinite;
-}
-.danger-shimmer {
-  animation: danger-shimmer 1.35s ease-in-out infinite;
-}
-.target-reticle {
-  animation: target-reticle 1.15s ease-in-out infinite;
-}
 @keyframes enemy-lunge {
   0% { transform: translate3d(0, 0, 0) scale(1); }
-  22% { transform: translate3d(8px, -2px, 0) scale(1.015); }
-  48% { transform: translate3d(-16px, 0, 0) scale(1.035); }
+  20% { transform: translate3d(14px, -3px, 0) scale(1.03); }
+  48% { transform: translate3d(-44px, 0, 0) scale(1.07); }
   100% { transform: translate3d(0, 0, 0) scale(1); }
 }
 
 @keyframes hero-lunge {
   0% { transform: translate3d(0, 0, 0); }
-  35% { transform: translate3d(12px, -2px, 0) scale(1.02); }
+  34% { transform: translate3d(34px, -4px, 0) scale(1.05); }
   100% { transform: translate3d(0, 0, 0); }
 }
 
 @keyframes hit-recoil-right {
-  0% { transform: translate3d(0, 0, 0); }
-  18% { transform: translate3d(10px, -2px, 0) scale(0.985); }
-  42% { transform: translate3d(-5px, 1px, 0); }
-  68% { transform: translate3d(3px, 0, 0); }
-  100% { transform: translate3d(0, 0, 0); }
+  0% { transform: translate3d(0, 0, 0); filter: brightness(1); }
+  18% { transform: translate3d(14px, -3px, 0) scale(0.96); filter: brightness(1.55) saturate(1.4); }
+  44% { transform: translate3d(-6px, 1px, 0); filter: brightness(1.1); }
+  72% { transform: translate3d(4px, 0, 0); filter: brightness(1); }
+  100% { transform: translate3d(0, 0, 0); filter: brightness(1); }
 }
 
 @keyframes hit-recoil-left {
-  0% { transform: translate3d(0, 0, 0); }
-  18% { transform: translate3d(-10px, -2px, 0) scale(0.985); }
-  42% { transform: translate3d(5px, 1px, 0); }
-  68% { transform: translate3d(-3px, 0, 0); }
-  100% { transform: translate3d(0, 0, 0); }
+  0% { transform: translate3d(0, 0, 0); filter: brightness(1); }
+  18% { transform: translate3d(-14px, -3px, 0) scale(0.96); filter: brightness(1.5) saturate(1.4); }
+  44% { transform: translate3d(6px, 1px, 0); filter: brightness(1.1); }
+  72% { transform: translate3d(-4px, 0, 0); filter: brightness(1); }
+  100% { transform: translate3d(0, 0, 0); filter: brightness(1); }
 }
 
 @keyframes block-clang {
   0% { transform: scale(1); }
-  26% { transform: scale(1.028); }
-  60% { transform: scale(0.992); }
+  28% { transform: scale(1.05); filter: drop-shadow(0 0 18px rgba(89, 200, 248, 0.85)); }
   100% { transform: scale(1); }
 }
 
 @keyframes arena-shake {
   0% { transform: translate3d(0, 0, 0); }
-  20% { transform: translate3d(-4px, 2px, 0); }
-  45% { transform: translate3d(4px, -2px, 0); }
-  70% { transform: translate3d(-2px, 1px, 0); }
+  20% { transform: translate3d(-5px, 2px, 0); }
+  45% { transform: translate3d(5px, -2px, 0); }
+  70% { transform: translate3d(-2.5px, 1px, 0); }
   100% { transform: translate3d(0, 0, 0); }
 }
 
-.enemy-acting {
-  box-shadow: 0 0 0 2px var(--hp), 0 0 28px rgba(229, 72, 77, 0.38), 0 10px 24px rgba(0, 0, 0, 0.28);
-  animation: enemy-lunge 340ms var(--ease-out);
-}
-.enemy-hit-highlight {
-  box-shadow: 0 0 0 2px var(--hp), 0 0 24px rgba(229, 72, 77, 0.52);
-  animation: hit-recoil-right 260ms var(--ease-out);
-}
-.hero-hit-highlight {
-  box-shadow: 0 0 0 2px var(--hp), 0 0 26px rgba(229, 72, 77, 0.5);
-  animation: hit-recoil-left 280ms var(--ease-out);
-}
-.hero-block-highlight {
-  box-shadow: 0 0 0 2px var(--block), 0 0 26px rgba(56, 189, 248, 0.48);
-  animation: block-clang 260ms var(--ease-out);
-}
-.hero-attack-lunge {
-  animation: hero-lunge 240ms var(--ease-out);
-}
-.arena-shake {
-  animation: arena-shake 220ms var(--ease-out);
-}
-.poison-aura {
-  animation: poison-breathe 2.2s ease-in-out infinite;
-}
-.stance-wrath {
-  animation: aura-wrath 1.6s ease-in-out infinite;
-}
-.stance-calm {
-  animation: aura-calm 2.6s ease-in-out infinite;
-}
-.stance-divinity {
-  animation: aura-divinity 1.4s ease-in-out infinite;
-}
-.targeting-dash {
-  animation: arrow-dash 0.7s linear infinite;
+@keyframes aura-wrath {
+  0%, 100% { filter: drop-shadow(0 0 14px rgba(239, 68, 68, 0.65)); }
+  50% { filter: drop-shadow(0 0 26px rgba(249, 115, 22, 0.92)); }
 }
 
-/* Upgraded / Rare / Outcome Card Shimmer & Glow FX (GPU transform & opacity only) */
+@keyframes aura-calm {
+  0%, 100% { filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.58)); }
+  50% { filter: drop-shadow(0 0 24px rgba(125, 211, 252, 0.88)); }
+}
+
+@keyframes aura-divinity {
+  0%, 100% { filter: drop-shadow(0 0 16px rgba(192, 132, 252, 0.72)); }
+  50% { filter: drop-shadow(0 0 28px rgba(250, 204, 21, 0.95)); }
+}
+
+.enemy-acting {
+  animation: enemy-lunge 380ms var(--ease-out);
+}
+.enemy-hit-highlight {
+  animation: hit-recoil-right 280ms var(--ease-out);
+}
+.hero-hit-highlight {
+  animation: hit-recoil-left 300ms var(--ease-out);
+}
+.hero-block-highlight {
+  animation: block-clang 280ms var(--ease-out);
+}
+.hero-attack-lunge {
+  animation: hero-lunge 260ms var(--ease-out);
+}
+.arena-shake {
+  animation: arena-shake 230ms var(--ease-out);
+}
+@keyframes sts-monster-defeat {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+    filter: brightness(1.5) saturate(1.2);
+  }
+  32% {
+    transform: translate3d(10px, -4px, 0) scale(1.04);
+    opacity: 0.92;
+    filter: brightness(1.3) saturate(0.8);
+  }
+  100% {
+    transform: translate3d(6px, 24px, 0) scale(0.76);
+    opacity: 0;
+    filter: brightness(0.45) grayscale(0.8);
+  }
+}
+
+.sts-monster-defeated {
+  animation: sts-monster-defeat 520ms var(--ease-out) forwards;
+}
+.stance-wrath {
+  animation: aura-wrath 1.5s ease-in-out infinite;
+}
+.stance-calm {
+  animation: aura-calm 2.4s ease-in-out infinite;
+}
+.stance-divinity {
+  animation: aura-divinity 1.3s ease-in-out infinite;
+}
+
+/* Upgraded / Rare Card Shimmer & Glow FX */
 @keyframes card-sheen-sweep {
   0% {
     transform: translate3d(-150%, 0, 0) skewX(-20deg);
     opacity: 0;
   }
   12% {
-    opacity: 0.55;
+    opacity: 0.45;
   }
   42%, 100% {
     transform: translate3d(210%, 0, 0) skewX(-20deg);
     opacity: 0;
-  }
-}
-
-@keyframes upgraded-aura-pulse {
-  0%, 100% {
-    opacity: 0.55;
-  }
-  50% {
-    opacity: 1;
   }
 }
 
@@ -685,69 +861,40 @@ html[data-standalone='1'] .stage-shell {
   animation: card-sheen-sweep 5.2s var(--ease-out) infinite;
 }
 
-.card-upgraded-aura::before {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: inherit;
-  pointer-events: none;
-  box-shadow: 0 0 18px color-mix(in srgb, var(--card-accent, var(--buff)) 46%, transparent),
-    0 0 6px color-mix(in srgb, var(--card-accent, var(--buff)) 60%, #6ee7b7 30%);
-  animation: upgraded-aura-pulse 2.4s ease-in-out infinite;
-  z-index: -1;
-}
-
 .fx-outcome-upgrade-halo {
-  box-shadow: 0 0 0 1.5px rgba(52, 211, 153, 0.55), 0 0 32px rgba(52, 211, 153, 0.36);
-  background: radial-gradient(circle, rgba(52, 211, 153, 0.16), transparent 72%);
+  box-shadow: 0 0 0 2px rgba(104, 236, 126, 0.6), 0 0 32px rgba(104, 236, 126, 0.36);
+  background: radial-gradient(circle, rgba(104, 236, 126, 0.16), transparent 72%);
 }
 
 .fx-outcome-transform-halo {
-  box-shadow: 0 0 0 1.5px rgba(192, 132, 252, 0.6), 0 0 32px rgba(168, 85, 247, 0.38);
+  box-shadow: 0 0 0 2px rgba(192, 132, 252, 0.65), 0 0 32px rgba(168, 85, 247, 0.38);
   background: radial-gradient(circle, rgba(168, 85, 247, 0.18), transparent 72%);
 }
 
-/* Mobile GPU relief: skip full-screen feTurbulence filter & lighten blur radius on touch/small screens */
 @media (hover: none), (max-width: 768px) {
   .app-viewport::before,
   .stage-shell::before {
     display: none;
-  }
-  .glass-panel {
-    backdrop-filter: blur(10px) saturate(1.15);
-    -webkit-backdrop-filter: blur(10px) saturate(1.15);
-  }
-  .glass-panel-strong {
-    backdrop-filter: blur(12px) saturate(1.18);
-    -webkit-backdrop-filter: blur(12px) saturate(1.18);
-  }
-  .glass-pill {
-    backdrop-filter: blur(8px) saturate(1.12);
-    -webkit-backdrop-filter: blur(8px) saturate(1.12);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .card-deal-in,
   .num-pop,
-  .fx-poison-pill::after,
-  .fx-vuln-pill,
-  .fx-vuln-pill::after,
-  .fx-weak-pill::after,
-  .fx-buff-pill::after,
-  .fx-armor-pill::after,
+  .sts-idle-breathe,
+  .sts-intent-bob,
+  .sts-orb-spin,
+  .sts-orb-active,
+  .sts-reticle-pulse,
+  .sts-endturn-ready,
+  .sts-campfire-flicker,
+  .sts-ember,
   .hp-threat-pulse,
-  .threat-pulse,
-  .danger-shimmer,
-  .target-reticle,
-  .poison-aura,
   .stance-wrath,
   .stance-calm,
   .stance-divinity,
-  .targeting-dash,
   .card-upgrade-sheen,
   .card-rare-sheen,
-  .card-upgraded-aura::before,
   .enemy-acting,
   .enemy-hit-highlight,
   .hero-hit-highlight,
@@ -766,8 +913,8 @@ html[data-standalone='1'] .stage-shell {
 }
 
 .scroll-y::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 .scroll-y::-webkit-scrollbar-thumb {
   background: var(--glass-border-strong);

@@ -14,6 +14,7 @@ export function App() {
   const initEngine = useGameStore((s) => s.initEngine);
   const view = useGameStore((s) => s.view);
   const state = useGameStore((s) => s.state);
+  const choreo = useGameStore((s) => s.choreo);
   const resolvedTheme = useGameStore((s) => s.resolvedTheme);
 
   // Initialize WASM engine once + optional dev-only ?debug=1 eruda mobile console
@@ -30,7 +31,7 @@ export function App() {
 
   // Sync [data-theme], theme-color meta, and solid root background for seamless iOS PWA chrome
   useEffect(() => {
-    const bg = resolvedTheme === 'dark' ? '#0c0e14' : '#e8dfd0';
+    const bg = resolvedTheme === 'dark' ? '#11151b' : '#e5dac4';
     document.documentElement.setAttribute('data-theme', resolvedTheme);
     document.documentElement.style.backgroundColor = bg;
     document.body.style.backgroundColor = bg;
@@ -152,7 +153,12 @@ export function App() {
         ) : (
           <>
             <TopBar />
-            {state.inBattle && !state.done ? (
+            {(state.inBattle && !state.done) ||
+            (choreo.frozenState?.inBattle &&
+              (choreo.phase === 'discarding' ||
+                choreo.phase === 'enemy_turn' ||
+                choreo.phase === 'victory_settle' ||
+                choreo.phase === 'defeat_settle')) ? (
               <BattleScreen />
             ) : state.screen === 'MAP_SCREEN' && !state.done ? (
               <div className="flex-1 min-h-0 overflow-hidden">

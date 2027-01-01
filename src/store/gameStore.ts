@@ -59,14 +59,19 @@ export interface CardPlayVfx {
 }
 
 export interface TurnChoreography {
-  phase: 'idle' | 'discarding' | 'enemy_turn' | 'player_start';
+  phase: 'idle' | 'discarding' | 'enemy_turn' | 'player_start' | 'victory_settle' | 'defeat_settle';
   bannerText: string | null;
   bannerTone: 'enemy' | 'player';
-  /** Frozen pre-end-turn snapshot displayed while enemy animations play out */
+  /** Frozen pre-step snapshot displayed while turn or lethal settlement animations play out */
   frozenState: StsGameState | null;
-  /** Simulated live HP/Block ticks during enemy turn attacks */
+  /** Simulated live HP/Block/Energy ticks during enemy turn & lethal settlement */
   simPlayerHp: number | null;
   simPlayerBlock: number | null;
+  simPlayerEnergy: number | null;
+  simMonsterHp: Record<number, number> | null;
+  simMonsterBlock: Record<number, number> | null;
+  defeatedSlots: number[];
+  playedHandIndex: number | null;
   activeEnemySlot: number | null;
   activeEnemyActionText: string | null;
   activeEnemyIntent: string | null;
@@ -80,6 +85,11 @@ const IDLE_CHOREO: TurnChoreography = {
   frozenState: null,
   simPlayerHp: null,
   simPlayerBlock: null,
+  simPlayerEnergy: null,
+  simMonsterHp: null,
+  simMonsterBlock: null,
+  defeatedSlots: [],
+  playedHandIndex: null,
   activeEnemySlot: null,
   activeEnemyActionText: null,
   activeEnemyIntent: null,
@@ -171,7 +181,7 @@ function resolveTheme(mode: StoredSettings['theme']): 'light' | 'dark' {
 
 function applyTheme(theme: 'light' | 'dark'): void {
   if (typeof document !== 'undefined') {
-    const bg = theme === 'dark' ? '#0c0e14' : '#e8dfd0';
+    const bg = theme === 'dark' ? '#11151b' : '#e5dac4';
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.backgroundColor = bg;
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -377,7 +387,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     if (get().choreo.phase === 'idle') return;
     clearChoreoTimers();
     // Never bump battleEpoch here — BattleScreen tracks seen card IDs per turn so cards deal exactly ONCE
-    set({ choreo: IDLE_CHOREO });
+    set({ choreo: IDLE_CHOREO, popups: [], cardPlayVfx: null, monsterHitSlots: [] });
   },
 
   stepAction: (actionId) => {
@@ -474,16 +484,14 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         logs: [...cur.logs, ...diff.logs, ...enemyTurnLogs].slice(-80),
         inspectInfo: null,
         choreo: {
+          ...IDLE_CHOREO,
           phase: 'discarding',
           bannerText: '敌方回合',
           bannerTone: 'enemy',
           frozenState: prev,
           simPlayerHp: prev.battle!.player.hp,
           simPlayerBlock: prev.battle!.player.block,
-          activeEnemySlot: null,
           activeEnemyActionText: '手牌进入弃牌堆…',
-          activeEnemyIntent: null,
-          playerReact: 'none',
         },
       }));
 
@@ -547,9 +555,34 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
             set({ choreo: IDLE_CHOREO });
           }, Math.round(520 * speedMul));
         } else {
+          const livingSlots = livingEnemies.map((m) => m.slot);
+          const defeatedHpMap: Record<number, number> = {};
+          const defeatedBlkMap: Record<number, number> = {};
+          if (!next.lost) {
+            for (const s of livingSlots) {
+              defeatedHpMap[s] = 0;
+              defeatedBlkMap[s] = 0;
+            }
+          }
           if (next.lost) sfx.play('defeat');
           else sfx.play('victory');
-          set({ choreo: IDLE_CHOREO });
+          set((cur) => ({
+            choreo: {
+              ...cur.choreo,
+              phase: next.lost ? 'defeat_settle' : 'victory_settle',
+              bannerText: next.lost ? '征程终结' : '战斗胜利！',
+              bannerTone: next.lost ? 'enemy' : 'player',
+              activeEnemySlot: null,
+              activeEnemyActionText: null,
+              simPlayerHp: next.hp,
+              simMonsterHp: next.lost ? null : defeatedHpMap,
+              simMonsterBlock: next.lost ? null : defeatedBlkMap,
+              defeatedSlots: next.lost ? [] : livingSlots,
+            },
+          }));
+          scheduleChoreo(() => {
+            set({ choreo: IDLE_CHOREO, popups: [], cardPlayVfx: null, monsterHitSlots: [] });
+          }, Math.round(580 * speedMul));
         }
       }, cursor);
 
@@ -557,15 +590,19 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     }
 
     // Normal step (card play, potion, map node, rewards, event, etc.)
-    for (const s of diff.sfx.slice(0, 2)) sfx.play(s);
+    const isBattleEnded = Boolean(prev?.inBattle && prev.battle && (!next.inBattle || next.done) && typeof window !== 'undefined');
 
     let playVfx: CardPlayVfx | null = null;
+    let playedHandIdx: number | null = null;
+    let playedCard: HandCardView | null = null;
     let hitSlots: number[] = [];
     if (prev?.inBattle && prev.battle && actionId >= 0 && actionId < 50) {
       const h = Math.floor(actionId / 5);
       const t = actionId % 5;
       const played = prev.battle.hand[h];
       if (played) {
+        playedHandIdx = h;
+        playedCard = played;
         const { kind, accent } = classifyCardPlayVfx(played);
         const target: CardPlayVfx['target'] = played.needsTarget
           ? t
@@ -580,7 +617,130 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
           target,
         };
       }
+    } else if (prev?.inBattle && prev.battle && actionId >= 50 && actionId < 75) {
+      const slot = Math.floor((actionId - 50) / 5);
+      const t = (actionId - 50) % 5;
+      const pot = prev.potions[slot];
+      if (pot && !pot.empty) {
+        playVfx = {
+          id: vfxSeq++,
+          cardName: getPotionZh(pot.name).name,
+          kind: pot.needsTarget ? 'attack' : 'attack-aoe',
+          accent: '#4ade80',
+          target: pot.needsTarget ? t : 'aoe',
+        };
+      }
     }
+
+    // Lethal Battle-End Settlement Choreography:
+    // Show final hit VFX, lethal damage popup, monster HP dropping to 0 & dissolving,
+    // and brief Victory/Defeat banner BEFORE transitioning smoothly to Rewards/End screen!
+    if (isBattleEnded && prev && prev.battle) {
+      const speedMul = get().settings.fastMode ? 0.66 : 1;
+      const prevLiving = prev.battle.monsters.filter(
+        (m) => !m.gone && m.id !== 0 && !m.enumName.startsWith('INVALID'),
+      );
+      const livingSlots = prevLiving.map((m) => m.slot);
+      const simMonsterHp: Record<number, number> = {};
+      const simMonsterBlock: Record<number, number> = {};
+      const lethalPopups: FloatPopup[] = [...diff.popups];
+
+      if (!next.lost) {
+        for (const m of prevLiving) {
+          simMonsterHp[m.slot] = 0;
+          simMonsterBlock[m.slot] = 0;
+          const estDmg =
+            playedCard && playedCard.previewDamage[m.slot] !== undefined
+              ? playedCard.previewDamage[m.slot] * Math.max(1, playedCard.hits)
+              : m.hp + m.block;
+          lethalPopups.push({
+            id: vfxSeq++,
+            target: m.slot,
+            text: `-${Math.max(1, estDmg)}`,
+            tone: 'damage',
+          });
+        }
+      }
+
+      const lethalHitSlots = !next.lost
+        ? typeof playVfx?.target === 'number'
+          ? [playVfx.target]
+          : livingSlots
+        : [];
+
+      const initialSfx = diff.sfx.filter((s) => s !== 'victory' && s !== 'defeat');
+      for (const s of initialSfx.slice(0, 2)) sfx.play(s);
+      if (initialSfx.length === 0) sfx.play('attack');
+
+      const spentCost =
+        playedCard && !playedCard.xCost && playedCard.costForTurn > 0
+          ? playedCard.costForTurn
+          : playedCard?.xCost
+            ? prev.battle.player.energy
+            : 0;
+
+      set((cur) => ({
+        state: next,
+        hasAutosave: true,
+        autosaveSummary: save,
+        selectedHandIndex: null,
+        selectedPotionSlot: null,
+        hoveredMonsterSlot: null,
+        battleStartStep: nextBattleStart,
+        cardPlayVfx: playVfx,
+        monsterHitSlots: lethalHitSlots,
+        popups: [...cur.popups.slice(-4), ...lethalPopups],
+        logs: [...cur.logs, ...diff.logs].slice(-80),
+        inspectInfo: null,
+        choreo: {
+          ...IDLE_CHOREO,
+          phase: next.lost ? 'defeat_settle' : 'victory_settle',
+          bannerText: null,
+          bannerTone: next.lost ? 'enemy' : 'player',
+          frozenState: prev,
+          simPlayerHp: next.hp,
+          simPlayerBlock: prev.battle!.player.block,
+          simPlayerEnergy: Math.max(0, prev.battle!.player.energy - spentCost),
+          simMonsterHp: next.lost ? null : simMonsterHp,
+          simMonsterBlock: next.lost ? null : simMonsterBlock,
+          defeatedSlots: [],
+          playedHandIndex: playedHandIdx,
+          playerReact: next.lost ? 'hit' : 'none',
+        },
+      }));
+
+      clearChoreoTimers();
+
+      // Beat 2: Monster(s) dissolve in defeat + Victory/Defeat banner sweeps in
+      scheduleChoreo(() => {
+        if (next.lost) sfx.play('defeat');
+        else sfx.play('victory');
+        set((cur) => ({
+          cardPlayVfx: null,
+          monsterHitSlots: [],
+          choreo: {
+            ...cur.choreo,
+            bannerText: next.lost ? '征程终结' : '战斗胜利！',
+            bannerTone: next.lost ? 'enemy' : 'player',
+            defeatedSlots: next.lost ? [] : livingSlots,
+          },
+        }));
+      }, Math.round(270 * speedMul));
+
+      // Beat 3: Smoothly hand off to Rewards / Boss Relic / End Screen
+      scheduleChoreo(() => {
+        set({
+          choreo: IDLE_CHOREO,
+          popups: [],
+          cardPlayVfx: null,
+          monsterHitSlots: [],
+        });
+      }, Math.round(920 * speedMul));
+
+      return true;
+    }
+
+    for (const s of diff.sfx.slice(0, 2)) sfx.play(s);
     if (prev?.inBattle && next.inBattle && prev.battle && next.battle) {
       hitSlots = next.battle.monsters
         .filter((nm) => {

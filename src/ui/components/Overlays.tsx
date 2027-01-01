@@ -107,8 +107,8 @@ export function Overlays() {
               exit={{ scale: 0.95, opacity: 0 }}
               transition={MODAL_TRANSITION}
               onClick={(e) => e.stopPropagation()}
-              className="glass-panel-strong w-full max-w-md rounded-2xl p-5 space-y-4 shadow-2xl"
-              style={{ border: '1.5px solid var(--hp)' }}
+              className="sts-iron-panel-gold w-full max-w-md rounded-xl p-5 space-y-4 shadow-2xl"
+              style={{ borderColor: 'var(--hp)' }}
             >
               <div>
                 <h3 className="font-serif font-extrabold" style={{ fontSize: 'var(--text-heading)', color: 'var(--hp)' }}>
@@ -565,7 +565,7 @@ export function Overlays() {
               exit={{ scale: 0.96, opacity: 0 }}
               transition={MODAL_TRANSITION}
               onClick={(e) => e.stopPropagation()}
-              className="glass-panel-strong w-full max-h-[86cqh] flex flex-col rounded-2xl p-4 sm:p-5 space-y-3"
+              className="sts-iron-panel-gold w-full max-h-[86cqh] flex flex-col rounded-xl p-4 sm:p-5 space-y-3"
               style={{ maxWidth: 'min(88cqw, 520px)' }}
             >
               <div className="flex items-start justify-between gap-3 shrink-0">
@@ -686,7 +686,7 @@ function ModalFrame({
         exit={{ scale: 0.96, opacity: 0 }}
         transition={MODAL_TRANSITION}
         onClick={(e) => e.stopPropagation()}
-        className="glass-panel-strong flex max-h-[88cqh] w-full flex-col rounded-2xl"
+        className="sts-iron-panel-gold flex max-h-[88cqh] w-full flex-col rounded-xl"
         style={{
           maxWidth: wide ? 'min(94cqw, 1120px)' : 'min(92cqw, 900px)',
           padding: 'clamp(12px, 1.5cqw, 22px)',
@@ -1029,10 +1029,10 @@ function OutcomeRevealModal({
         exit={{ scale: 0.96, y: 6, opacity: 0 }}
         transition={MODAL_TRANSITION}
         onClick={(e) => e.stopPropagation()}
-        className="glass-panel-strong flex max-h-[88cqh] w-full flex-col rounded-2xl overflow-hidden shadow-2xl"
+        className="sts-iron-panel-gold flex max-h-[88cqh] w-full flex-col rounded-xl overflow-hidden shadow-2xl"
         style={{
           maxWidth: hasCards ? 'min(92cqw, 780px)' : 'min(88cqw, 520px)',
-          border: `1.5px solid ${accentColor}`,
+          borderColor: accentColor,
         }}
       >
         <div className="h-[3px] w-full shrink-0" style={{ background: accentColor }} />

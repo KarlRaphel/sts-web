@@ -1,5 +1,3 @@
-import { HeartIcon, ShieldIcon } from './Icons.tsx';
-
 export interface HpBlockBarProps {
   hp: number;
   maxHp: number;
@@ -10,6 +8,12 @@ export interface HpBlockBarProps {
   showNumbers?: boolean;
 }
 
+/**
+ * Authentic Slay the Spire Health & Block Bar:
+ * - Dark beveled trough with vivid crimson fill and centered black-outlined `HP/MAX` text
+ * - When Block > 0, an iconic blue metallic shield emblem protrudes on the left edge
+ *   with the Block numeral centered inside, and the bar outline glows icy cerulean blue.
+ */
 export function HpBlockBar({
   hp,
   maxHp,
@@ -29,96 +33,83 @@ export function HpBlockBar({
   const hasBlock = block > 0;
   const isLethal = threat > 0 && threat >= safeHp && safeHp > 0;
 
-  const iconSize = compact ? '12px' : '14px';
-  const trackHeight = compact ? '7px' : '9px';
+  const barH = compact ? 'clamp(13px, 1.85cqh, 16px)' : 'clamp(15px, 2.1cqh, 19px)';
+  const shieldSz = compact ? 'clamp(22px, 3cqh, 26px)' : 'clamp(25px, 3.4cqh, 30px)';
 
   return (
-    <div className="w-full flex flex-col gap-[3px]">
-      {showNumbers && (
+    <div
+      className="relative w-full flex items-center"
+      style={{ paddingLeft: hasBlock ? '10px' : '0px', transition: 'padding-left 150ms ease' }}
+    >
+      {/* Left-Protruding Authentic STS Blue Block Shield */}
+      {hasBlock && (
         <div
-          className="flex items-center justify-between gap-1.5 leading-none"
-          style={{ fontSize: compact ? 'var(--text-micro)' : 'var(--text-caption)' }}
+          className="absolute left-0 top-1/2 -translate-y-1/2 z-20 flex items-center justify-center pointer-events-none"
+          style={{ width: shieldSz, height: shieldSz }}
+          title={`当前格挡：${block}`}
         >
-          <div className="flex items-center gap-1 min-w-0">
-            <HeartIcon
-              className="shrink-0"
-              style={{ width: iconSize, height: iconSize, color: 'var(--hp)' }}
+          <svg
+            viewBox="0 0 32 34"
+            className="w-full h-full drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)]"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="sts-block-shield-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#8ce2ff" />
+                <stop offset="48%" stopColor="#3ba8e6" />
+                <stop offset="100%" stopColor="#1b5c91" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M16 2 L29 6.5 V15.5 C29 23.2 23.5 29.2 16 32 C8.5 29.2 3 23.2 3 15.5 V6.5 Z"
+              fill="url(#sts-block-shield-grad)"
+              stroke="#d9f4ff"
+              strokeWidth="2"
+              strokeLinejoin="round"
             />
-            <span className="tabular-nums font-mono font-bold" style={{ color: 'var(--ink)' }}>
-              <span key={safeHp} className="num-pop">
-                {safeHp}
-              </span>
-              <span className="font-normal" style={{ color: 'var(--ink-soft)' }}>
-                /{safeMax}
-              </span>
-            </span>
-
-            {threat > 0 && (
-              <span
-                className="tabular-nums font-mono font-bold rounded px-1 py-[1px] leading-none shrink-0"
-                style={{
-                  fontSize: 'var(--text-micro)',
-                  color: isLethal ? '#ffffff' : '#fbbf24',
-                  background: isLethal ? 'var(--hp)' : 'rgba(245, 158, 11, 0.18)',
-                  border: isLethal
-                    ? '1px solid rgba(254, 202, 202, 0.6)'
-                    : '1px solid rgba(245, 158, 11, 0.42)',
-                }}
-              >
-                -{threat}
-              </span>
-            )}
-          </div>
-
-          {hasBlock && (
-            <span
-              className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-[1px] font-mono font-bold leading-none shrink-0"
-              style={{
-                fontSize: compact ? 'var(--text-micro)' : 'var(--text-caption)',
-                color: 'var(--block)',
-                background: 'var(--block-soft)',
-                border: '1px solid color-mix(in srgb, var(--block) 62%, transparent)',
-              }}
-            >
-              <ShieldIcon
-                className="shrink-0"
-                style={{ width: compact ? '10px' : '12px', height: compact ? '10px' : '12px' }}
-              />
-              <span key={block} className="num-pop tabular-nums">
-                {block}
-              </span>
-            </span>
-          )}
+          </svg>
+          <span
+            key={block}
+            className="num-pop sts-stroke-strong tabular-nums absolute font-mono font-extrabold leading-none"
+            style={{
+              fontSize: compact ? '10.5px' : '12px',
+              color: '#ffffff',
+            }}
+          >
+            {block}
+          </span>
         </div>
       )}
 
-      {/* Dual-Layer Sculpted HP + Threat + Block Track */}
+      {/* Recessed Beveled HP Bar Track */}
       <div
-        className="relative w-full rounded-full overflow-hidden"
+        className="relative w-full rounded-[4px] overflow-hidden"
         style={{
-          height: trackHeight,
-          background: 'var(--card-well)',
+          height: barH,
+          background: 'linear-gradient(180deg, #1b1719 0%, #2a2224 100%)',
           border: hasBlock
-            ? '1.5px solid var(--block)'
-            : '1px solid var(--glass-border)',
+            ? '1.5px solid #7cd8ff'
+            : '1.5px solid rgba(18, 14, 16, 0.92)',
           boxShadow: hasBlock
-            ? '0 0 10px var(--block-soft), inset 0 1px 2px rgba(0, 0, 0, 0.35)'
-            : 'inset 0 1px 2px rgba(0, 0, 0, 0.35)',
-          transition: 'border-color 180ms ease, box-shadow 180ms ease',
+            ? '0 0 12px rgba(89, 200, 248, 0.45), inset 0 2px 3px rgba(0, 0, 0, 0.72)'
+            : '0 2px 5px rgba(0, 0, 0, 0.65), inset 0 2px 3px rgba(0, 0, 0, 0.72)',
+          transition: 'border-color 160ms ease, box-shadow 160ms ease',
         }}
       >
-        {/* Base Surviving HP Bar */}
+        {/* Surviving Crimson HP Fill */}
         <div
-          className="absolute inset-y-0 left-0 rounded-full"
+          className="absolute inset-y-0 left-0"
           style={{
             width: `${survivingPct}%`,
-            background: 'linear-gradient(90deg, color-mix(in srgb, var(--hp) 82%, #680a0f), var(--hp) 68%, color-mix(in srgb, var(--hp) 84%, #fca5a5))',
+            background: hasBlock
+              ? 'linear-gradient(180deg, #56b5e8 0%, #2c7bb8 55%, #1d578a 100%)'
+              : 'linear-gradient(180deg, #ef5350 0%, #c62828 52%, #8e1616 100%)',
             boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.28)',
-            transition: 'width 240ms var(--ease-out)',
+            transition: 'width 240ms var(--ease-out), background 180ms ease',
           }}
         />
 
-        {/* Threatened Right-Edge HP Preview Slice */}
+        {/* Incoming Unblocked Damage Preview Segment */}
         {threatPct > 0 && (
           <div
             className="hp-threat-pulse absolute inset-y-0"
@@ -126,22 +117,39 @@ export function HpBlockBar({
               left: `${survivingPct}%`,
               width: `${threatPct}%`,
               background:
-                'repeating-linear-gradient(-45deg, rgba(251, 191, 36, 0.92) 0px, rgba(251, 191, 36, 0.92) 4px, rgba(229, 72, 77, 0.94) 4px, rgba(229, 72, 77, 0.94) 8px)',
-              boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.32)',
+                'repeating-linear-gradient(-45deg, rgba(251, 191, 36, 0.95) 0px, rgba(251, 191, 36, 0.95) 4px, rgba(220, 38, 38, 0.95) 4px, rgba(220, 38, 38, 0.95) 8px)',
               transition: 'left 240ms var(--ease-out), width 240ms var(--ease-out)',
             }}
           />
         )}
 
-        {/* Cerulean Armor Shimmer Overlay when Block > 0 */}
-        {hasBlock && (
-          <div
-            className="pointer-events-none absolute inset-0 rounded-full"
-            style={{
-              background:
-                'linear-gradient(180deg, rgba(125, 211, 252, 0.42) 0%, rgba(56, 189, 248, 0.08) 55%, transparent 100%)',
-            }}
-          />
+        {/* Centered Crisp Outlined HP Readout Inside Bar (Iconic STS) */}
+        {showNumbers && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center gap-1 px-1.5">
+            <span
+              className="sts-stroke-strong tabular-nums font-mono font-extrabold leading-none"
+              style={{
+                fontSize: compact ? 'clamp(9.5px, 1.25cqh, 11.5px)' : 'clamp(10.5px, 1.45cqh, 13px)',
+                color: '#fffcf5',
+              }}
+            >
+              <span key={safeHp} className="num-pop">
+                {safeHp}
+              </span>
+              /{safeMax}
+            </span>
+            {threat > 0 && (
+              <span
+                className="sts-stroke-strong tabular-nums font-mono font-extrabold leading-none"
+                style={{
+                  fontSize: compact ? '9px' : '10.5px',
+                  color: isLethal ? '#ff8888' : '#fde047',
+                }}
+              >
+                (-{threat})
+              </span>
+            )}
+          </div>
         )}
       </div>
     </div>

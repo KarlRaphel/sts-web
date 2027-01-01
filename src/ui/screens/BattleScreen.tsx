@@ -10,12 +10,10 @@ import {
   getMonsterZh,
   getOrbZh,
   getPlayerStatusZh,
-  getRelicZh,
   getStanceZh,
 } from '../../data/zh/index.ts';
-import type { HandCardView, MonsterView } from '../../engine/types.ts';
+import type { HandCardView, MonsterView, OrbView } from '../../engine/types.ts';
 import { useGameStore } from '../../store/gameStore.ts';
-import { RelicArt } from '../components/AtlasArt.tsx';
 import { CardTile } from '../components/CardTile.tsx';
 import { EnergyMeter } from '../components/EnergyMeter.tsx';
 import { HeroArt, MonsterArt } from '../components/EntityArt.tsx';
@@ -68,7 +66,6 @@ export function BattleScreen() {
   const [hoveredHandIdx, setHoveredHandIdx] = useState<number | null>(null);
   const [handTrackW, setHandTrackW] = useState<number>(0);
 
-  // Only enable hover elevation on true mouse/trackpad devices (prevents sticky hover z-index on iOS touch)
   const canHover = useMemo(
     () =>
       typeof window !== 'undefined' &&
@@ -77,7 +74,6 @@ export function BattleScreen() {
     [],
   );
 
-  // Clear hover whenever hand composition, turn, or selected card changes so z-index never sticks
   useEffect(() => {
     setHoveredHandIdx(null);
   }, [battleEpoch, realState?.battle?.turn, realState?.battle?.hand.length, selectedHandIndex]);
@@ -94,11 +90,6 @@ export function BattleScreen() {
     return () => ro.disconnect();
   }, []);
 
-  // Track which card instance keys have ALREADY played their one-shot deal-in animation
-  // for the current (battleEpoch, turn). This guarantees EVERY card deals in EXACTLY ONCE:
-  // - playing a card NEVER re-animates surviving neighbor cards
-  // - drawing mid-turn animates ONLY the newly drawn card(s)
-  // - skipping choreography NEVER causes a double deal!
   const seenDealRef = useRef<{ epoch: number; turn: number; keys: Set<string> }>({
     epoch: -1,
     turn: -1,
@@ -106,7 +97,13 @@ export function BattleScreen() {
   });
 
   const isChoreoFrozen =
-    (choreo.phase === 'discarding' || choreo.phase === 'enemy_turn') && choreo.frozenState !== null;
+    (choreo.phase === 'discarding' ||
+      choreo.phase === 'enemy_turn' ||
+      choreo.phase === 'victory_settle' ||
+      choreo.phase === 'defeat_settle') &&
+    choreo.frozenState !== null;
+  const isTurnDiscarding = choreo.phase === 'discarding' || choreo.phase === 'enemy_turn';
+  const isSettlingBattleEnd = choreo.phase === 'victory_settle' || choreo.phase === 'defeat_settle';
   const state = isChoreoFrozen ? choreo.frozenState! : realState;
   const battle = state?.battle;
 
@@ -115,7 +112,6 @@ export function BattleScreen() {
     [battle, battleEpoch],
   );
 
-  // Compute which keys are brand new on this render (when NOT frozen in enemy turn)
   const newKeySet = new Set<string>();
   if (battle && !isChoreoFrozen) {
     const prev = seenDealRef.current;
@@ -127,7 +123,6 @@ export function BattleScreen() {
     }
   }
 
-  // Mark currently visible real hand keys as seen right after paint
   useLayoutEffect(() => {
     if (!battle || isChoreoFrozen) return;
     const prev = seenDealRef.current;
@@ -164,7 +159,7 @@ export function BattleScreen() {
     return validTargets[0] ?? null;
   })();
 
-  const selectedCardAccent = selectedCard ? getCardVisualTheme(selectedCard).artAccent : '#f4c66c';
+  const selectedCardAccent = selectedCard ? getCardVisualTheme(selectedCard).artAccent : '#ff5a52';
 
   const recomputeArrow = () => {
     const arenaEl = arenaRef.current;
@@ -188,26 +183,24 @@ export function BattleScreen() {
         const hRect = hEl.getBoundingClientRect();
         const cardBtn = hEl.querySelector('.sts-card') as HTMLElement | null;
         const baseH = cardBtn ? cardBtn.offsetHeight : hRect.height;
-        // Exact top-center edge of the lifted selected card (translateY(-14px) + scale(1.06) from bottom origin)
-        const liftDelta = 14 + baseH * 0.06;
+        const liftDelta = 24 + baseH * 0.12;
         x1 = hRect.left - aRect.left + hRect.width * 0.5;
-        y1 = hRect.top - aRect.top - liftDelta - 2;
+        y1 = hRect.top - aRect.top - liftDelta + 4;
       }
     } else if (isTargetingPotion) {
-      x1 = aRect.width * 0.62;
+      x1 = aRect.width * 0.36;
       y1 = 8;
       fromTop = true;
     }
     const x2 = tRect.left - aRect.left + tRect.width * 0.5;
-    // Target bottom-center of monster pedestal for cards (or top-center when throwing a potion from TopBar)
-    const y2 = fromTop ? tRect.top - aRect.top - 6 : tRect.bottom - aRect.top + 5;
+    const y2 = tRect.top - aRect.top + tRect.height * 0.44;
     setArrow({
       x1,
       y1,
       x2,
       y2,
       fromTop,
-      accent: isTargetingCard ? selectedCardAccent : '#34d399',
+      accent: isTargetingCard ? '#ff5c54' : '#4ade80',
     });
   };
 
@@ -221,7 +214,6 @@ export function BattleScreen() {
     return () => window.removeEventListener('resize', recomputeArrow);
   }, [isTargeting, activeTargetSlot, selectedHandIndex]);
 
-  // Anchor card cast VFX directly onto the actual target (single monster, AOE monster group, or hero)
   useLayoutEffect(() => {
     const arenaEl = arenaRef.current;
     if (!arenaEl || !cardPlayVfx) {
@@ -234,7 +226,7 @@ export function BattleScreen() {
       const r = el.getBoundingClientRect();
       return {
         x: r.left - aRect.left + r.width * 0.5,
-        y: r.top - aRect.top + r.height * 0.5,
+        y: r.top - aRect.top + r.height * 0.45,
       };
     };
 
@@ -257,7 +249,7 @@ export function BattleScreen() {
         const maxB = Math.max(...rects.map((r) => r.bottom));
         setVfxAnchor({
           x: (minL + maxR) * 0.5 - aRect.left,
-          y: (minT + maxB) * 0.5 - aRect.top,
+          y: (minT + maxB) * 0.46 - aRect.top,
         });
         return;
       }
@@ -270,11 +262,12 @@ export function BattleScreen() {
   const player = battle.player;
   const shownHp = isChoreoFrozen && choreo.simPlayerHp !== null ? choreo.simPlayerHp : player.hp;
   const shownBlock = isChoreoFrozen && choreo.simPlayerBlock !== null ? choreo.simPlayerBlock : player.block;
+  const shownEnergy = isChoreoFrozen && choreo.simPlayerEnergy !== null ? choreo.simPlayerEnergy : player.energy;
   const charMeta = getCharacterMeta(state.character);
 
   const visibleMonsters = battle.monsters.filter(isValidMonster);
   const hideIntents = Boolean(battle.hideIntents || state.relics.some((r) => r.enumName === 'RUNIC_DOME'));
-  const counterRelics = state.relics.filter((r) => r.counter >= 0);
+  const hasPlayableCard = battle.hand.some((c) => c.playable);
 
   const { totalIncomingDamage, projectedHpLoss } = (() => {
     if (hideIntents) return { totalIncomingDamage: 0, projectedHpLoss: 0 };
@@ -385,18 +378,19 @@ export function BattleScreen() {
           : '';
 
   const handCount = battle.hand.length;
-  // Exact dynamic overlap so 5..10 cards NEVER encroach on Draw Pile or End Turn on ANY screen width
   const handOverlapPx = (() => {
     if (handCount <= 1 || handTrackW <= 0) return 0;
-    const sampleW = handRefs.current[0]?.offsetWidth || 128;
-    const safeTrackW = Math.max(200, handTrackW - 20);
-    const desiredGap = 8;
+    const sampleW = handRefs.current[0]?.offsetWidth || 124;
+    const safeTrackW = Math.max(200, handTrackW - 24);
+    const desiredGap = 4;
     const needed = handCount * sampleW + (handCount - 1) * desiredGap;
-    if (needed <= safeTrackW) return 0;
+    if (needed <= safeTrackW) return -2;
     const step = (safeTrackW - sampleW) / (handCount - 1);
-    return Math.max(-Math.round(sampleW * 0.48), Math.floor(step - sampleW));
+    return Math.max(-Math.round(sampleW * 0.52), Math.floor(step - sampleW));
   })();
   let dealOrdinal = 0;
+
+  const monsterScaleFactor = visibleMonsters.length >= 4 ? 0.78 : visibleMonsters.length === 3 ? 0.88 : 1;
 
   return (
     <div
@@ -411,451 +405,564 @@ export function BattleScreen() {
       }}
       className="relative flex flex-1 flex-col justify-between overflow-hidden"
       style={{
-        paddingTop: 'clamp(4px, 0.7cqh, 10px)',
-        paddingLeft: 'calc(clamp(8px, 1.4cqw, 20px) + var(--safe-left, 0px))',
-        paddingRight: 'calc(clamp(8px, 1.4cqw, 20px) + var(--safe-right, 0px))',
+        paddingLeft: 'calc(clamp(8px, 1.4cqw, 22px) + var(--safe-left, 0px))',
+        paddingRight: 'calc(clamp(8px, 1.4cqw, 22px) + var(--safe-right, 0px))',
         paddingBottom: 'var(--safe-bottom-slim, 4px)',
       }}
     >
-      {/* LAYER 0: Act-Specific Architectural Atmosphere (100% edge-to-edge, zero safe-area seam!) */}
+      {/* LAYER 0: Act-Specific Architectural Spire Backdrop + Perspective Stone Floor */}
       <ActBackdrop act={state.act} />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-0"
+        style={{
+          height: '44%',
+          background: 'var(--stage-floor-surface)',
+        }}
+      />
 
-      {/* LAYER 3: Targeting Bezier Arrow & Target-Anchored Card Cast VFX */}
+      {/* LAYER 3: Authentic STS Segmented Targeting Arrow & Combat Impact VFX */}
       <VfxLayer arrow={arrow} cardPlayVfx={cardPlayVfx} vfxAnchor={vfxAnchor} />
 
-      {/* LAYER 3: Turn & Enemy Action Choreography Banner (zero layout shift) */}
+      {/* LAYER 3: Authentic Slay the Spire Full-Width Horizontal Slash Turn Banner */}
       <AnimatePresence>
         {choreo.bannerText && (
           <motion.div
             key={`${choreo.phase}-${choreo.bannerText}`}
-            initial={{ opacity: 0, y: -12, scale: 0.94 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.96 }}
+            initial={{ opacity: 0, scaleY: 0.75 }}
+            animate={{ opacity: 1, scaleY: 1 }}
+            exit={{ opacity: 0, scaleY: 0.85 }}
             transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
-            className="pointer-events-none absolute top-[clamp(6px,1.2cqh,14px)] left-1/2 -translate-x-1/2 z-40 flex flex-col items-center gap-1.5"
+            className="pointer-events-none absolute inset-x-0 top-[28%] z-40 flex flex-col items-center justify-center py-3"
+            style={{
+              background:
+                choreo.bannerTone === 'enemy'
+                  ? 'linear-gradient(90deg, transparent 0%, rgba(110, 18, 22, 0.88) 22%, rgba(145, 24, 28, 0.92) 50%, rgba(110, 18, 22, 0.88) 78%, transparent 100%)'
+                  : 'linear-gradient(90deg, transparent 0%, rgba(20, 26, 36, 0.88) 22%, rgba(28, 36, 48, 0.94) 50%, rgba(20, 26, 36, 0.88) 78%, transparent 100%)',
+              borderTop:
+                choreo.bannerTone === 'enemy'
+                  ? '1.5px solid rgba(252, 165, 165, 0.52)'
+                  : '1.5px solid rgba(247, 207, 115, 0.62)',
+              borderBottom:
+                choreo.bannerTone === 'enemy'
+                  ? '1.5px solid rgba(252, 165, 165, 0.52)'
+                  : '1.5px solid rgba(247, 207, 115, 0.62)',
+            }}
           >
             <div
-              className="rounded-full px-5 py-1 font-serif font-extrabold tracking-widest shadow-xl"
+              className="sts-stroke-strong font-serif font-extrabold tracking-[0.18em]"
               style={{
-                fontSize: 'var(--text-body)',
-                background:
-                  choreo.bannerTone === 'enemy'
-                    ? 'linear-gradient(90deg, rgba(165, 32, 42, 0.96), rgba(215, 62, 68, 0.96))'
-                    : 'linear-gradient(90deg, rgba(168, 114, 24, 0.96), rgba(223, 163, 67, 0.96))',
-                color: choreo.bannerTone === 'enemy' ? '#fff5f5' : '#141008',
-                border: '1px solid rgba(255,248,232,0.38)',
+                fontSize: 'clamp(20px, 3.2cqh, 36px)',
+                color: choreo.bannerTone === 'enemy' ? '#ffd4d4' : '#fae09e',
               }}
             >
               {choreo.bannerText}
             </div>
-
             {choreo.activeEnemyActionText && (
               <div
-                className="glass-panel-strong rounded-full px-3.5 py-1 font-semibold shadow-lg flex items-center gap-2"
-                style={{ fontSize: 'var(--text-caption)', color: 'var(--ink)' }}
+                className="sts-stroke mt-1 font-semibold flex items-center gap-2"
+                style={{ fontSize: 'var(--text-caption)', color: '#f5efe2' }}
               >
                 <span>{choreo.activeEnemyActionText}</span>
-                <span style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}>
-                  (轻点跳过)
-                </span>
+                <span style={{ fontSize: 'var(--text-micro)', color: '#c4bba8' }}>(轻点跳过)</span>
               </div>
             )}
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* LAYER 3: Targeting Hint Pill anchored to empty top-right of Meta Row (never overlaps Threat Pill or Monster Intent on narrow phones!) */}
-      <AnimatePresence>
-        {isTargeting && (
-          <motion.div
-            key="targeting-hint"
-            initial={{ opacity: 0, y: -6, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -4, scale: 0.96 }}
-            transition={{ duration: 0.14, ease: [0.23, 1, 0.32, 1] }}
-            className="pointer-events-auto absolute top-[clamp(3px,0.55cqh,8px)] z-35 flex items-center gap-2 rounded-full px-3 py-0.5 shadow-xl"
-            style={{
-              right: 'calc(clamp(8px, 1.4cqw, 20px) + var(--safe-right, 0px))',
-              background: 'var(--glass-bg-strong)',
-              border: `1.5px solid ${isTargetingCard ? selectedCardAccent : '#34d399'}`,
-            }}
+      {/* Quiet Ambient Encounter & Turn Telemetry (Top-Left, unobtrusive) */}
+      <div className="relative z-15 flex items-center justify-between gap-2 pt-0.5 shrink-0 pointer-events-none">
+        <div className="flex items-center gap-2 min-w-0">
+          <span
+            className="sts-stage-text font-serif font-bold whitespace-nowrap"
+            style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}
           >
-            <span className="font-bold whitespace-nowrap" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink)' }}>
-              {isTargetingCard && selectedCard
-                ? `点击目标敌人打出「${getCardZh(selectedCard.enumName, selectedCard.upgraded).name}」`
-                : '点击目标敌人使用药水'}
+            第 {battle.turn + 1} 回合 · {getEncounterZh(battle.encounter)}
+          </span>
+          {!isChoreoFrozen && !hideIntents && totalIncomingDamage > 0 && projectedHpLoss > 0 && (
+            <span
+              className="sts-stroke tabular-nums inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono font-bold"
+              style={{
+                fontSize: 'var(--text-micro)',
+                background: 'rgba(130, 18, 22, 0.72)',
+                border: '1px solid rgba(248, 113, 113, 0.55)',
+                color: '#fecaca',
+              }}
+            >
+              来袭 {totalIncomingDamage} · 预计 -{projectedHpLoss}
             </span>
+          )}
+          {!isChoreoFrozen && hideIntents && (
+            <span
+              className="rounded px-1.5 py-0.5 font-semibold"
+              style={{
+                fontSize: 'var(--text-micro)',
+                background: 'var(--dome-bg)',
+                border: '1px solid var(--dome-border)',
+                color: 'var(--dome-color)',
+              }}
+            >
+              符文圆顶
+            </span>
+          )}
+        </div>
+
+        {/* Targeting Prompt Pill (top-right, pointer-events-auto) */}
+        <AnimatePresence>
+          {isTargeting && (
+            <motion.div
+              key="targeting-hint"
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.14 }}
+              className="pointer-events-auto sts-iron-panel-gold flex items-center gap-2 rounded-full px-3 py-0.5"
+            >
+              <span className="font-bold whitespace-nowrap" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink)' }}>
+                {isTargetingCard && selectedCard
+                  ? `选择目标打出「${getCardZh(selectedCard.enumName, selectedCard.upgraded).name}」`
+                  : '选择目标投掷药水'}
+              </span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedHandIndex(null);
+                  setSelectedPotionSlot(null);
+                }}
+                className="pressable rounded-full px-2 py-0.5 font-semibold cursor-pointer"
+                style={{ fontSize: 'var(--text-micro)', background: 'var(--card-well)', color: 'var(--ink-soft)' }}
+              >
+                取消
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {/* LAYER 1: Authentic Slay the Spire Open Dungeon Battlefield Stage (ZERO dashboard boxes!) */}
+      <div
+        className={`relative z-10 flex flex-1 items-end justify-between min-h-0 px-[clamp(14px,4cqw,64px)] pb-[clamp(8px,4.5cqh,48px)] ${
+          choreo.playerReact === 'hit' || monsterHitSlots.length > 0 ? 'arena-shake' : ''
+        }`}
+      >
+        {/* LEFT STAGE: Free-Standing Hero on Dungeon Floor */}
+        <div
+          ref={heroRef}
+          className="relative flex flex-col items-center shrink-0"
+          style={{ width: 'clamp(146px, 24cqw, 248px)' }}
+        >
+          {/* Floating Damage / Block / Heal Popups above Hero */}
+          <div className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1">
+            <AnimatePresence>
+              {playerPopups.map((p) => (
+                <motion.span
+                  key={p.id}
+                  initial={{ opacity: 0, y: 12, scale: 0.85 }}
+                  animate={{ opacity: 1, y: -18, scale: 1.15 }}
+                  exit={{ opacity: 0, y: -34 }}
+                  transition={{ duration: 0.36, ease: [0.23, 1, 0.32, 1] }}
+                  className="sts-stroke-strong tabular-nums font-serif font-extrabold whitespace-nowrap"
+                  style={{
+                    fontSize: 'clamp(18px, 2.5cqh, 28px)',
+                    color:
+                      p.tone === 'damage'
+                        ? '#ff5a52'
+                        : p.tone === 'block'
+                          ? '#66d4ff'
+                          : p.tone === 'heal'
+                            ? '#68f782'
+                            : '#fae08c',
+                  }}
+                >
+                  {p.text}
+                </motion.span>
+              ))}
+            </AnimatePresence>
+          </div>
+
+          {/* Defect Orbiting Orbs Halo Arc ABOVE Hero's Head (Authentic STS!) */}
+          {player.orbSlots > 0 && (
+            <DefectOrbArc
+              orbs={player.orbs}
+              onInspectOrb={(orb, idx) => {
+                const ozh = getOrbZh(orb.type);
+                setInspectInfo({
+                  title: `${ozh.name}（充能球栏位 ${idx + 1}）`,
+                  subtitle: orb.type === 'EMPTY' ? '空充能球栏位' : `被动 ${orb.passive} / 激发 ${orb.evoke}`,
+                  body: ozh.desc,
+                });
+              }}
+            />
+          )}
+
+          {/* Watcher Active Stance Floating Crest */}
+          {showStance && (
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                setSelectedHandIndex(null);
-                setSelectedPotionSlot(null);
+                setInspectInfo({
+                  title: `姿态：${stanceInfo.name}`,
+                  subtitle: '观者姿态机制',
+                  body: stanceInfo.desc,
+                });
               }}
-              className="pressable rounded-full px-2 py-0.5 font-semibold cursor-pointer"
+              className="sts-stroke pressable mb-1 rounded-full px-2.5 py-0.5 font-serif font-extrabold cursor-pointer"
               style={{
                 fontSize: 'var(--text-micro)',
-                background: 'var(--card-well)',
-                color: 'var(--ink-soft)',
+                background: `color-mix(in srgb, ${stanceInfo.color} 32%, rgba(12,14,20,0.85))`,
+                border: `1.5px solid ${stanceInfo.color}`,
+                color: '#fffcf2',
               }}
             >
-              取消
+              {stanceInfo.name}
             </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          )}
 
-      {/* LAYER 1A: Fixed-Height Battle Meta Row (clean & uncluttered; Restart Battle lives in TopBar Menu) */}
-      <div
-        className="relative z-10 flex items-center justify-between gap-2 shrink-0"
-        style={{ height: 'var(--meta-row-h)' }}
-      >
-        <div className="flex items-center gap-2 min-w-0">
-          <span
-            className="tabular-nums rounded-full px-2.5 py-0.5 font-mono font-bold shrink-0"
+          {/* Free-Standing Hero Figure with Ground Shadow & Living Idle Animation */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (isChoreoFrozen) {
+                skipChoreography();
+                return;
+              }
+              setActiveModal('hero');
+            }}
+            title={`${charMeta.name}（点击查看英雄档案与完整状态）`}
+            className={`relative flex items-end justify-center cursor-pointer bg-transparent border-0 p-0 ${playerAuraClass} ${
+              choreo.playerReact === 'hit'
+                ? 'hero-hit-highlight'
+                : choreo.playerReact === 'blocked'
+                  ? 'hero-block-highlight'
+                  : cardPlayVfx && (cardPlayVfx.kind === 'attack' || cardPlayVfx.kind === 'attack-aoe')
+                    ? 'hero-attack-lunge'
+                    : ''
+            }`}
             style={{
-              fontSize: 'var(--text-caption)',
-              background: 'var(--glass-bg-strong)',
-              border: '1px solid var(--glass-border-strong)',
-              color: 'var(--accent-bright)',
+              width: 'var(--hero-sprite-sz)',
+              height: 'var(--hero-sprite-sz)',
             }}
           >
-            第 {battle.turn + 1} 回合
-          </span>
-          <span className="font-semibold truncate" style={{ fontSize: 'var(--text-caption)', color: 'var(--ink-soft)' }}>
-            {getEncounterZh(battle.encounter)}
-          </span>
-
-          {/* Incoming Threat Pill */}
-          {!isChoreoFrozen && (
-            hideIntents ? (
-              <span
-                className="rounded-full px-2.5 py-0.5 font-semibold shrink-0"
-                style={{
-                  fontSize: 'var(--text-micro)',
-                  background: 'var(--dome-bg)',
-                  border: '1px solid var(--dome-border)',
-                  color: 'var(--dome-color)',
-                }}
-              >
-                符文圆顶 · 意图已隐藏
-              </span>
-            ) : totalIncomingDamage > 0 ? (
-              <span
-                className={`tabular-nums inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-bold shrink-0 ${
-                  projectedHpLoss > 0 ? 'threat-pulse' : ''
-                }`}
-                style={{
-                  fontSize: 'var(--text-caption)',
-                  background: projectedHpLoss > 0 ? 'var(--hp-soft)' : 'rgba(46, 194, 126, 0.16)',
-                  border: `1px solid ${projectedHpLoss > 0 ? 'var(--hp)' : 'var(--heal)'}`,
-                  color: projectedHpLoss > 0 ? 'var(--hp)' : 'var(--heal)',
-                }}
-              >
-                {projectedHpLoss > 0
-                  ? `⚠ 来袭 ${totalIncomingDamage} · 预计掉血 ${projectedHpLoss}`
-                  : `✓ 来袭 ${totalIncomingDamage} · 已完全格挡`}
-              </span>
-            ) : (
-              <span
-                className="rounded-full px-2.5 py-0.5 font-medium shrink-0"
-                style={{
-                  fontSize: 'var(--text-micro)',
-                  background: 'var(--glass-bg)',
-                  border: '1px solid var(--glass-border)',
-                  color: 'var(--ink-muted)',
-                }}
-              >
-                本回合无攻击
-              </span>
-            )
-          )}
-        </div>
-      </div>
-
-      {/* LAYER 1B: Main Battlefield Stage — Adaptive Vertical Centering (floats up on tall Duo, compacts cleanly on short phones!) */}
-      <div
-        className={`relative z-10 flex flex-1 flex-col justify-center min-h-0 ${
-          choreo.playerReact === 'hit' || monsterHitSlots.length > 0 ? 'arena-shake' : ''
-        }`}
-        style={{ paddingBottom: 'var(--stage-lift-pb)' }}
-      >
-        <div className="relative grid grid-cols-12 items-end gap-[clamp(8px,1.4cqw,22px)] px-[clamp(2px,0.5cqw,8px)] pb-[clamp(2px,0.7cqh,12px)]">
-          {/* LEFT: Hero Pedestal (4 cols) */}
-          <div className="col-span-4 relative flex flex-col">
-            {/* Floating Popups over Player */}
-            <div className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1">
-              <AnimatePresence>
-                {playerPopups.map((p) => (
-                  <motion.span
-                    key={p.id}
-                    initial={{ opacity: 0, y: 10, scale: 0.9 }}
-                    animate={{ opacity: 1, y: -12, scale: 1.04 }}
-                    exit={{ opacity: 0, y: -26 }}
-                    transition={{ duration: 0.32, ease: [0.23, 1, 0.32, 1] }}
-                    className="tabular-nums rounded-full px-2.5 py-0.5 font-mono font-extrabold shadow-lg"
-                    style={{
-                      fontSize: 'var(--text-body)',
-                      background: 'var(--glass-bg-strong)',
-                      border: '1px solid var(--glass-border-strong)',
-                      color:
-                        p.tone === 'damage'
-                          ? 'var(--hp)'
-                          : p.tone === 'block'
-                            ? 'var(--block)'
-                            : p.tone === 'heal'
-                              ? 'var(--heal)'
-                              : 'var(--accent-bright)',
-                    }}
-                  >
-                    {p.text}
-                  </motion.span>
-                ))}
-              </AnimatePresence>
-            </div>
-
+            {/* Ground Contact Shadow */}
             <div
-              ref={heroRef}
-              role="button"
-              tabIndex={0}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (isChoreoFrozen) {
-                  skipChoreography();
-                  return;
-                }
-                setActiveModal('hero');
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  setActiveModal('hero');
-                }
-              }}
-              title="点击查看英雄档案、生效状态与遗物"
-              className={`glass-panel card-surface-grain relative rounded-2xl p-[clamp(8px,1.1cqw,16px)] flex flex-col gap-[clamp(5px,0.7cqh,10px)] overflow-hidden cursor-pointer ${playerAuraClass} ${
-                choreo.playerReact === 'hit'
-                  ? 'hero-hit-highlight'
-                  : choreo.playerReact === 'blocked'
-                    ? 'hero-block-highlight'
-                    : cardPlayVfx && (cardPlayVfx.kind === 'attack' || cardPlayVfx.kind === 'attack-aoe')
-                      ? 'hero-attack-lunge'
-                      : ''
-              }`}
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-[2%] left-1/2 -translate-x-1/2 rounded-full"
               style={{
-                borderLeft: `4px solid ${charMeta.accent}`,
-                transition: 'box-shadow 180ms ease, border-color 180ms ease',
+                width: '78%',
+                height: '16%',
+                background: 'var(--sts-ground-shadow)',
               }}
-            >
-              {/* Player Hit / Block / Power Flash */}
-              <AnimatePresence>
-                {choreo.playerReact === 'hit' && (
-                  <motion.div
-                    initial={{ opacity: 0.6 }}
-                    animate={{ opacity: 0 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.32 }}
-                    className="pointer-events-none absolute inset-0 z-20"
-                    style={{ background: 'radial-gradient(circle, rgba(229,72,77,0.45), transparent 72%)' }}
-                  />
-                )}
-                {(choreo.playerReact === 'blocked' || cardPlayVfx?.kind === 'block') && (
-                  <motion.div
-                    key={`blk-vfx-${cardPlayVfx?.id ?? choreo.activeEnemySlot}`}
-                    initial={{ opacity: 0.72, scale: 0.92 }}
-                    animate={{ opacity: 0, scale: 1.08 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.32, ease: [0.23, 1, 0.32, 1] }}
-                    className="pointer-events-none absolute inset-0 z-20 rounded-2xl"
-                    style={{
-                      border: '2.5px solid var(--block)',
-                      background: 'radial-gradient(circle, rgba(56,189,248,0.28), transparent 70%)',
-                    }}
-                  />
-                )}
-                {cardPlayVfx?.kind === 'power' && (
-                  <motion.div
-                    key={`pwr-vfx-${cardPlayVfx.id}`}
-                    initial={{ opacity: 0.72, scale: 0.94 }}
-                    animate={{ opacity: 0, scale: 1.08 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.36, ease: [0.23, 1, 0.32, 1] }}
-                    className="pointer-events-none absolute inset-0 z-20 rounded-2xl"
-                    style={{
-                      border: '2.5px solid var(--accent-bright)',
-                      background: 'radial-gradient(circle, rgba(244,198,108,0.34), transparent 70%)',
-                    }}
-                  />
-                )}
-              </AnimatePresence>
+            />
+            <div className="sts-idle-breathe relative z-10 w-full h-full flex items-end justify-center">
+              <HeroArt
+                character={state.character}
+                className="w-full h-full drop-shadow-[0_10px_18px_rgba(0,0,0,0.68)]"
+              />
+            </div>
+          </button>
 
-              {/* Hero Portrait Crest + Identity + Architectural Energy Meter */}
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <div
-                    className="flex items-center justify-center rounded-xl shrink-0"
-                    style={{
-                      width: 'var(--portrait-sz)',
-                      height: 'var(--portrait-sz)',
-                      background: `radial-gradient(circle at 50% 42%, color-mix(in srgb, ${charMeta.accent} 28%, transparent), var(--card-well) 82%)`,
-                      border: `1px solid color-mix(in srgb, ${charMeta.accent} 45%, var(--glass-border))`,
-                    }}
-                  >
-                    <HeroArt character={state.character} className="w-[82%] h-[82%]" />
-                  </div>
+          {/* Hero HP & Block Bar directly below Hero's feet */}
+          <div className="mt-1 w-full" style={{ maxWidth: 'clamp(132px, 16.5cqw, 206px)' }}>
+            <HpBlockBar
+              hp={shownHp}
+              maxHp={player.maxHp}
+              block={shownBlock}
+              incomingDamage={!isChoreoFrozen ? projectedHpLoss : 0}
+            />
+          </div>
 
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="font-serif font-bold whitespace-nowrap shrink-0" style={{ fontSize: 'var(--text-heading)' }}>
-                        {charMeta.name}
-                      </span>
-                      {showStance && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setInspectInfo({
-                              title: `姿态：${stanceInfo.name}`,
-                              subtitle: '观者姿态机制',
-                              body: stanceInfo.desc,
-                            });
-                          }}
-                          className="pressable rounded-full px-2 py-0.5 font-bold cursor-pointer shrink-0"
+          {/* Hero Power Icons Row directly beneath HP bar (fixed min-h prevents jump) */}
+          <div className="mt-1.5 flex flex-wrap items-center justify-center gap-1 min-h-[26px]">
+            {player.powers.map((pw) => {
+              const z = getPlayerStatusZh(pw.name);
+              return (
+                <StatusBadge
+                  key={pw.id}
+                  rawName={pw.name}
+                  zhName={z.name}
+                  amount={pw.amount}
+                  flagOnly={pw.flagOnly}
+                  kind={z.kind}
+                  variant="icon"
+                  onClick={() =>
+                    setInspectInfo({
+                      title: `${z.name}${pw.flagOnly ? '' : ` (${pw.amount})`}`,
+                      subtitle: '玩家状态效果',
+                      body: z.desc || pw.name,
+                    })
+                  }
+                />
+              );
+            })}
+          </div>
+        </div>
+
+        {/* RIGHT STAGE: Free-Standing Monsters Formation on Dungeon Floor */}
+        <div
+          className="flex flex-1 items-end justify-evenly min-w-0"
+          style={{ gap: 'clamp(6px, 1.8cqw, 28px)', paddingLeft: 'clamp(8px, 3cqw, 44px)' }}
+        >
+          {visibleMonsters.map((m, mIdx) => {
+            const mTheme = getMonsterVisualTheme(m.enumName);
+            const isValidCardTarget = isTargetingCard && selectedCard?.validTargets.includes(m.slot);
+            const isValidPotionTarget = isTargetingPotion && selectedPotion?.validTargets.includes(m.slot);
+            const isValidTarget = Boolean(isValidCardTarget || isValidPotionTarget);
+            const isHoveredTarget = isValidTarget && activeTargetSlot === m.slot;
+            const isActiveAttacker = isChoreoFrozen && choreo.activeEnemySlot === m.slot;
+            const isBeingHit = monsterHitSlots.includes(m.slot);
+            const isDefeatedNow = isChoreoFrozen && choreo.defeatedSlots.includes(m.slot);
+            const shownMonsterHp =
+              isChoreoFrozen && choreo.simMonsterHp && choreo.simMonsterHp[m.slot] !== undefined
+                ? choreo.simMonsterHp[m.slot]
+                : m.hp;
+            const shownMonsterBlock =
+              isChoreoFrozen && choreo.simMonsterBlock && choreo.simMonsterBlock[m.slot] !== undefined
+                ? choreo.simMonsterBlock[m.slot]
+                : m.block;
+
+            const mPopups = popups.filter((p) => p.target === m.slot);
+            const intentZh = hideIntents
+              ? { label: '???', desc: '持有「符文圆顶」，无法查看敌人意图。' }
+              : getIntentZh(m.intent);
+            const isAttackIntent = !hideIntents && !m.gone && m.intent.startsWith('ATTACK') && m.intentDamage > 0;
+
+            const previewDmg =
+              isValidCardTarget && selectedCard && selectedCard.previewDamage[m.slot] !== undefined
+                ? selectedCard.previewDamage[m.slot]
+                : null;
+            const isLethal =
+              previewDmg !== null &&
+              !m.gone &&
+              previewDmg * Math.max(1, selectedCard?.hits ?? 1) >= m.hp + m.block;
+
+            return (
+              <div
+                key={m.slot}
+                className="relative flex flex-col items-center min-w-0"
+                style={{
+                  width:
+                    visibleMonsters.length === 1
+                      ? 'clamp(150px, 24cqw, 240px)'
+                      : visibleMonsters.length === 2
+                        ? 'clamp(132px, 19cqw, 210px)'
+                        : 'clamp(108px, 15cqw, 178px)',
+                  opacity: m.gone
+                    ? 0.24
+                    : isChoreoFrozen && choreo.activeEnemySlot !== null && !isActiveAttacker
+                      ? 0.68
+                      : 1,
+                  transition: 'opacity 180ms ease',
+                }}
+              >
+                {/* Floating Damage / Block Popups over Monster */}
+                <div className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 z-35 flex flex-col items-center gap-0.5">
+                  <AnimatePresence>
+                    {mPopups.map((p) => (
+                      <motion.span
+                        key={p.id}
+                        initial={{ opacity: 0, y: 12, scale: 0.85 }}
+                        animate={{ opacity: 1, y: -18, scale: 1.18 }}
+                        exit={{ opacity: 0, y: -34 }}
+                        transition={{ duration: 0.36, ease: [0.23, 1, 0.32, 1] }}
+                        className="sts-stroke-strong tabular-nums font-serif font-extrabold whitespace-nowrap"
+                        style={{
+                          fontSize: 'clamp(18px, 2.5cqh, 28px)',
+                          color:
+                            p.tone === 'damage'
+                              ? '#ff5a52'
+                              : p.tone === 'block'
+                                ? '#66d4ff'
+                                : '#68f782',
+                        }}
+                      >
+                        {p.text}
+                      </motion.span>
+                    ))}
+                  </AnimatePresence>
+                </div>
+
+                {/* Authentic Floating STS Intent Telegraph directly above Monster's Head (zero bulky box!) */}
+                <div className="h-[clamp(24px,3.6cqh,34px)] flex items-center justify-center mb-0.5">
+                  {!m.gone && !isDefeatedNow && (
+                    <div
+                      className={`sts-intent-bob inline-flex items-center gap-1 select-none`}
+                      style={{ animationDelay: `${mIdx * 0.28}s` }}
+                      title={`${intentZh.label}：${intentZh.desc}`}
+                    >
+                      <IntentGlyph
+                        intent={hideIntents ? 'UNKNOWN' : m.intent}
+                        style={{
+                          width: 'clamp(18px, 2.5cqh, 26px)',
+                          height: 'clamp(18px, 2.5cqh, 26px)',
+                          filter: 'drop-shadow(0 2px 4px rgba(0, 0, 0, 0.9))',
+                          color: isActiveAttacker ? '#ffdf6b' : undefined,
+                        }}
+                      />
+                      {!hideIntents && m.intentDamage > 0 ? (
+                        <span
+                          className="sts-stroke-strong tabular-nums font-serif font-extrabold leading-none"
                           style={{
-                            fontSize: 'var(--text-micro)',
-                            background: `color-mix(in srgb, ${stanceInfo.color} 18%, var(--glass-bg-strong))`,
-                            border: `1px solid ${stanceInfo.color}`,
-                            color: stanceInfo.color,
+                            fontSize: 'clamp(15px, 2.2cqh, 23px)',
+                            color: isActiveAttacker ? '#ffe066' : '#fff7eb',
                           }}
                         >
-                          {stanceInfo.name}
-                        </button>
+                          {m.intentDamage}
+                          {m.intentHits > 1 ? `×${m.intentHits}` : ''}
+                        </span>
+                      ) : (
+                        <span
+                          className="sts-stage-text font-serif font-bold leading-none whitespace-nowrap"
+                          style={{
+                            fontSize: 'var(--text-micro)',
+                            color: isAttackIntent ? 'var(--hp)' : 'var(--ink)',
+                          }}
+                        >
+                          {intentZh.label}
+                        </span>
                       )}
                     </div>
-                    <div className="mt-0.5 flex items-center gap-1.5">
+                  )}
+                </div>
+
+                {/* Free-Standing Monster Sprite Hitbox + 4-Corner STS Targeting Reticle */}
+                <button
+                  ref={(el) => {
+                    monsterRefs.current[m.slot] = el;
+                  }}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleMonsterClick(m);
+                  }}
+                  onMouseEnter={() => setHoveredMonsterSlot(m.slot)}
+                  onMouseLeave={() => setHoveredMonsterSlot(null)}
+                  className={`relative flex items-end justify-center cursor-pointer bg-transparent border-0 p-0 ${
+                    isDefeatedNow
+                      ? 'sts-monster-defeated'
+                      : isActiveAttacker
+                        ? 'enemy-acting'
+                        : isBeingHit
+                          ? 'enemy-hit-highlight'
+                          : ''
+                  }`}
+                  style={{
+                    width: `calc(var(--monster-sprite-sz) * ${monsterScaleFactor})`,
+                    height: `calc(var(--monster-sprite-sz) * ${monsterScaleFactor})`,
+                  }}
+                >
+                  {/* Iconic 4-Corner STS Targeting Reticle Brackets */}
+                  {isValidTarget && !m.gone && (
+                    <div
+                      className={`pointer-events-none absolute -inset-1.5 z-25 ${
+                        isHoveredTarget ? 'sts-reticle-pulse' : ''
+                      }`}
+                    >
                       <span
-                        className="rounded px-1.5 py-0.2 font-semibold"
-                        style={{
-                          fontSize: '9.5px',
-                          background: 'var(--card-well)',
-                          color: 'var(--ink-soft)',
-                          border: '1px solid var(--glass-border)',
-                        }}
-                      >
-                        详情
-                      </span>
-                    </div>
-                  </div>
-                </div>
+                        className="absolute top-0 left-0 w-3.5 h-3.5 border-t-[3px] border-l-[3px] rounded-tl-[2px]"
+                        style={{ borderColor: isHoveredTarget ? '#ff5c54' : '#f7cf73' }}
+                      />
+                      <span
+                        className="absolute top-0 right-0 w-3.5 h-3.5 border-t-[3px] border-r-[3px] rounded-tr-[2px]"
+                        style={{ borderColor: isHoveredTarget ? '#ff5c54' : '#f7cf73' }}
+                      />
+                      <span
+                        className="absolute bottom-0 left-0 w-3.5 h-3.5 border-b-[3px] border-l-[3px] rounded-bl-[2px]"
+                        style={{ borderColor: isHoveredTarget ? '#ff5c54' : '#f7cf73' }}
+                      />
+                      <span
+                        className="absolute bottom-0 right-0 w-3.5 h-3.5 border-b-[3px] border-r-[3px] rounded-br-[2px]"
+                        style={{ borderColor: isHoveredTarget ? '#ff5c54' : '#f7cf73' }}
+                      />
 
-                {/* Cohesive Architectural Energy Meter (numeric + luminous pips, scales to high energy) */}
-                <EnergyMeter
-                  energy={player.energy}
-                  baseMax={player.energyPerTurn ?? 3}
-                  accent={charMeta.accent}
-                  turn={battle.turn}
-                />
-              </div>
-
-              {/* Reusable HP / Block / Incoming Threat Preview Bar */}
-              <HpBlockBar
-                hp={shownHp}
-                maxHp={player.maxHp}
-                block={shownBlock}
-                incomingDamage={!isChoreoFrozen ? projectedHpLoss : 0}
-              />
-
-              {/* Defect Orbs Tray */}
-              {player.orbSlots > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {player.orbs.map((orb, idx) => {
-                    const ozh = getOrbZh(orb.type);
-                    return (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setInspectInfo({
-                            title: `${ozh.name}（栏位 ${idx + 1}）`,
-                            subtitle: orb.type === 'EMPTY' ? '空充能球栏位' : `被动 ${orb.passive} / 激发 ${orb.evoke}`,
-                            body: ozh.desc,
-                          });
-                        }}
-                        className="pressable tabular-nums flex items-center gap-1 rounded-full px-2 py-0.5 cursor-pointer"
-                        style={{
-                          background: 'var(--card-well)',
-                          border: `1px solid ${orb.type === 'EMPTY' ? 'var(--glass-border)' : 'var(--glass-border-strong)'}`,
-                          fontSize: 'var(--text-micro)',
-                        }}
-                      >
-                        <OrbGlyph
-                          type={orb.type}
-                          className="shrink-0"
-                          style={{ width: '14px', height: '14px' }}
-                        />
-                        {orb.type !== 'EMPTY' && (
-                          <span key={`${orb.type}-${orb.evoke}`} className="num-pop font-mono font-bold">
-                            {orb.passive}/{orb.evoke}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* Player Powers / Debuffs & Active Counter Relics */}
-              {(player.powers.length > 0 || counterRelics.length > 0) && (
-                <div className="flex flex-wrap gap-1.5">
-                  {counterRelics.map((rel, idx) => {
-                    const rz = getRelicZh(rel.enumName, rel.name);
-                    return (
-                      <button
-                        key={`crel-${rel.enumName}-${idx}`}
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setInspectInfo({
-                            title: `${rz.name}（计数 ${rel.counter}）`,
-                            subtitle: '遗物计数器',
-                            body: rz.desc || rel.name,
-                          });
-                        }}
-                        title={`${rz.name}：${rel.counter}`}
-                        className="pressable inline-flex items-center gap-1 rounded-full px-2 py-0.5 cursor-pointer"
-                        style={{
-                          fontSize: 'var(--text-micro)',
-                          background: 'color-mix(in srgb, var(--accent) 16%, var(--card-well))',
-                          border: '1px solid color-mix(in srgb, var(--accent) 55%, var(--glass-border))',
-                          color: 'var(--accent-bright)',
-                        }}
-                      >
-                        <RelicArt
-                          enumName={rel.enumName}
-                          accent="var(--accent-bright)"
-                          style={{ width: '13px', height: '13px', flexShrink: 0 }}
-                        />
-                        <span className="tabular-nums font-mono font-extrabold leading-none">
-                          {rel.counter}
+                      {/* Preview Damage / Lethal Tag */}
+                      {previewDmg !== null && (
+                        <span
+                          className="sts-stroke-strong tabular-nums absolute -top-2.5 right-0 rounded px-1.5 py-0.5 font-mono font-extrabold leading-none shadow-md"
+                          style={{
+                            fontSize: 'var(--text-micro)',
+                            background: isLethal ? '#b91c1c' : 'rgba(18, 22, 30, 0.9)',
+                            border: `1.5px solid ${isLethal ? '#fca5a5' : '#f7cf73'}`,
+                            color: isLethal ? '#fff' : '#fde047',
+                          }}
+                        >
+                          {isLethal ? `⚡斩杀 ${previewDmg}` : `-${previewDmg}`}
                         </span>
-                      </button>
-                    );
-                  })}
-                  {player.powers.map((pw) => {
-                    const z = getPlayerStatusZh(pw.name);
+                      )}
+                    </div>
+                  )}
+
+                  {/* Ground Contact Shadow */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute bottom-[2%] left-1/2 -translate-x-1/2 rounded-full"
+                    style={{
+                      width: '76%',
+                      height: '16%',
+                      background: 'var(--sts-ground-shadow)',
+                    }}
+                  />
+
+                  {/* Monster Woodcut Figure with Staggered Breathing */}
+                  <div
+                    className="sts-idle-breathe relative z-10 w-full h-full flex items-end justify-center"
+                    style={{ animationDelay: `${mIdx * 0.45}s` }}
+                  >
+                    <MonsterArt
+                      enumName={m.enumName}
+                      accent={mTheme.accent}
+                      className="w-full h-full drop-shadow-[0_10px_18px_rgba(0,0,0,0.68)]"
+                    />
+                  </div>
+                </button>
+
+                {/* Monster HP & Block Bar directly below Monster's feet */}
+                <div
+                  className="mt-1 w-full transition-opacity duration-300"
+                  style={{
+                    maxWidth: 'clamp(112px, 14cqw, 176px)',
+                    opacity: isDefeatedNow ? 0 : 1,
+                  }}
+                >
+                  <HpBlockBar hp={shownMonsterHp} maxHp={m.maxHp} block={shownMonsterBlock} compact />
+                </div>
+
+                {/* Quiet Monster Nameplate */}
+                <div
+                  className="sts-stage-text mt-0.5 font-serif font-bold truncate max-w-full text-center leading-snug py-[2px] px-[3px] transition-opacity duration-300"
+                  style={{
+                    fontSize: 'var(--text-micro)',
+                    color: m.gone ? 'var(--ink-muted)' : 'var(--ink)',
+                    opacity: isDefeatedNow ? 0 : 1,
+                  }}
+                >
+                  {getMonsterZh(m.enumName)}
+                  {m.gone && (m.halfDead ? ' (重生)' : '')}
+                </div>
+
+                {/* Monster Compact STS Power Icon Row */}
+                <div
+                  className="mt-0.5 flex flex-wrap items-center justify-center gap-1 min-h-[24px] transition-opacity duration-300"
+                  style={{ opacity: isDefeatedNow ? 0 : 1 }}
+                >
+                  {m.powers.map((pw) => {
+                    const z = getMonsterStatusZh(pw.name);
                     return (
                       <StatusBadge
                         key={pw.id}
                         rawName={pw.name}
                         zhName={z.name}
                         amount={pw.amount}
-                        flagOnly={pw.flagOnly}
                         kind={z.kind}
+                        variant="icon"
+                        compact
                         onClick={() =>
                           setInspectInfo({
-                            title: `${z.name}${pw.flagOnly ? '' : ` (${pw.amount})`}`,
-                            subtitle: '玩家状态效果',
+                            title: `${getMonsterZh(m.enumName)} · ${z.name} (${pw.amount})`,
+                            subtitle: '敌人状态效果',
                             body: z.desc || pw.name,
                           })
                         }
@@ -863,273 +970,15 @@ export function BattleScreen() {
                     );
                   })}
                 </div>
-              )}
-            </div>
-          </div>
-
-          {/* RIGHT: Monsters Formation (8 cols, species-colored & bottom-aligned) */}
-          <div className="col-span-8 flex items-end justify-center gap-[clamp(8px,1.2cqw,16px)]">
-            {visibleMonsters.map((m) => {
-              const mTheme = getMonsterVisualTheme(m.enumName);
-              const isValidCardTarget = isTargetingCard && selectedCard?.validTargets.includes(m.slot);
-              const isValidPotionTarget = isTargetingPotion && selectedPotion?.validTargets.includes(m.slot);
-              const isValidTarget = Boolean(isValidCardTarget || isValidPotionTarget);
-              const isActiveAttacker = isChoreoFrozen && choreo.activeEnemySlot === m.slot;
-              const isBeingHit = monsterHitSlots.includes(m.slot);
-              const showSlashVfx =
-                (cardPlayVfx?.kind === 'attack' || cardPlayVfx?.kind === 'attack-aoe') &&
-                (cardPlayVfx.target === m.slot || (cardPlayVfx.target === 'aoe' && !m.gone));
-
-              const mPopups = popups.filter((p) => p.target === m.slot);
-              const intentZh = hideIntents
-                ? { label: '意图隐藏', desc: '持有「符文圆顶」，无法查看敌人意图。' }
-                : getIntentZh(m.intent);
-              const isAttackIntent = !hideIntents && !m.gone && m.intent.startsWith('ATTACK') && m.intentDamage > 0;
-              const isPoisoned = !m.gone && m.powers.some((pw) => pw.name.toLowerCase().includes('poison'));
-
-              const previewDmg =
-                isValidCardTarget && selectedCard && selectedCard.previewDamage[m.slot] !== undefined
-                  ? selectedCard.previewDamage[m.slot]
-                  : null;
-              const isLethal =
-                previewDmg !== null &&
-                !m.gone &&
-                previewDmg * Math.max(1, selectedCard?.hits ?? 1) >= m.hp + m.block;
-
-              const livingCount = visibleMonsters.length;
-              const maxCardW = livingCount === 1 ? '310px' : livingCount === 2 ? '265px' : '220px';
-
-              return (
-                <div
-                  key={m.slot}
-                  className="relative flex flex-1 flex-col items-center min-w-0"
-                  style={{ maxWidth: maxCardW }}
-                >
-                  {/* Floating Popups over Monster */}
-                  <div className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1">
-                    <AnimatePresence>
-                      {mPopups.map((p) => (
-                        <motion.span
-                          key={p.id}
-                          initial={{ opacity: 0, y: 10, scale: 0.9 }}
-                          animate={{ opacity: 1, y: -12, scale: 1.05 }}
-                          exit={{ opacity: 0, y: -26 }}
-                          transition={{ duration: 0.32, ease: [0.23, 1, 0.32, 1] }}
-                          className="tabular-nums rounded-full px-2.5 py-0.5 font-mono font-extrabold shadow-lg"
-                          style={{
-                            fontSize: 'var(--text-body)',
-                            background: 'var(--glass-bg-strong)',
-                            border: '1px solid var(--glass-border-strong)',
-                            color: p.tone === 'damage' ? 'var(--hp)' : p.tone === 'block' ? 'var(--block)' : 'var(--heal)',
-                          }}
-                        >
-                          {p.text}
-                        </motion.span>
-                      ))}
-                    </AnimatePresence>
-                  </div>
-
-                  {/* Floating Enemy Intent Telegraph Crown (calm active-turn highlight, zero jitter) */}
-                  {!m.gone && (
-                    <div
-                      className={`mb-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-bold shadow ${
-                        isAttackIntent ? 'threat-pulse' : ''
-                      }`}
-                      style={{
-                        fontSize: 'var(--text-caption)',
-                        background: isActiveAttacker
-                          ? 'var(--hp)'
-                          : isAttackIntent
-                            ? 'var(--hp-soft)'
-                            : 'var(--glass-bg-strong)',
-                        border: `1.5px solid ${
-                          isActiveAttacker || isAttackIntent ? 'var(--hp)' : 'var(--glass-border-strong)'
-                        }`,
-                        color: isActiveAttacker ? '#ffffff' : isAttackIntent ? 'var(--hp)' : 'var(--ink)',
-                        transition: 'background-color 180ms ease, color 180ms ease, border-color 180ms ease',
-                      }}
-                    >
-                      {isActiveAttacker && (
-                        <span
-                          className="rounded-full px-1.5 py-0.2 font-extrabold"
-                          style={{ fontSize: 'var(--text-micro)', background: 'rgba(0,0,0,0.24)', color: '#fff' }}
-                        >
-                          行动中
-                        </span>
-                      )}
-                      <span className={isAttackIntent && !isActiveAttacker ? 'danger-shimmer inline-flex' : 'inline-flex'}>
-                        <IntentGlyph
-                          intent={m.intent}
-                          style={{
-                            width: '15px',
-                            height: '15px',
-                            color: isActiveAttacker ? '#ffffff' : undefined,
-                          }}
-                        />
-                      </span>
-                      <span>{intentZh.label}</span>
-                      {m.intentDamage > 0 && (
-                        <span className="tabular-nums font-mono font-extrabold" style={{ fontSize: 'var(--text-body)' }}>
-                          {m.intentDamage}
-                          {m.intentHits > 1 ? `×${m.intentHits}` : ''}
-                        </span>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Monster Pedestal Card — Rock-Solid Calm Settlement Highlighting (ZERO twitch!) */}
-                  <button
-                    ref={(el) => {
-                      monsterRefs.current[m.slot] = el;
-                    }}
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleMonsterClick(m);
-                    }}
-                    onMouseEnter={() => setHoveredMonsterSlot(m.slot)}
-                    onMouseLeave={() => setHoveredMonsterSlot(null)}
-                    className={`pressable glass-panel card-surface-grain relative w-full flex flex-col justify-between rounded-2xl p-[clamp(8px,1cqw,14px)] text-left cursor-pointer overflow-hidden ${
-                      isActiveAttacker
-                        ? 'enemy-acting'
-                        : isBeingHit
-                          ? 'enemy-hit-highlight'
-                          : isValidTarget
-                            ? 'target-reticle'
-                            : isPoisoned
-                              ? 'poison-aura'
-                              : ''
-                    }`}
-                    style={{
-                      minHeight: 'var(--monster-min-h)',
-                      opacity: m.gone
-                        ? 0.34
-                        : isChoreoFrozen && choreo.activeEnemySlot !== null && !isActiveAttacker
-                          ? 0.62
-                          : 1,
-                      background: mTheme.bgTint,
-                      border: isActiveAttacker || isBeingHit
-                        ? '2px solid var(--hp)'
-                        : isValidTarget
-                          ? `2px solid ${selectedCardAccent}`
-                          : `1.5px solid ${mTheme.border}`,
-                      transition: 'opacity 180ms ease, box-shadow 180ms ease, border-color 180ms ease',
-                    }}
-                  >
-                    {/* Top Species Accent Bar */}
-                    <div
-                      className="pointer-events-none absolute inset-x-0 top-0 h-[3px]"
-                      style={{ background: isActiveAttacker ? 'var(--hp)' : mTheme.accent }}
-                    />
-
-                    {/* Calm Hit Highlight Flash Overlay (opacity-only, zero box movement) */}
-                    <AnimatePresence>
-                      {isBeingHit && (
-                        <motion.div
-                          key={`mhit-${cardPlayVfx?.id ?? m.hp}`}
-                          initial={{ opacity: 0.45 }}
-                          animate={{ opacity: 0 }}
-                          exit={{ opacity: 0 }}
-                          transition={{ duration: 0.28 }}
-                          className="pointer-events-none absolute inset-0 z-15"
-                          style={{ background: 'radial-gradient(circle, rgba(229,72,77,0.42), transparent 76%)' }}
-                        />
-                      )}
-                      {showSlashVfx && (
-                        <motion.svg
-                          key={`slash-${cardPlayVfx?.id}`}
-                          viewBox="0 0 100 100"
-                          initial={{ opacity: 0.9, scale: 0.92 }}
-                          animate={{ opacity: 0, scale: 1.06 }}
-                          exit={{ opacity: 0 }}
-                          transition={{ duration: 0.26, ease: [0.23, 1, 0.32, 1] }}
-                          className="pointer-events-none absolute inset-0 z-20 h-full w-full"
-                        >
-                          <path d="M14,84 Q52,44 88,12" fill="none" stroke="#fff5f5" strokeWidth="5.5" strokeLinecap="round" />
-                          <path d="M14,84 Q52,44 88,12" fill="none" stroke={cardPlayVfx?.accent ?? 'var(--hp)'} strokeWidth="11" strokeLinecap="round" opacity="0.45" />
-                        </motion.svg>
-                      )}
-                    </AnimatePresence>
-
-                    {/* Monster Art + Name + Species Tag + Target Preview Pill */}
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <div
-                          className="flex items-center justify-center rounded-xl shrink-0"
-                          style={{
-                            width: 'calc(var(--portrait-sz) * 0.9)',
-                            height: 'calc(var(--portrait-sz) * 0.9)',
-                            background: mTheme.accentSoft,
-                            border: `1px solid ${mTheme.border}`,
-                          }}
-                        >
-                          <MonsterArt enumName={m.enumName} accent={mTheme.accent} className="w-[84%] h-[84%]" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="font-serif font-bold truncate" style={{ fontSize: 'var(--text-body)' }}>
-                            {getMonsterZh(m.enumName)}
-                          </div>
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              className="inline-block h-1.5 w-1.5 rounded-full shrink-0"
-                              style={{ background: mTheme.accent }}
-                            />
-                            <span style={{ fontSize: 'var(--text-micro)', color: m.gone ? 'var(--ink-muted)' : mTheme.accent }}>
-                              {m.gone ? (m.halfDead ? '假死重生中' : '已击败') : mTheme.speciesLabel}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {isValidTarget && (
-                        <span
-                          className="tabular-nums rounded-full px-2 py-0.5 font-bold shrink-0 shadow"
-                          style={{
-                            fontSize: 'var(--text-micro)',
-                            background: isLethal ? 'var(--hp)' : selectedCardAccent,
-                            color: '#ffffff',
-                          }}
-                        >
-                          {previewDmg !== null ? (isLethal ? `⚡斩杀 ${previewDmg}` : `-${previewDmg}`) : '目标'}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Reusable HP & Block Bar */}
-                    <div className="my-1.5">
-                      <HpBlockBar hp={m.hp} maxHp={m.maxHp} block={m.block} compact />
-                    </div>
-
-                    {/* Monster Powers / Debuffs Row (fixed min-height keeps cards aligned) */}
-                    <div className="flex flex-wrap gap-1 min-h-[24px] items-center">
-                      {m.powers.map((pw) => {
-                        const z = getMonsterStatusZh(pw.name);
-                        return (
-                          <StatusBadge
-                            key={pw.id}
-                            rawName={pw.name}
-                            zhName={z.name}
-                            amount={pw.amount}
-                            kind={z.kind}
-                            compact
-                          />
-                        );
-                      })}
-                    </div>
-                  </button>
-                </div>
-              );
-            })}
-          </div>
+              </div>
+            );
+          })}
         </div>
-
-        {/* Architectural Groundline */}
-        <div className="mx-4 h-[1px] shrink-0" style={{ background: 'var(--stage-floor)' }} />
       </div>
 
-      {/* LAYER 4: Combat Card Select Overlay (Scry / Discovery / Exhume / Discard / Retain / Wish / etc.) */}
+      {/* LAYER 4: Combat Card Select Overlay (Scry / Discovery / Exhume / Discard / Retain / Wish) */}
       {!isChoreoFrozen && battle.inputState === 'CARD_SELECT' && (
-        <div className="glass-panel-strong absolute inset-3 z-45 flex flex-col justify-between rounded-2xl p-4">
+        <div className="sts-iron-panel-gold absolute inset-3 z-45 flex flex-col justify-between rounded-xl p-4">
           <div className="flex items-center justify-between gap-3 shrink-0">
             <div>
               <div className="font-serif font-bold" style={{ fontSize: 'var(--text-heading)' }}>
@@ -1146,8 +995,8 @@ export function BattleScreen() {
                 type="button"
                 disabled={!state.multiSelect.canConfirm}
                 onClick={() => stepAction(state.multiSelect.confirmActionId!)}
-                className="pressable rounded-xl px-4 py-2 font-bold cursor-pointer disabled:opacity-40"
-                style={{ fontSize: 'var(--text-body)', background: 'var(--accent)', color: 'var(--accent-ink)' }}
+                className="sts-plaque-btn sts-plaque-gold px-5 py-1.5 cursor-pointer disabled:opacity-40"
+                style={{ fontSize: 'var(--text-body)' }}
               >
                 确认选择
               </button>
@@ -1179,7 +1028,7 @@ export function BattleScreen() {
                     type="button"
                     disabled={!ch.valid}
                     onClick={() => stepAction(ch.actionId)}
-                    className="pressable glass-panel hover-lift flex flex-col justify-center rounded-xl p-3 text-left cursor-pointer"
+                    className="pressable sts-iron-panel hover-lift flex flex-col justify-center rounded-xl p-3 text-left cursor-pointer"
                     style={{ border: `2px solid ${stInfo.color}` }}
                   >
                     <div className="font-bold" style={{ fontSize: 'var(--text-heading)', color: stInfo.color }}>
@@ -1197,8 +1046,8 @@ export function BattleScreen() {
                   type="button"
                   disabled={!ch.valid}
                   onClick={() => stepAction(ch.actionId)}
-                  className="pressable glass-panel hover-lift flex items-center justify-center rounded-xl p-3 font-bold cursor-pointer"
-                  style={{ fontSize: 'var(--text-body)', color: 'var(--ink-soft)' }}
+                  className="sts-plaque-btn sts-plaque-teal flex items-center justify-center p-3 cursor-pointer"
+                  style={{ fontSize: 'var(--text-body)' }}
                 >
                   跳过选择
                 </button>
@@ -1208,9 +1057,9 @@ export function BattleScreen() {
         </div>
       )}
 
-      {/* LAYER 2: Fixed-Height Hand Dock + LAYER 3 Floating Action Pills (0px stage jump!) */}
-      <div className="relative z-20 flex items-end justify-between gap-[clamp(8px,1cqw,16px)] shrink-0 pt-1">
-        {/* LAYER 3 Floating Untargeted Confirm / Targeting Prompt — ABSOLUTE so stage NEVER shifts! */}
+      {/* LAYER 2: Iconic Slay the Spire Bottom HUD Corners + Fanned Arc Hand */}
+      <div className="relative z-20 flex items-end justify-between gap-[clamp(6px,1cqw,16px)] shrink-0">
+        {/* Untargeted Card Confirm Pill (floats cleanly above hand, zero stage shift) */}
         <AnimatePresence>
           {selectedCard && selectedCard.playable && !selectedCard.needsTarget && (
             <motion.div
@@ -1218,13 +1067,8 @@ export function BattleScreen() {
               initial={{ opacity: 0, y: 6, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 4, scale: 0.96 }}
-              transition={{ duration: 0.14, ease: [0.23, 1, 0.32, 1] }}
-              className="pointer-events-auto absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-35 flex items-center gap-2 rounded-full px-1.5 py-1 shadow-xl"
-              style={{
-                background: 'var(--glass-bg-strong)',
-                border: `1.5px solid ${selectedCardAccent}`,
-                boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
-              }}
+              transition={{ duration: 0.14 }}
+              className="pointer-events-auto sts-iron-panel-gold absolute bottom-full left-1/2 -translate-x-1/2 mb-1 z-35 flex items-center gap-2 rounded-full px-1.5 py-1"
             >
               <button
                 type="button"
@@ -1232,12 +1076,8 @@ export function BattleScreen() {
                   e.stopPropagation();
                   stepAction(selectedCard.playActionBase + (selectedCard.validTargets[0] ?? 0));
                 }}
-                className="pressable rounded-full px-3.5 py-1 font-bold cursor-pointer whitespace-nowrap"
-                style={{
-                  fontSize: 'var(--text-caption)',
-                  background: selectedCardAccent,
-                  color: '#ffffff',
-                }}
+                className="sts-plaque-btn sts-plaque-gold rounded-full px-4 py-1 cursor-pointer whitespace-nowrap"
+                style={{ fontSize: 'var(--text-caption)' }}
               >
                 打出「{getCardZh(selectedCard.enumName, selectedCard.upgraded).name}」（或再点一次）
               </button>
@@ -1248,12 +1088,7 @@ export function BattleScreen() {
                   setSelectedHandIndex(null);
                 }}
                 className="pressable rounded-full px-2.5 py-1 font-semibold cursor-pointer whitespace-nowrap"
-                style={{
-                  fontSize: 'var(--text-caption)',
-                  background: 'var(--card-well)',
-                  color: 'var(--ink-soft)',
-                  border: '1px solid var(--glass-border)',
-                }}
+                style={{ fontSize: 'var(--text-caption)', background: 'var(--card-well)', color: 'var(--ink-soft)' }}
               >
                 取消
               </button>
@@ -1261,60 +1096,39 @@ export function BattleScreen() {
           )}
         </AnimatePresence>
 
-        {/* Left Piles: Draw & Exhaust (persistent buttons, inner number pop!) */}
-        <div className="flex flex-col gap-1.5 shrink-0" style={{ width: 'var(--pile-col-w)' }}>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setActiveModal('draw');
-            }}
-            className="pressable glass-panel hover-lift flex flex-col items-center justify-center rounded-xl py-[clamp(6px,0.9cqh,11px)] cursor-pointer"
-          >
-            <span
-              key={battle.drawPile.length}
-              className="num-pop tabular-nums font-mono font-extrabold leading-none"
-              style={{ fontSize: 'var(--text-heading)', color: 'var(--block)' }}
-            >
-              {battle.drawPile.length}
-            </span>
-            <span className="mt-0.5 font-semibold" style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-soft)' }}>
-              抽牌堆
-            </span>
-          </button>
-          {battle.exhaustPile.length > 0 && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setActiveModal('exhaust');
-              }}
-              className="pressable glass-panel hover-lift flex flex-col items-center justify-center rounded-xl py-[clamp(4px,0.6cqh,8px)] cursor-pointer"
-            >
-              <span
-                key={battle.exhaustPile.length}
-                className="num-pop tabular-nums font-mono font-bold leading-none"
-                style={{ fontSize: 'var(--text-body)', color: 'var(--ink-soft)' }}
-              >
-                {battle.exhaustPile.length}
-              </span>
-              <span style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-muted)' }}>消耗堆</span>
-            </button>
-          )}
+        {/* BOTTOM-LEFT: Iconic Circular Energy Orb + Draw Pile Medallion */}
+        <div
+          className="flex flex-col items-center justify-end gap-[clamp(6px,1cqh,12px)] shrink-0 pb-1"
+          style={{ width: 'var(--pile-col-w)' }}
+        >
+          <EnergyMeter
+            energy={shownEnergy}
+            baseMax={player.energyPerTurn ?? 3}
+            accent={charMeta.accent}
+            turn={battle.turn}
+            character={state.character}
+          />
+
+          <PileMedallion
+            kind="draw"
+            count={battle.drawPile.length}
+            label="抽牌堆"
+            onClick={() => setActiveModal('draw')}
+          />
         </div>
 
-        {/* Center Fanned Hand Rail — Stable Keys, One-Shot Deal, Zero Twitch! */}
+        {/* CENTER: Classic Fanned Arc Hand */}
         <div ref={handTrackRef} className="relative flex flex-1 items-end justify-center min-w-0">
           <div
-            className="flex w-full items-end justify-center pb-[clamp(2px,0.5cqh,8px)] px-1.5 overflow-visible"
+            className="flex w-full items-end justify-center pb-[clamp(6px,1.2cqh,12px)] px-1 overflow-visible"
             style={{
               paddingTop: 'var(--hand-pad-top)',
-              gap: handOverlapPx < 0 ? '0px' : 'clamp(5px, 0.65cqw, 12px)',
+              gap: handOverlapPx < 0 ? '0px' : 'clamp(3px, 0.45cqw, 8px)',
               minHeight: 'calc(var(--hand-card-h) + var(--hand-pad-top) + 4px)',
             }}
           >
             {battle.hand.length === 0 ? (
-              <div className="my-auto font-semibold" style={{ fontSize: 'var(--text-body)', color: 'var(--ink-muted)' }}>
+              <div className="sts-stage-text my-auto font-serif font-semibold" style={{ fontSize: 'var(--text-body)', color: 'var(--ink-muted)' }}>
                 当前无手牌
               </div>
             ) : (
@@ -1325,16 +1139,18 @@ export function BattleScreen() {
                 const mid = (handCount - 1) / 2;
                 const delta = i - mid;
                 const norm = mid > 0 ? delta / mid : 0;
-                const fanRotate = handCount >= 3 ? norm * Math.min(3.5, handCount * 0.55) : 0;
-                const fanOffsetY = handCount >= 3 ? norm * norm * Math.min(6, handCount * 0.85) : 0;
+                // Authentic gentle STS hand fan arc: center arches gently UP, outer corners stay 100% inside bottom edge
+                const fanRotate = handCount >= 2 ? norm * Math.min(5.5, handCount * 0.85) : 0;
+                const fanOffsetY = handCount >= 3 ? (norm * norm - 1) * Math.min(9, handCount * 1.2) : 0;
                 const isSel = selectedHandIndex === card.handIndex;
                 const isHov = canHover && hoveredHandIdx === card.handIndex;
-                // Gently part neighbor cards when one card is selected in an overlapped hand
+                const activeFocusIdx = selectedHandIndex ?? hoveredHandIdx;
+                // Smoothly part adjacent cards when hovering/selecting in an overlapped fan (signature STS feel!)
                 const neighborShiftPx =
-                  handOverlapPx < -4 && selectedHandIndex !== null && !isSel
-                    ? card.handIndex < selectedHandIndex
-                      ? -10
-                      : 10
+                  activeFocusIdx !== null && activeFocusIdx !== card.handIndex
+                    ? card.handIndex < activeFocusIdx
+                      ? Math.max(-18, handOverlapPx < -4 ? -14 : -6)
+                      : Math.min(18, handOverlapPx < -4 ? 14 : 6)
                     : 0;
 
                 return (
@@ -1347,10 +1163,10 @@ export function BattleScreen() {
                     className="shrink-0"
                     style={{
                       marginLeft: i === 0 ? 0 : handOverlapPx,
-                      zIndex: isSel ? 30 : isHov ? 24 : i + 1,
+                      zIndex: isSel ? 32 : isHov ? 28 : i + 1,
                       position: 'relative',
                       transform: neighborShiftPx ? `translateX(${neighborShiftPx}px)` : undefined,
-                      transition: 'transform 160ms var(--ease-out)',
+                      transition: 'transform 170ms var(--ease-out)',
                     }}
                   >
                     <CardTile
@@ -1361,8 +1177,8 @@ export function BattleScreen() {
                       fanRotate={fanRotate}
                       fanOffsetY={fanOffsetY}
                       animateDeal={isNew}
-                      dealDelay={delayIdx * 0.038}
-                      discarding={isChoreoFrozen}
+                      dealDelay={delayIdx * 0.04}
+                      discarding={isTurnDiscarding || (isSettlingBattleEnd && choreo.playedHandIndex === card.handIndex)}
                       onClick={() => handleCardClick(card)}
                       onHoverChange={canHover ? (h) => setHoveredHandIdx(h ? card.handIndex : null) : undefined}
                     />
@@ -1373,8 +1189,12 @@ export function BattleScreen() {
           </div>
         </div>
 
-        {/* Right Controls: End Turn & Discard Pile */}
-        <div className="flex flex-col gap-1.5 shrink-0" style={{ width: 'var(--endturn-col-w)' }}>
+        {/* BOTTOM-RIGHT: Iconic STS End Turn Plaque + Discard & Exhaust Piles */}
+        <div
+          className="flex flex-col items-center justify-end gap-[clamp(6px,1cqh,12px)] shrink-0 pb-1"
+          style={{ width: 'var(--endturn-col-w)' }}
+        >
+          {/* End Turn Beveled Battle Plaque (glows gold when no playable cards remain!) */}
           <button
             type="button"
             disabled={!battle.canEndTurn || isChoreoFrozen}
@@ -1382,37 +1202,223 @@ export function BattleScreen() {
               e.stopPropagation();
               stepAction(battle.endTurnActionId);
             }}
-            className="pressable rounded-xl py-[clamp(9px,1.25cqh,15px)] font-extrabold shadow-lg cursor-pointer disabled:opacity-40"
-            style={{
-              fontSize: 'var(--text-body)',
-              background: 'linear-gradient(180deg, var(--accent-bright), var(--accent))',
-              color: 'var(--accent-ink)',
-              border: '1px solid rgba(255, 248, 232, 0.35)',
-            }}
+            className={`sts-plaque-btn w-full py-[clamp(7px,1.15cqh,13px)] px-2 cursor-pointer disabled:opacity-45 ${
+              isChoreoFrozen
+                ? 'sts-plaque-crimson'
+                : !hasPlayableCard
+                  ? 'sts-plaque-gold sts-endturn-ready'
+                  : 'sts-plaque-teal'
+            }`}
+            style={{ fontSize: 'var(--text-body)' }}
           >
-            {isChoreoFrozen ? '敌方行动' : '结束回合'}
-          </button>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setActiveModal('discard');
-            }}
-            className="pressable glass-panel hover-lift flex flex-col items-center justify-center rounded-xl py-[clamp(6px,0.9cqh,11px)] cursor-pointer"
-          >
-            <span
-              key={battle.discardPile.length}
-              className="num-pop tabular-nums font-mono font-extrabold leading-none"
-              style={{ fontSize: 'var(--text-heading)', color: 'var(--ink)' }}
-            >
-              {battle.discardPile.length}
-            </span>
-            <span className="mt-0.5 font-semibold" style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-soft)' }}>
-              弃牌堆
+            <span className="sts-plaque-text block leading-none whitespace-nowrap">
+              {isSettlingBattleEnd
+                ? '结算中'
+                : isChoreoFrozen
+                  ? '敌方回合'
+                  : '结束回合'}
             </span>
           </button>
+
+          {/* Bottom-Right Pile Medallions: Exhaust (when > 0) + Discard */}
+          <div className="flex items-end justify-center gap-2">
+            {battle.exhaustPile.length > 0 && (
+              <PileMedallion
+                kind="exhaust"
+                count={battle.exhaustPile.length}
+                label="消耗"
+                small
+                onClick={() => setActiveModal('exhaust')}
+              />
+            )}
+            <PileMedallion
+              kind="discard"
+              count={battle.discardPile.length}
+              label="弃牌堆"
+              onClick={() => setActiveModal('discard')}
+            />
+          </div>
         </div>
       </div>
     </div>
+  );
+}
+
+/** Authentic Slay the Spire Orbiting Defect Orbs Arc hovering above Defect's head */
+function DefectOrbArc({
+  orbs,
+  onInspectOrb,
+}: {
+  orbs: OrbView[];
+  onInspectOrb: (orb: OrbView, idx: number) => void;
+}) {
+  const n = orbs.length;
+  return (
+    <div
+      className="relative flex items-end justify-center mb-0.5 pointer-events-auto"
+      style={{ gap: n > 5 ? '2px' : '5px' }}
+    >
+      {orbs.map((orb, idx) => {
+        const mid = (n - 1) / 2;
+        const norm = mid > 0 ? (idx - mid) / mid : 0;
+        const arcY = norm * norm * Math.min(12, n * 1.8);
+        const isNextEvoke = idx === 0 && orb.type !== 'EMPTY';
+        const orbColor =
+          orb.type === 'LIGHTNING'
+            ? '#fbbf24'
+            : orb.type === 'FROST'
+              ? '#38bdf8'
+              : orb.type === 'DARK'
+                ? '#a855f7'
+                : orb.type === 'PLASMA'
+                  ? '#fb923c'
+                  : '#64748b';
+        return (
+          <button
+            key={idx}
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onInspectOrb(orb, idx);
+            }}
+            title={
+              orb.type === 'EMPTY'
+                ? `空充能球栏位 #${idx + 1}`
+                : `${getOrbZh(orb.type).name} · 被动 ${orb.passive} / 激发 ${orb.evoke}`
+            }
+            className="pressable relative flex items-center justify-center rounded-full cursor-pointer shrink-0"
+            style={{
+              width: isNextEvoke ? 'clamp(28px, 3.6cqh, 38px)' : 'clamp(24px, 3.1cqh, 32px)',
+              height: isNextEvoke ? 'clamp(28px, 3.6cqh, 38px)' : 'clamp(24px, 3.1cqh, 32px)',
+              transform: `translateY(${arcY.toFixed(1)}px)`,
+              background:
+                orb.type === 'EMPTY'
+                  ? 'rgba(14, 18, 26, 0.45)'
+                  : `radial-gradient(circle at 35% 30%, color-mix(in srgb, ${orbColor} 65%, #fff), color-mix(in srgb, ${orbColor} 35%, #111) 80%)`,
+              border:
+                orb.type === 'EMPTY'
+                  ? '1.5px dashed rgba(148, 163, 184, 0.5)'
+                  : `1.5px solid ${orbColor}`,
+              boxShadow: orb.type === 'EMPTY' ? undefined : `0 0 10px ${orbColor}80`,
+            }}
+          >
+            <OrbGlyph type={orb.type} style={{ width: '62%', height: '62%' }} />
+            {orb.type !== 'EMPTY' && (
+              <>
+                <span
+                  className="sts-stroke-strong tabular-nums absolute -bottom-[3px] -left-[3px] font-mono font-extrabold leading-none"
+                  style={{ fontSize: '9.5px', color: '#78f78e' }}
+                >
+                  {orb.passive}
+                </span>
+                <span
+                  className="sts-stroke-strong tabular-nums absolute -bottom-[3px] -right-[3px] font-mono font-extrabold leading-none"
+                  style={{ fontSize: '9.5px', color: '#fffcf2' }}
+                >
+                  {orb.evoke}
+                </span>
+              </>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Iconic Slay the Spire Bottom-Corner Card Pile Medallion (Draw / Discard / Exhaust) */
+function PileMedallion({
+  kind,
+  count,
+  label,
+  small = false,
+  onClick,
+}: {
+  kind: 'draw' | 'discard' | 'exhaust';
+  count: number;
+  label: string;
+  small?: boolean;
+  onClick: () => void;
+}) {
+  const accent = kind === 'draw' ? '#59c8f8' : kind === 'exhaust' ? '#c084fc' : '#e6a84c';
+  const badgeBg =
+    kind === 'draw'
+      ? 'linear-gradient(180deg, #2e7fb8, #194c73)'
+      : kind === 'exhaust'
+        ? 'linear-gradient(180deg, #7e3fb8, #4b1d75)'
+        : 'linear-gradient(180deg, #b83b33, #7a1c17)';
+
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+      title={`查看${label}（${count}张）`}
+      className="pressable relative flex flex-col items-center justify-center cursor-pointer shrink-0 group"
+    >
+      <div
+        className="relative flex items-center justify-center rounded-full"
+        style={{
+          width: small ? 'calc(var(--pile-sz) * 0.78)' : 'var(--pile-sz)',
+          height: small ? 'calc(var(--pile-sz) * 0.78)' : 'var(--pile-sz)',
+          background: 'radial-gradient(circle at 38% 32%, #313844 0%, #191d24 72%, #101318 100%)',
+          border: `2px solid color-mix(in srgb, ${accent} 70%, #5b6370)`,
+          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 248, 228, 0.2)',
+        }}
+      >
+        {/* Layered Mini Cards Silhouette */}
+        <svg viewBox="0 0 36 36" className="w-[62%] h-[62%]" aria-hidden="true">
+          <rect
+            x="8"
+            y="8"
+            width="16"
+            height="21"
+            rx="2.5"
+            transform={kind === 'draw' ? 'rotate(-10 16 18)' : 'rotate(10 16 18)'}
+            fill={accent}
+            fillOpacity="0.22"
+            stroke={accent}
+            strokeWidth="1.8"
+          />
+          <rect
+            x="12"
+            y="6"
+            width="16"
+            height="21"
+            rx="2.5"
+            transform={kind === 'draw' ? 'rotate(6 20 16)' : 'rotate(-6 20 16)'}
+            fill="#1f2530"
+            stroke="#f5e6c4"
+            strokeWidth="1.8"
+          />
+        </svg>
+
+        {/* Overlapping Circular Count Badge (Signature STS Corner Counter!) */}
+        <span
+          key={count}
+          className="num-pop sts-stroke-strong tabular-nums absolute -top-1 -right-1 inline-flex items-center justify-center rounded-full font-mono font-extrabold leading-none text-center"
+          style={{
+            minWidth: small ? '20px' : '24px',
+            height: small ? '20px' : '24px',
+            padding: '0 4px',
+            fontSize: small ? '10.5px' : '12px',
+            background: badgeBg,
+            border: '1.5px solid #f7e1a0',
+            color: '#fffcf2',
+            boxShadow: '0 2px 6px rgba(0, 0, 0, 0.55)',
+          }}
+        >
+          {count}
+        </span>
+      </div>
+      <span
+        className="sts-stage-text mt-0.5 font-serif font-bold leading-none whitespace-nowrap"
+        style={{ fontSize: 'var(--text-micro)', color: 'var(--ink-soft)' }}
+      >
+        {label}
+      </span>
+    </button>
   );
 }
